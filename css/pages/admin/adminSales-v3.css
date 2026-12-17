@@ -1,0 +1,29 @@
+/* =====================================================
+   adminSales-v3.css — ทีม Sales (Admin · ใช้คู่กับ admin-shell.css + admintor-v3.css)
+   ===================================================== */
+.sl-sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sl-sum > * { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 0; border-left: 1px solid var(--as-line); background: none; color: inherit; font: inherit; text-align: left; }
+.sl-sum > :first-child { border-left: 0; }
+.sl-sum button { cursor: pointer; border-radius: 0; }
+.sl-sum button:hover { background: rgba(255, 255, 255, 0.02); }
+.sl-sum button:last-child { border-radius: 0 14px 14px 0; }
+.sl-sum small { font-size: 12.5px; color: var(--as-label); white-space: nowrap; }
+.sl-sum b { font-size: 22px; font-weight: 600; color: var(--as-text); font-variant-numeric: tabular-nums; }
+.sl-sum b i { font-style: normal; font-size: 14px; font-weight: 400; color: var(--as-dim); }
+.sl-sum b.w { color: var(--as-warn); }
+
+.sl-filter-note { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--as-line); font-size: 13.5px; color: var(--as-warn); }
+.sl-filter-note[hidden] { display: none; }
+.sl-filter-note button { border: 0; background: none; color: var(--as-ac); font: inherit; font-size: 13px; cursor: pointer; }
+
+.sl-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.sl-table td.num b { font-weight: 500; }
+.sl-team td { padding-top: 14px !important; background: var(--as-panel2); color: var(--as-label) !important; font-size: 13px; }
+.sl-team b { color: var(--as-text); font-weight: 500; margin-right: 6px; }
+.sl-zero { color: var(--as-dim); }
+
+@media (max-width: 1250px) {
+  .sl-sum > * { padding: 10px 12px; }
+  .sl-sum b { font-size: 19px; }
+  .sl-sum small { font-size: 12px; }
+}

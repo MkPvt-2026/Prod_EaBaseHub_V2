@@ -57,14 +57,17 @@ async function createNotification(userId, type, title, message) {
   }
 }
 
+// ✅ กันซ้ำ "ทั้งวัน" — เดิมกันเฉพาะที่ยังไม่อ่าน → อ่านแล้วเปิดหน้าแรกใหม่ ระบบสร้างแจ้งเตือนเดิมซ้ำ ตัวเลขกลับมาเท่าเดิม
 async function isDuplicate(type, userId) {
   try {
+    const start = new Date(); start.setHours(0, 0, 0, 0);
     const { data, error } = await supabaseClient
       .from("notifications")
       .select("id")
       .eq("user_id", userId)
       .eq("type", type)
-      .eq("is_read", false);
+      .gte("created_at", start.toISOString())
+      .limit(1);
 
     if (error) throw error;
     return data && data.length > 0;
@@ -917,6 +920,12 @@ function showToast(message) {
 ================================================= */
 
 function updateNotificationUI(count) {
+  // ตัวกลาง (js/services/ea-badges.js) วาดกระดิ่ง / ไอคอนแอป / ชื่อแท็บ ให้ทั้งหมด
+  if (window.EaBadges) {
+    EaBadges.refresh();
+    loadFollowUps();
+    return;
+  }
   const text = count > 99 ? "99+" : String(count);
 
   // จุดแดงบนปุ่มกระดิ่ง (มุมขวาบน)
@@ -1016,7 +1025,8 @@ function loadFollowUps() {
           e.preventDefault();
           const href = a.getAttribute("href");
           try {
-            await supabaseClient.from("notifications").update({ is_read: true }).eq("id", a.dataset.id);
+            if (window.EaBadges) await Promise.race([EaBadges.markRead(a.dataset.id), new Promise((r) => setTimeout(r, 2500))]);
+            else await supabaseClient.from("notifications").update({ is_read: true }).eq("id", a.dataset.id);
           } catch (err) { /* ไม่เป็นไร ไปต่อ */ }
           window.location.href = href;
         });

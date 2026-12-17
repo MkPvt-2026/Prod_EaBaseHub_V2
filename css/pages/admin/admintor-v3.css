@@ -1,0 +1,113 @@
+/* =====================================================
+   admintor-v3.css — หน้าผู้ใช้งาน (Admin · ธีมมืด · ใช้คู่กับ admin-shell.css)
+   ===================================================== */
+.at3 .as-card { margin-bottom: 14px; }
+.at3-hint { font-size: 12.5px; color: var(--as-dim); }
+
+/* ผู้สมัครใหม่ */
+.at3-pending .as-hd { padding-bottom: 10px; }
+.at3-pending-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; padding: 0 14px 14px; }
+.at3-pend { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 6px 10px; border-radius: 10px; background: var(--as-panel2); }
+.at3-pend-tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--as-text); }
+.at3-pend-tx b { font-weight: 500; }
+.at3-pend-tx small { margin-left: 6px; font-size: 12px; color: var(--as-label); }
+.at3-more { grid-column: 1 / -1; justify-self: start; border: 0; background: none; color: var(--as-ac); font: inherit; font-size: 13px; cursor: pointer; }
+
+/* แถบเครื่องมือ */
+.at3-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--as-line); }
+.at3-search { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-bg); color: var(--as-dim); }
+.at3-search:focus-within { border-color: var(--as-ac); }
+.at3-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--as-text); font: inherit; font-size: 14px; }
+.at3-search input::placeholder { color: var(--as-dim); }
+.at3-seg { display: flex; padding: 3px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-bg); }
+.at3-seg button { border: 0; border-radius: 8px; padding: 5px 12px; background: none; color: var(--as-label); font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer; }
+.at3-seg button b { margin-left: 4px; font-weight: 500; color: var(--as-text); font-variant-numeric: tabular-nums; }
+.at3-seg button.is-w b { color: var(--as-warn); }
+.at3-seg button:hover { color: var(--as-text); }
+.at3-seg button.is-on { background: var(--as-panel2); color: var(--as-text); }
+.at3-select,
+.at3-f select,
+.at3-f input {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--as-line);
+  border-radius: 10px;
+  background: var(--as-bg);
+  color: var(--as-text);
+  font: inherit;
+  font-size: 14px;
+  color-scheme: dark;
+}
+.at3-select:focus, .at3-f select:focus, .at3-f input:focus { outline: 0; border-color: var(--as-ac); }
+
+/* ตาราง */
+.at3-table-wrap { overflow-x: auto; }
+.at3-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.at3-table th { padding: 9px 12px; border-bottom: 1px solid var(--as-line); text-align: left; font-weight: 400; font-size: 12.5px; color: var(--as-label); white-space: nowrap; }
+.at3-table td { padding: 9px 12px; border-bottom: 1px solid var(--as-line); color: var(--as-text); white-space: nowrap; }
+.at3-table tr:last-child td { border-bottom: 0; }
+.at3-table tbody tr:hover td { background: rgba(255, 255, 255, 0.015); }
+.at3-table tr.is-off td:not(.c-act) { opacity: 0.55; }
+.at3-table .c-act { text-align: right; }
+.at3-result { font-size: 12px; color: var(--as-dim); }
+.at3-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.at3-user b { display: block; font-weight: 500; }
+.at3-user small { font-size: 12px; color: var(--as-label); }
+.at3-me { margin-left: 4px; padding: 0 7px; border-radius: 99px; background: var(--as-acbg); color: var(--as-ac); font-size: 11px; font-weight: 400; }
+.at3-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; color: var(--as-label); }
+.at3-act { display: inline-flex; gap: 6px; }
+.at3-act .as-btn.ic.is-open { border-color: var(--as-ac); }
+
+/* เมนู ⋯ */
+.at3-menu { position: fixed; z-index: 500; min-width: 200px; padding: 4px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-panel2); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); font-family: "Kanit", sans-serif; }
+.at3-menu[hidden] { display: none; }
+.at3-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--as-text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.at3-menu button:hover:not(:disabled) { background: #26333f; }
+.at3-menu button:disabled { opacity: 0.4; cursor: default; }
+.at3-menu button.bad { color: var(--as-bad); }
+.at3-menu .material-symbols-outlined { font-size: 19px; }
+
+/* หน้าต่าง */
+.at3-modal { position: fixed; inset: 0; z-index: 600; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.55); font-family: "Kanit", sans-serif; }
+.at3-modal[hidden] { display: none; }
+.at3-box { width: 600px; max-width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; border: 1px solid var(--as-line); border-radius: 16px; background: var(--as-panel); color: var(--as-text); }
+.at3-box.is-sm { width: 480px; }
+.at3-mh { display: flex; align-items: center; gap: 8px; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--as-line); }
+.at3-mh h3 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 500; }
+.at3-mb { padding: 14px 18px; overflow-y: auto; }
+.at3-mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--as-line); }
+.at3-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+.at3-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.at3-f.full, .at3-note.full { grid-column: 1 / -1; }
+.at3-f > span:first-child { font-size: 13px; color: var(--as-label); }
+.at3-f i { font-style: normal; color: var(--as-bad); }
+.at3-f small { font-size: 12px; color: var(--as-dim); }
+.at3-f.is-dim { opacity: 0.5; }
+.at3-f[hidden] { display: none; }
+.at3-pw { position: relative; display: flex; }
+.at3-pw input { flex: 1; min-width: 0; padding-right: 40px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.at3-pw-btn { position: absolute; right: 4px; top: 4px; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--as-label); cursor: pointer; }
+.at3-pw-btn:hover { background: var(--as-panel2); color: var(--as-text); }
+.at3-who { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.at3-who b { display: block; font-weight: 500; }
+.at3-who small { font-size: 12.5px; color: var(--as-label); }
+.at3-note { display: flex; gap: 8px; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px; background: var(--as-panel2); color: var(--as-label); font-size: 13px; line-height: 1.5; }
+.at3-form .at3-note { margin-bottom: 0; }
+.at3-note .material-symbols-outlined { flex: none; font-size: 18px; color: var(--as-ac); }
+.at3-note[hidden] { display: none; }
+.at3-note.is-warn { color: #fde68a; background: rgba(251, 191, 36, 0.08); }
+.at3-note.is-bad { color: #fecaca; background: rgba(248, 113, 113, 0.1); }
+.at3-err { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: rgba(248, 113, 113, 0.1); color: #fecaca; font-size: 13.5px; white-space: pre-line; }
+.at3-err[hidden] { display: none; }
+.at3-small { margin: 0; font-size: 12.5px; color: var(--as-dim); line-height: 1.6; }
+.at3-small b { color: var(--as-label); font-weight: 500; }
+
+@media (max-width: 1250px) {
+  .at3-pending-list { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  .at3-table td, .at3-table th { padding: 8px 8px; }
+  .at3-seg button { padding: 5px 9px; }
+}
+@media (max-width: 700px) {
+  .at3-form { grid-template-columns: 1fr; }
+  .at3-pending-list { grid-template-columns: 1fr; }
+}

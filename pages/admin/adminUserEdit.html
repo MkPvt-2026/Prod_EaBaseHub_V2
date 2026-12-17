@@ -18,9 +18,11 @@
 <link rel="stylesheet" href="/css/base/adminBase.css">
 
     <link rel="stylesheet" href="/css/base/ui-cards.css" />
+      <!-- โครงหน้า Admin: เมนูซ้าย + สีชุดเดียว (โหลดท้ายสุด) -->
+    <link rel="stylesheet" href="/css/pages/admin/admin-shell.css" />
   </head>
 
-<body class="ui-dark">
+<body class="ui-dark as-body role-admin">
 
 <header class="topbar">
   <div class="brand">Admin Panel</div>
@@ -68,6 +70,7 @@
 </main>
 
 <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/components/admin-shell.js"></script>
 <script src="/js/core/roleConfig.js"></script>
   <script src="/js/core/auth.js"></script>
 <script src="/js/pages/admin/adminEdit.js"></script>

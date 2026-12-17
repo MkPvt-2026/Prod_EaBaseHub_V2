@@ -42,6 +42,7 @@ const NSR = (() => {
   function render() {
     const c = { todo: 0, done: 0, pending: 0, closed: 0 };
     rows.forEach((r) => c[bucket(r)]++);
+    if (window.AdminShell) AdminShell.setBadge("newShopTodo", c.todo); // ตัวเลขที่เมนู "คำขอเปิดร้าน"
     $("cTodo").textContent = c.todo; $("cDone").textContent = c.done; $("cPending").textContent = c.pending; $("cClosed").textContent = c.closed;
     const kw = $("q").value.trim().toLowerCase();
     const list = rows.filter((r) => bucket(r) === tab).filter((r) => !kw || [r.shop_name, r.province, r.sale_name, nsShop(r).district].join(" ").toLowerCase().includes(kw));

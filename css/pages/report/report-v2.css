@@ -296,3 +296,30 @@ body.vr button, body.vr input, body.vr select, body.vr textarea { font-family: i
 .vr-ai-btn.is-wide { width: auto; padding: 0 10px; gap: 4px; display: inline-flex; align-items: center; font-size: 13px; }
 .vr-ai-btn.is-wide .material-symbols-outlined { font-size: 20px; }
 @media (max-width: 600px) { .vr-ai-btn.is-wide span:last-child { display: none; } .vr-ai { flex-wrap: wrap; } }
+
+/* ---------- ระบุเอง (v7.1): อื่นๆ ในช่องตัวเลือก + สินค้าอื่น ---------- */
+.vr-pchip.is-other { border-style: dashed; border-color: #94a3b8; color: #475569; }
+.vr-pchip.is-other::before { content: none; }
+.vr-pchip.is-other .material-symbols-outlined { font-size: 20px; }
+.vr-other-new { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; border: 1px solid #d1d5db; border-radius: 12px; padding: 6px 6px 6px 12px; }
+.vr-other-new:focus-within { border-color: #16a34a; box-shadow: 0 0 0 3px var(--vr-green-soft); }
+.vr-other-new > .material-symbols-outlined { color: #64748b; }
+.vr-other-new input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 15px; height: 40px; background: transparent; color: var(--vr-text); }
+.vr-other-new .vr-btn { height: 40px; flex: none; }
+.vr-attr.is-typed { border-color: #16a34a; box-shadow: 0 0 0 3px var(--vr-green-soft); }
+.vr-attr.is-typed input { width: 120px; }
+.vr-attr.has-tag { padding-right: 6px; }
+.vr-attr-x { border: 0; background: transparent; color: #94a3b8; width: 30px; height: 30px; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; }
+.vr-attr-x .material-symbols-outlined { font-size: 18px; }
+.vr-new-tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #92400e; background: #fef3c7; border-radius: 8px; padding: 1px 8px; white-space: nowrap; }
+.vr-new-tag .material-symbols-outlined { font-size: 14px; }
+.vr-attr.is-free input { width: 220px; max-width: 100%; }
+.vr-other-hint { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--vr-muted); margin: 0 2px 10px; line-height: 1.45; }
+.vr-other-hint .material-symbols-outlined { font-size: 17px; flex: none; }
+@media (max-width: 600px) {
+  .vr-other-new { flex-wrap: wrap; padding: 6px; }
+  .vr-other-new > .material-symbols-outlined { display: none; }
+  .vr-other-new input { flex: 1 1 100%; padding: 0 6px; }
+  .vr-other-new .vr-btn { flex: 1 1 0; }
+  .vr-attr.is-free input { width: 160px; }
+}

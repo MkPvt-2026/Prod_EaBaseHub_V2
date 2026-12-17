@@ -690,7 +690,8 @@ function updateExecSummary() {
   if (w) w.textContent = wait;
   // ป้ายตัวเลขบนเมนู "อนุมัติงาน"
   const nb = document.getElementById("navPendingBadge");
-  if (nb) { nb.hidden = !wait; nb.textContent = wait > 99 ? "99+" : wait; }
+  if (window.EaBadges) EaBadges.set("/pages/executive/executive-Approval.html", wait);
+  else if (nb) { nb.hidden = !wait; nb.textContent = wait > 99 ? "99+" : wait; }
   if (a) a.textContent = approved;
   if (r) r.textContent = rejected;
 

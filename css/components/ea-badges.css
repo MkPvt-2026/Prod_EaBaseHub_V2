@@ -1,0 +1,81 @@
+/* ==========================================================
+   ea-badges.css — ตัวเลขแจ้งเตือนชุดเดียวของทั้งแอป (คู่กับ js/services/ea-badges.js)
+   แดง · ตัวเลขขาว · ขอบรอบบางๆ สีเดียวกับพื้น · ไม่มีเงา · ไม่มีแถบสีด้านซ้าย
+   ========================================================== */
+:root { --ea-badge-bg: #ef4444; --ea-badge-fg: #fff; }
+
+/* ทุกตัวเลข (ทั้งที่หน้าเดิมมีอยู่ และที่สร้างใหม่) — สีเดียวกัน จัดกลาง */
+.ea-b {
+  background: var(--ea-badge-bg) !important;
+  color: var(--ea-badge-fg) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: center;
+}
+.ea-b[hidden] { display: none !important; }
+
+/* ตัวเลขที่สร้างใหม่บนเมนูข้าง */
+.ea-host { position: relative; }
+.ea-badge {
+  position: absolute;
+  top: 3px;            /* อยู่ในกรอบเมนู — เมนูที่เลื่อนได้ (overflow) จะไม่ตัดตัวเลข */
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  font-size: 11px;
+  font-style: normal;
+  box-shadow: 0 0 0 2px var(--ea-ring, #fff);
+  z-index: 2;
+}
+/* เมนูกว้าง (มีชื่อเมนู) → ชิดขวาในแถว */
+.ea-badge.ea-row {
+  top: 50%;
+  right: 10px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  font-size: 12px;
+  box-shadow: none;
+  transform: translateY(-50%);
+}
+.ea-badge.ea-row.ea-bump { animation-name: ea-bump-row; }
+/* แท็บตัวหนังสือ (ไม่มีไอคอน) → ต่อท้ายข้อความ */
+.ea-badge.ea-inline {
+  position: static;
+  margin-left: 6px;
+  vertical-align: 1px;
+  box-shadow: none;
+}
+/* ชื่อเมนูยาว ไม่ให้ทับตัวเลข */
+a:has(> .ea-badge.ea-row:not([hidden])) { padding-right: 38px; }
+
+/* เมนูพื้นเข้ม → ขอบรอบสีเข้มตามพื้น */
+.as-side, .sidebar, #sidebar, .app-sidebar, .ea-sidebar, .ap-rail { --ea-ring: #0f172a; }
+#sidebar, .sidebar { --ea-ring: #14532d; }
+
+/* ---------- เด้งเบาๆ 1 ครั้งเมื่อตัวเลขเพิ่ม ---------- */
+.ea-bump { animation: ea-bump 0.45s cubic-bezier(.3, 1.6, .5, 1) 1; }
+@keyframes ea-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.3); }
+  70% { transform: scale(0.92); }
+  100% { transform: scale(1); }
+}
+@keyframes ea-bump-row {
+  0% { transform: translateY(-50%) scale(1); }
+  40% { transform: translateY(-50%) scale(1.3); }
+  70% { transform: translateY(-50%) scale(0.92); }
+  100% { transform: translateY(-50%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ea-bump, .ea-badge.ea-row.ea-bump { animation: none; }
+}

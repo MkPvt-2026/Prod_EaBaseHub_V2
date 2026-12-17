@@ -1,471 +1,391 @@
 // ============================================================
-// adminShops.js — จัดการสิทธิ์ร้านค้า
-// ★ เพิ่ม: Bulk Select / Bulk Transfer / Bulk Unlink / Bulk Delete
-// ★ เพิ่ม: Filter จังหวัด (ยกเขต)
+// adminShops.js v3.0 — ร้านค้า (Admin · ธีมมืด · เมนูซ้ายจาก admin-shell.js)
+//
+// shops    : id, shop_name, shop_code, province, sale_id, status, created_at  (ดึงครบ แบ่งหน้า 1,000 แถว)
+// profiles : id, display_name, username, role, status, area
+//
+// v3.0 (17 ธ.ค. 2569)
+//  - ไม่ต้องเลือกเซลล์ก่อน: ดูทุกร้านได้ทันที · กลุ่มด้านซ้าย = ทุกร้าน / ไม่มีเซลล์ดูแล / เซลล์ถูกระงับ / รายเซลล์ (พร้อมจำนวนร้าน)
+//  - เดิมดูร้านที่ไม่มีเซลล์ดูแลไม่ได้เลย (ต้องเลือกเซลล์) → ตอนนี้กดดูแล้วกำหนดเซลล์ได้ทันที
+//  - ตารางมีคอลัมน์เซลล์ผู้ดูแล + สถานะร้าน · ตัวกรองจังหวัดสร้างจากข้อมูลจริง
+//  - แต่ละแถว: "แก้ไข" + เมนู ⋯ (ย้ายให้เซลล์คนอื่น · เอาเซลล์ออก · ลบร้าน)
+//  - เลือกหลายร้าน: ย้ายให้เซลล์ (เลือกในแถบได้เลย) · เอาเซลล์ออก · ลบ
+//  - เดิมนับเฉพาะ role "sales" ตัวพิมพ์เล็ก → รวม "sale"/"Sales" · ย้ายให้ได้เฉพาะเซลล์ที่ใช้งานได้
+//  - ตรวจผลบันทึกจริง (RLS) · กันรหัสร้านซ้ำ
+//  - เปิดตรงได้: ?sale=<id> · ?filter=orphan · ?filter=blocked
 // ============================================================
+"use strict";
 
-// -------------------------------------------------------
-// protectAdmin
-// -------------------------------------------------------
-async function protectAdmin() {
-  await protectPage(["admin"]);
-  if (typeof initUserService === "function") await initUserService();
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) logoutBtn.addEventListener("click", logout);
+const PROVINCES = "กระบี่|กรุงเทพมหานคร|กาญจนบุรี|กาฬสินธุ์|กำแพงเพชร|ขอนแก่น|จันทบุรี|ฉะเชิงเทรา|ชลบุรี|ชัยนาท|ชัยภูมิ|ชุมพร|เชียงราย|เชียงใหม่|ตรัง|ตราด|ตาก|นครนายก|นครปฐม|นครพนม|นครราชสีมา|นครศรีธรรมราช|นครสวรรค์|นนทบุรี|นราธิวาส|น่าน|บึงกาฬ|บุรีรัมย์|ปทุมธานี|ประจวบคีรีขันธ์|ปราจีนบุรี|ปัตตานี|พระนครศรีอยุธยา|พะเยา|พังงา|พัทลุง|พิจิตร|พิษณุโลก|เพชรบุรี|เพชรบูรณ์|แพร่|ภูเก็ต|มหาสารคาม|มุกดาหาร|แม่ฮ่องสอน|ยโสธร|ยะลา|ร้อยเอ็ด|ระนอง|ระยอง|ราชบุรี|ลพบุรี|ลำปาง|ลำพูน|เลย|ศรีสะเกษ|สกลนคร|สงขลา|สตูล|สมุทรปราการ|สมุทรสงคราม|สมุทรสาคร|สระแก้ว|สระบุรี|สิงห์บุรี|สุโขทัย|สุพรรณบุรี|สุราษฎร์ธานี|สุรินทร์|หนองคาย|หนองบัวลำภู|อ่างทอง|อำนาจเจริญ|อุดรธานี|อุตรดิตถ์|อุทัยธานี|อุบลราชธานี".split("|");
+const PAGE = 300;
+
+let users = [];        // profiles
+let shops = [];
+let _group = "all";    // all | orphan | blocked | <sale id>
+let _limit = PAGE;
+let _sel = new Set();
+let _menuId = null, _editId = null, _moveId = null, _busy = false;
+
+const $ = (id) => document.getElementById(id);
+function esc(t) { return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+const fmtN = (n) => (Number(n) || 0).toLocaleString("th-TH");
+function roleKey(r) { const k = String(r || "").trim().toLowerCase().replace(/\s/g, ""); return k === "sale" ? "sales" : k; }
+const isActive = (x) => String(x?.status || "").trim().toLowerCase() === "active";
+const nameOf = (u) => u?.display_name || u?.username || u?.email || "-";
+function toast(msg, bad) {
+  const t = $("atToast"); if (!t) return;
+  t.textContent = msg; t.className = `as-toast${bad ? " is-bad" : ""} is-show`;
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("is-show"), 2800);
 }
-
-// -------------------------------------------------------
-// goHome
-// -------------------------------------------------------
-function goHome() {
-  window.location.href = "/pages/dashboard/adminDashboard.html";
+async function fetchAll(table, cols, pageSize = 1000) {
+  const out = [];
+  for (let from = 0; from < 300000; from += pageSize) {
+    const { data, error } = await supabaseClient.from(table).select(cols).order("created_at", { ascending: false }).range(from, from + pageSize - 1);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < pageSize) break;
+  }
+  return out;
 }
+const byId = () => new Map(users.map((u) => [u.id, u]));
+const ownerOf = (s, m) => (s.sale_id ? m.get(s.sale_id) : null);
+const isOrphan = (s, m) => !ownerOf(s, m);                                    // ไม่มีเซลล์ หรือเซลล์ถูกลบไปแล้ว
+const isBlocked = (s, m) => { const o = ownerOf(s, m); return !!o && !isActive(o); };
+const movable = () => users.filter((u) => roleKey(u.role) === "sales" && isActive(u)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
+const saleOptions = (first) => `<option value="">${first}</option>` + movable().map((u) => `<option value="${esc(u.id)}">${esc(nameOf(u))}${u.username ? " · " + esc(u.username) : ""}${u.area ? " · " + esc(u.area) : ""}</option>`).join("");
 
-// -------------------------------------------------------
-// loadSalesForPermissions
-// -------------------------------------------------------
-async function loadSalesForPermissions() {
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("id, display_name, username")
-    .eq("role", "sales")
-    .order("display_name", { ascending: true });
-
-  if (error) { console.error("Load sales error:", error); return; }
-
-  const select = document.getElementById("selectSaleForPerm");
-  select.innerHTML = `<option value="">-- เลือก Sales --</option>`;
-  data.forEach(sale => {
-    const option = document.createElement("option");
-    option.value = sale.id;
-    option.textContent = sale.display_name || sale.username;
-    select.appendChild(option);
-  });
-
-  const params = new URLSearchParams(window.location.search);
-  const saleParam = params.get("sale");
-  if (saleParam) {
-    select.value = saleParam;
-    await loadSaleShops();
+// ============================================================
+// โหลด
+// ============================================================
+async function loadAll() {
+  closeMenu();
+  $("shopTable").innerHTML = `<tr><td colspan="7" class="as-empty">กำลังโหลด...</td></tr>`;
+  try {
+    const [pr, sh] = await Promise.all([
+      supabaseClient.from("profiles").select("id, email, display_name, username, role, status, area"),
+      fetchAll("shops", "id, shop_name, shop_code, province, sale_id, status, created_at"),
+    ]);
+    if (pr.error) throw pr.error;
+    users = pr.data || [];
+    shops = sh;
+    const ids = new Set(shops.map((s) => s.id));
+    _sel = new Set([..._sel].filter((id) => ids.has(id)));
+    const provs = [...new Set([...PROVINCES, ...shops.map((s) => (s.province || "").trim()).filter(Boolean)])];
+    const used = new Set(shops.map((s) => (s.province || "").trim()));
+    const cur = $("filterProvince").value;
+    $("filterProvince").innerHTML = `<option value="">ทุกจังหวัด</option>` + provs.filter((p) => used.has(p)).sort((a, b) => a.localeCompare(b, "th")).map((p) => `<option>${esc(p)}</option>`).join("") + `<option value="_none">ไม่ระบุจังหวัด</option>`;
+    $("filterProvince").value = cur;
+    $("fProvince").innerHTML = `<option value="">— ไม่ระบุ —</option>` + provs.sort((a, b) => a.localeCompare(b, "th")).map((p) => `<option>${esc(p)}</option>`).join("");
+    $("bulkSale").innerHTML = saleOptions("ย้ายให้เซลล์...");
+    renderSide(); render();
+  } catch (e) {
+    console.error("loadAll:", e);
+    $("shopTable").innerHTML = `<tr><td colspan="7" class="as-empty is-error">โหลดข้อมูลไม่สำเร็จ: ${esc(e.message || e)}</td></tr>`;
   }
 }
 
-// -------------------------------------------------------
-// loadSaleShops
-// -------------------------------------------------------
-async function loadSaleShops() {
-  const saleId = document.getElementById("selectSaleForPerm").value;
-  const container = document.getElementById("permissionsContainer");
-  const toolbar = document.getElementById("shopToolbar");
-  const countBar = document.getElementById("shopCountBar");
-  const bulkBar = document.getElementById("bulkBar");
-
-  if (!saleId) {
-    toolbar.style.display = "none";
-    countBar.style.display = "none";
-    bulkBar.style.display = "none";
-    container.innerHTML = `
-      <div class="empty-state">
-        <span class="material-symbols-outlined empty-icon">storefront</span>
-        <div>เลือก Sales เพื่อดูสิทธิ์ร้านค้า</div>
-      </div>`;
-    return;
-  }
-
-  window.currentSaleId = saleId;
-  // เก็บข้อมูลทั้งหมดไว้ใน memory เพื่อ filter / select
-  window.allShops = [];
-
-  container.innerHTML = `<div class="empty-state"><div>⏳ กำลังโหลด...</div></div>`;
-
-  const { data, error } = await supabaseClient
-    .from("shops")
-    .select("*")
-    .eq("sale_id", saleId)
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    console.error(error);
-    container.innerHTML = `<div class="empty-state" style="color:#ef4444">❌ โหลดข้อมูลไม่สำเร็จ</div>`;
-    return;
-  }
-
-  window.allShops = data;
-  toolbar.style.display = "flex";
-  countBar.style.display = "flex";
-  document.getElementById("shopCountText").textContent = `${data.length} ร้านค้า`;
-
-  // รีเซ็ต filter + bulk bar
-  document.getElementById("filterProvince").value = "";
-  document.getElementById("searchShop").value = "";
-  bulkBar.style.display = "none";
-
-  renderShops(data);
+// ============================================================
+// กลุ่มด้านซ้าย
+// ============================================================
+function renderSide() {
+  const m = byId(), q = $("saleSearch").value.trim().toLowerCase();
+  const cnt = {};
+  let orphan = 0, blocked = 0;
+  shops.forEach((s) => { if (isOrphan(s, m)) orphan++; else { cnt[s.sale_id] = (cnt[s.sale_id] || 0) + 1; if (isBlocked(s, m)) blocked++; } });
+  const people = users.filter((u) => roleKey(u.role) === "sales" || cnt[u.id])
+    .filter((u) => !q || [u.display_name, u.username, u.area].join(" ").toLowerCase().includes(q))
+    .sort((a, b) => (isActive(b) - isActive(a)) || nameOf(a).localeCompare(nameOf(b), "th"));
+  const item = (k, label, n, sub, warn, off) => `<button type="button" class="sh-item${_group === k ? " is-on" : ""}${off ? " is-off" : ""}" onclick="setGroup('${esc(k)}')">
+    <span class="t">${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="n${warn && n ? " w" : ""}">${fmtN(n)}</span></button>`;
+  $("sideList").innerHTML =
+    (q ? "" : item("all", "ทุกร้าน", shops.length) + item("orphan", "ไม่มีเซลล์ดูแล", orphan, "", true) + item("blocked", "เซลล์ถูกระงับ", blocked, "", true))
+    + `<div class="sh-gh">เซลล์ (${fmtN(people.length)})</div>`
+    + (people.map((u) => item(u.id, nameOf(u), cnt[u.id] || 0, [u.username, u.area, isActive(u) ? "" : "ระงับ", roleKey(u.role) === "sales" ? "" : roleKey(u.role)].filter(Boolean).join(" · "), false, !isActive(u))).join("") || `<div class="as-empty">ไม่พบเซลล์</div>`);
+}
+function setGroup(k) {
+  _group = k; _limit = PAGE; _sel.clear();
+  renderSide(); render();
+}
+function groupLabel() {
+  if (_group === "all") return "ทุกร้าน";
+  if (_group === "orphan") return "ร้านที่ไม่มีเซลล์ดูแล";
+  if (_group === "blocked") return "ร้านที่เซลล์ถูกระงับ";
+  const u = users.find((x) => x.id === _group);
+  return u ? `ร้านของ ${nameOf(u)}${isActive(u) ? "" : " (ระงับ)"}` : "ร้านค้า";
 }
 
-// -------------------------------------------------------
-// renderShops — เพิ่ม checkbox column
-// -------------------------------------------------------
-function renderShops(shops) {
-  const container = document.getElementById("permissionsContainer");
-
-  if (shops.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <span class="material-symbols-outlined empty-icon">store_off</span>
-        <div>ยังไม่มีร้านค้าสำหรับ Sales นี้</div>
-        <button class="btn-add" onclick="openAddModal(window.currentSaleId)" style="margin-top:8px">
-          <span class="material-symbols-outlined">add</span>เพิ่มร้านค้า
-        </button>
-      </div>`;
-    return;
-  }
-
-  const tbody = shops.map((shop, i) => `
-    <tr class="fade-row" style="animation-delay:${i * 0.04}s" data-id="${shop.id}">
-      <td style="width:40px;text-align:center">
-        <input type="checkbox" class="shop-cb" value="${shop.id}"
-               onchange="updateBulkBar()"
-               style="width:16px;height:16px;cursor:pointer;accent-color:#2563eb">
-      </td>
-      <td><span class="shop-code-badge">${escapeHtml(shop.shop_code || "-")}</span></td>
-      <td><span class="shop-name-text">${escapeHtml(shop.shop_name)}</span></td>
-      <td>
-        ${shop.province
-          ? `<span class="province-badge"><span class="material-symbols-outlined" style="font-size:13px;vertical-align:middle">location_on</span> ${escapeHtml(shop.province)}</span>`
-          : `<span class="province-empty">-</span>`}
-      </td>
-      <td>
-        <div class="action-group">
-          <button class="btn-icon btn-edit"
-                  onclick="openEditModal('${shop.id}','${escapeAttr(shop.shop_name)}','${escapeAttr(shop.shop_code || '')}','${escapeAttr(shop.province || '')}')">
-            <span class="material-symbols-outlined">edit</span>แก้ไข
-          </button>
-          <button class="btn-icon btn-transfer"
-                  onclick="openTransferModal('${shop.id}')">
-            <span class="material-symbols-outlined">swap_horiz</span>โอน
-          </button>
-          <button class="btn-icon btn-unlink"
-                  onclick="unlinkShop('${shop.id}')">
-            <span class="material-symbols-outlined">link_off</span>ยกเลิกสิทธิ์
-          </button>
-          <button class="btn-icon btn-delete"
-                  onclick="deleteShop('${shop.id}')">
-            <span class="material-symbols-outlined">delete</span>ลบ
-          </button>
-        </div>
-      </td>
-    </tr>
-  `).join("");
-
-  container.innerHTML = `
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th style="width:40px;text-align:center">
-              <input type="checkbox" id="selectAllCb"
-                     onchange="toggleSelectAll(this)"
-                     style="width:16px;height:16px;cursor:pointer;accent-color:#2563eb"
-                     title="เลือกทั้งหมดที่แสดง">
-            </th>
-            <th>รหัสร้าน</th>
-            <th>ชื่อร้านค้า</th>
-            <th>จังหวัด</th>
-            <th>ดำเนินการ</th>
-          </tr>
-        </thead>
-        <tbody>${tbody}</tbody>
-      </table>
-    </div>`;
-}
-
-// -------------------------------------------------------
-// filterShops — รองรับทั้ง text search + province filter
-// -------------------------------------------------------
-function filterShops() {
-  const keyword  = document.getElementById("searchShop").value.toLowerCase();
-  const province = document.getElementById("filterProvince").value;
-  const rows     = document.querySelectorAll(".data-table tbody tr");
-
-  rows.forEach(row => {
-    const text      = row.textContent.toLowerCase();
-    const provCell  = row.cells[3]?.textContent.trim() || "";
-    const textMatch = !keyword  || text.includes(keyword);
-    const provMatch = !province || provCell.includes(province);
-    row.style.display = (textMatch && provMatch) ? "" : "none";
-  });
-
-  // รีเซ็ต select-all checkbox เมื่อ filter เปลี่ยน
-  const selectAllCb = document.getElementById("selectAllCb");
-  if (selectAllCb) selectAllCb.checked = false;
-  updateBulkBar();
-}
-
-// -------------------------------------------------------
-// ★ Bulk Select helpers
-// -------------------------------------------------------
-
-/** เลือก/ยกเลิกทั้งหมดที่ "มองเห็น" (ไม่ถูก filter ซ่อน) */
-function toggleSelectAll(masterCb) {
-  const cbs = getVisibleCheckboxes();
-  cbs.forEach(cb => cb.checked = masterCb.checked);
-  updateBulkBar();
-}
-
-/** คืน array ของ checkbox ที่แถวไม่ถูก filter ซ่อน */
-function getVisibleCheckboxes() {
-  return [...document.querySelectorAll(".shop-cb")].filter(cb => {
-    const row = cb.closest("tr");
-    return row && row.style.display !== "none";
+// ============================================================
+// ตาราง
+// ============================================================
+function filtered() {
+  const m = byId(), q = $("searchShop").value.trim().toLowerCase();
+  const pv = $("filterProvince").value, st = $("filterStatus").value;
+  return shops.filter((s) => {
+    if (_group === "orphan" && !isOrphan(s, m)) return false;
+    if (_group === "blocked" && !isBlocked(s, m)) return false;
+    if (!["all", "orphan", "blocked"].includes(_group) && s.sale_id !== _group) return false;
+    if (pv === "_none" ? (s.province || "").trim() : pv && (s.province || "").trim() !== pv) return false;
+    if (st === "active" && !isActive(s)) return false;
+    if (st === "inactive" && isActive(s)) return false;
+    if (q && ![s.shop_name, s.shop_code, s.province, nameOf(ownerOf(s, m))].join(" ").toLowerCase().includes(q)) return false;
+    return true;
   });
 }
-
-/** คืน array ของ shop id ที่ถูกติ๊ก */
-function getSelectedIds() {
-  return [...document.querySelectorAll(".shop-cb:checked")].map(cb => cb.value);
-}
-
-/** อัพเดต Bulk Bar */
-function updateBulkBar() {
-  const ids    = getSelectedIds();
-  const bar    = document.getElementById("bulkBar");
-  const countEl = document.getElementById("bulkCount");
-
-  if (ids.length > 0) {
-    bar.style.display = "flex";
-    countEl.textContent = `เลือก ${ids.length} ร้าน`;
+function render() {
+  closeMenu();
+  const m = byId(), list = filtered(), shown = list.slice(0, _limit);
+  $("groupTitle").textContent = groupLabel();
+  $("resultText").textContent = `${fmtN(list.length)} ร้าน`;
+  $("moreBox").hidden = list.length <= _limit;
+  if (!list.length) {
+    $("shopTable").innerHTML = `<tr><td colspan="7" class="as-empty">${_group === "orphan" && !shops.some((s) => isOrphan(s, m)) ? "ทุกร้านมีเซลล์ดูแลแล้ว" : "ไม่พบร้านตามเงื่อนไข"}</td></tr>`;
   } else {
-    bar.style.display = "none";
+    $("shopTable").innerHTML = shown.map((s) => {
+      const o = ownerOf(s, m), id = esc(s.id), sel = _sel.has(s.id);
+      return `<tr class="${sel ? "is-sel" : ""}${isActive(s) ? "" : " is-off"}">
+        <td class="c-cb"><input type="checkbox" data-id="${id}" ${sel ? "checked" : ""} aria-label="เลือก ${esc(s.shop_name)}" /></td>
+        <td>${s.shop_code ? `<span class="at3-code">${esc(s.shop_code)}</span>` : `<span class="as-muted">—</span>`}</td>
+        <td class="sh-name">${esc(s.shop_name || "-")}</td>
+        <td>${s.province ? esc(s.province) : `<span class="as-muted">—</span>`}</td>
+        <td>${o ? `${esc(nameOf(o))}${isActive(o) ? "" : ` <span class="as-pill off">ระงับ</span>`}` : `<span class="as-flag">ไม่มีเซลล์ดูแล</span>`}</td>
+        <td>${isActive(s) ? `<span class="as-pill">Active</span>` : `<span class="as-pill off">${esc(s.status || "ไม่ Active")}</span>`}</td>
+        <td class="c-act"><div class="at3-act">
+          ${o && isActive(o) ? `<button type="button" class="as-btn sm" onclick="openShopModal('${id}')"><span class="material-symbols-outlined">edit</span>แก้ไข</button>`
+            : `<button type="button" class="as-btn sm" onclick="openMove('${id}')"><span class="material-symbols-outlined">person_add</span>กำหนดเซลล์</button>`}
+          <button type="button" class="as-btn sm ic" data-menu="${id}" onclick="openMenu(event, '${id}')" title="เพิ่มเติม" aria-label="เพิ่มเติม" aria-haspopup="menu"><span class="material-symbols-outlined">more_horiz</span></button>
+        </div></td></tr>`;
+    }).join("");
   }
+  syncSelection();
 }
+function showMore() { _limit += PAGE; render(); }
 
-/** ยกเลิกการเลือกทั้งหมด */
-function clearSelection() {
-  document.querySelectorAll(".shop-cb").forEach(cb => cb.checked = false);
-  const masterCb = document.getElementById("selectAllCb");
-  if (masterCb) masterCb.checked = false;
-  updateBulkBar();
+// ============================================================
+// เลือกหลายร้าน
+// ============================================================
+function syncSelection() {
+  const boxes = [...document.querySelectorAll('#shopTable input[type="checkbox"]')];
+  $("selectAll").checked = boxes.length > 0 && boxes.every((b) => b.checked);
+  $("selectAll").indeterminate = !$("selectAll").checked && boxes.some((b) => b.checked);
+  $("bulkBar").hidden = !_sel.size;
+  $("bulkCount").textContent = `เลือก ${fmtN(_sel.size)} ร้าน`;
 }
+function clearSelection() { _sel.clear(); render(); }
+function selectedIds() { return [..._sel]; }
 
-// -------------------------------------------------------
-// ★ Bulk Actions
-// -------------------------------------------------------
-
+// ============================================================
+// บันทึก (ตรวจว่ามีแถวถูกแก้จริง — RLS)
+// ============================================================
+async function updateShops(ids, patch, okMsg) {
+  if (_busy || !ids.length) return false;
+  _busy = true;
+  try {
+    let done = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await supabaseClient.from("shops").update(patch).in("id", ids.slice(i, i + 200)).select("id");
+      if (error) throw error;
+      done += Array.isArray(data) ? data.length : 0;
+    }
+    if (!done) throw new Error("ไม่มีสิทธิ์แก้ไขร้านค้า (ตรวจ RLS ของตาราง shops)");
+    ids.forEach((id) => { const s = shops.find((x) => x.id === id); if (s) Object.assign(s, patch); });
+    _sel.clear(); renderSide(); render();
+    toast(done < ids.length ? `${okMsg} (${fmtN(done)} จาก ${fmtN(ids.length)} ร้าน)` : okMsg);
+    return true;
+  } catch (e) {
+    console.error("updateShops:", e);
+    alert("บันทึกไม่สำเร็จ: " + (e.message || e));
+    return false;
+  } finally { _busy = false; }
+}
+async function deleteShops(ids) {
+  if (_busy || !ids.length) return;
+  _busy = true;
+  try {
+    let done = 0;
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await supabaseClient.from("shops").delete().in("id", ids.slice(i, i + 200)).select("id");
+      if (error) throw error;
+      done += Array.isArray(data) ? data.length : 0;
+    }
+    if (!done) throw new Error("ไม่มีสิทธิ์ลบร้านค้า (ตรวจ RLS ของตาราง shops)");
+    const gone = new Set(ids); shops = shops.filter((s) => !gone.has(s.id));
+    _sel.clear(); renderSide(); render();
+    toast(`ลบ ${fmtN(done)} ร้านแล้ว`);
+  } catch (e) {
+    alert("ลบไม่สำเร็จ: " + (e.code === "23503" ? "ร้านนี้มีข้อมูลอื่นอ้างอิงอยู่ (รายงาน / คำสั่งซื้อ ฯลฯ) — แนะนำให้เอาเซลล์ออกแทนการลบ" : e.message || e));
+  } finally { _busy = false; }
+}
+async function bulkMove() {
+  const to = $("bulkSale").value, ids = selectedIds();
+  if (!to) { alert("เลือกเซลล์ที่จะย้ายร้านไปให้ก่อน"); $("bulkSale").focus(); return; }
+  const u = users.find((x) => x.id === to);
+  if (!confirm(`ย้าย ${fmtN(ids.length)} ร้านไปให้ ${nameOf(u)}?`)) return;
+  await updateShops(ids, { sale_id: to }, `ย้าย ${fmtN(ids.length)} ร้านไปให้ ${nameOf(u)} แล้ว`);
+}
 async function bulkUnlink() {
-  const ids = getSelectedIds();
-  if (ids.length === 0) return;
-  if (!confirm(`ต้องการยกเลิกสิทธิ์ร้านค้า ${ids.length} ร้านหรือไม่?`)) return;
-
-  const { error } = await supabaseClient
-    .from("shops")
-    .update({ sale_id: null })
-    .in("id", ids);
-
-  if (error) { alert("ไม่สำเร็จ"); console.error(error); return; }
-  await loadSaleShops();
+  const ids = selectedIds();
+  if (!confirm(`เอาเซลล์ผู้ดูแลออกจาก ${fmtN(ids.length)} ร้าน?\nร้านจะอยู่ในกลุ่ม "ไม่มีเซลล์ดูแล"`)) return;
+  await updateShops(ids, { sale_id: null }, `เอาเซลล์ออกจาก ${fmtN(ids.length)} ร้านแล้ว`);
 }
-
 async function bulkDelete() {
-  const ids = getSelectedIds();
-  if (ids.length === 0) return;
-  if (!confirm(`ต้องการลบร้านค้า ${ids.length} ร้านออกจากระบบหรือไม่?\n⚠️ ไม่สามารถกู้คืนได้`)) return;
-
-  const { error } = await supabaseClient
-    .from("shops")
-    .delete()
-    .in("id", ids);
-
-  if (error) { alert("ลบไม่สำเร็จ"); console.error(error); return; }
-  await loadSaleShops();
+  const ids = selectedIds();
+  if (!confirm(`ลบ ${fmtN(ids.length)} ร้านออกจากระบบ?\n⚠️ กู้คืนไม่ได้`)) return;
+  await deleteShops(ids);
 }
 
-/** เปิด Transfer Modal แบบ Bulk */
-async function bulkTransfer() {
-  const ids = getSelectedIds();
-  if (ids.length === 0) return;
-
-  // ตั้ง mode เป็น bulk
-  document.getElementById("transferMode").value = "bulk";
-  document.getElementById("transferShopId").value = "";
-
-  // แสดง info
-  const info = document.getElementById("transferBulkInfo");
-  info.style.display = "block";
-  document.getElementById("transferBulkCount").textContent = `กำลังจะโอน ${ids.length} ร้านค้าไปยัง Sales ใหม่`;
-
-  await _openTransferSaleSelector();
-  document.getElementById("transferModal").style.display = "flex";
+// ============================================================
+// เมนู ⋯
+// ============================================================
+function openMenu(ev, id) {
+  ev.stopPropagation();
+  if (_menuId === id) { closeMenu(); return; }
+  const s = shops.find((x) => x.id === id); if (!s) return;
+  const btn = ev.currentTarget, m = $("rowMenu");
+  m.innerHTML = `
+    <button type="button" role="menuitem" onclick="menuDo('edit')"><span class="material-symbols-outlined">edit</span>แก้ไขร้าน</button>
+    <button type="button" role="menuitem" onclick="menuDo('move')"><span class="material-symbols-outlined">swap_horiz</span>${s.sale_id ? "ย้ายให้เซลล์คนอื่น" : "กำหนดเซลล์ผู้ดูแล"}</button>
+    <button type="button" role="menuitem" onclick="menuDo('unlink')" ${s.sale_id ? "" : "disabled"}><span class="material-symbols-outlined">link_off</span>เอาเซลล์ออก</button>
+    <button type="button" role="menuitem" class="bad" onclick="menuDo('delete')"><span class="material-symbols-outlined">delete</span>ลบร้าน</button>`;
+  m.hidden = false;
+  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.top = Math.max(8, r.bottom + 4 + mh > window.innerHeight ? r.top - mh - 4 : r.bottom + 4) + "px";
+  m.style.left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8)) + "px";
+  document.querySelectorAll("[data-menu].is-open").forEach((b) => b.classList.remove("is-open"));
+  btn.classList.add("is-open");
+  _menuId = id;
+}
+function closeMenu() {
+  const m = $("rowMenu"); if (m) m.hidden = true;
+  document.querySelectorAll("[data-menu].is-open").forEach((b) => b.classList.remove("is-open"));
+  _menuId = null;
+}
+async function menuDo(a) {
+  const id = _menuId; closeMenu(); if (!id) return;
+  const s = shops.find((x) => x.id === id); if (!s) return;
+  if (a === "edit") openShopModal(id);
+  else if (a === "move") openMove(id);
+  else if (a === "unlink") { if (confirm(`เอาเซลล์ผู้ดูแลออกจาก “${s.shop_name}”?`)) await updateShops([id], { sale_id: null }, "เอาเซลล์ออกแล้ว"); }
+  else if (a === "delete") { if (confirm(`ลบร้าน “${s.shop_name}” ออกจากระบบ?\n⚠️ กู้คืนไม่ได้`)) await deleteShops([id]); }
 }
 
-// -------------------------------------------------------
-// Transfer Modal (รวม single + bulk)
-// -------------------------------------------------------
-
-/** เปิด Transfer Modal แบบ Single */
-async function openTransferModal(shopId) {
-  document.getElementById("transferMode").value = "single";
-  document.getElementById("transferShopId").value = shopId;
-
-  // ซ่อน bulk info
-  document.getElementById("transferBulkInfo").style.display = "none";
-
-  await _openTransferSaleSelector();
-  document.getElementById("transferModal").style.display = "flex";
+// ============================================================
+// ย้ายร้านเดียว
+// ============================================================
+function openMove(id) {
+  const s = shops.find((x) => x.id === id); if (!s) return;
+  const o = s.sale_id ? users.find((u) => u.id === s.sale_id) : null;
+  _moveId = id;
+  $("moveTitle").textContent = o ? "ย้ายร้านให้เซลล์คนอื่น" : "กำหนดเซลล์ผู้ดูแล";
+  $("moveInfo").innerHTML = `<span class="material-symbols-outlined">storefront</span><span><b>${esc(s.shop_name)}</b>${s.province ? " · " + esc(s.province) : ""}<br>ผู้ดูแลตอนนี้: ${o ? esc(nameOf(o)) + (isActive(o) ? "" : " (ระงับ)") : "ไม่มี"}</span>`;
+  $("moveSale").innerHTML = saleOptions("— เลือกเซลล์ —");
+  $("moveSale").value = "";
+  $("moveErr").hidden = true;
+  $("moveModal").hidden = false;
+  setTimeout(() => $("moveSale").focus(), 50);
+}
+function closeMove() { $("moveModal").hidden = true; _moveId = null; }
+async function confirmMove() {
+  const to = $("moveSale").value;
+  if (!to) { $("moveErr").textContent = "กรุณาเลือกเซลล์"; $("moveErr").hidden = false; return; }
+  const s = shops.find((x) => x.id === _moveId); if (!s) return;
+  if (to === s.sale_id) { closeMove(); return; }
+  $("moveBtn").disabled = true;
+  const ok = await updateShops([s.id], { sale_id: to }, `ย้าย “${s.shop_name}” ให้ ${nameOf(users.find((u) => u.id === to))} แล้ว`);
+  $("moveBtn").disabled = false;
+  if (ok) closeMove();
 }
 
-/** โหลดรายการ Sales เข้า dropdown */
-async function _openTransferSaleSelector() {
-  const select = document.getElementById("transferSaleSelect");
-  select.innerHTML = `<option value="">-- เลือก Sales --</option>`;
-
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("id, display_name, username")
-    .eq("role", "sales")
-    .order("display_name", { ascending: true });
-
-  if (error) { console.error(error); return; }
-  data.forEach(sale => {
-    const opt = document.createElement("option");
-    opt.value = sale.id;
-    opt.textContent = sale.display_name || sale.username;
-    select.appendChild(opt);
-  });
-}
-
-function closeTransferModal() {
-  document.getElementById("transferModal").style.display = "none";
-}
-
-async function confirmTransfer() {
-  const mode      = document.getElementById("transferMode").value;
-  const newSaleId = document.getElementById("transferSaleSelect").value;
-  if (!newSaleId) { alert("กรุณาเลือก Sales"); return; }
-
-  let ids = [];
-  if (mode === "bulk") {
-    ids = getSelectedIds();
-  } else {
-    ids = [document.getElementById("transferShopId").value];
+// ============================================================
+// เพิ่ม / แก้ไขร้าน
+// ============================================================
+function openShopModal(id) {
+  closeMenu();
+  const s = id ? shops.find((x) => x.id === id) : null;
+  _editId = s ? s.id : null;
+  $("shopTitle").textContent = s ? "แก้ไขร้านค้า" : "เพิ่มร้านค้า";
+  $("fName").value = s?.shop_name || "";
+  $("fCode").value = s?.shop_code || "";
+  $("fSale").innerHTML = saleOptions("— ไม่มีเซลล์ดูแล —");
+  // เซลล์เดิมที่ถูกระงับ / ไม่ใช่ Sales → ยังแสดงให้เห็น
+  if (s?.sale_id && !movable().some((u) => u.id === s.sale_id)) {
+    const o = users.find((u) => u.id === s.sale_id);
+    $("fSale").insertAdjacentHTML("beforeend", `<option value="${esc(s.sale_id)}">${esc(o ? nameOf(o) : "ผู้ใช้ที่ถูกลบ")} (เดิม${o && !isActive(o) ? " · ระงับ" : ""})</option>`);
   }
-
-  if (ids.length === 0) return;
-
-  const { error } = await supabaseClient
-    .from("shops")
-    .update({ sale_id: newSaleId })
-    .in("id", ids);
-
-  if (error) { alert("โอนไม่สำเร็จ"); console.error(error); return; }
-
-  closeTransferModal();
-  await loadSaleShops();
+  $("fSale").value = s ? (s.sale_id || "") : (["all", "orphan", "blocked"].includes(_group) ? "" : _group);
+  const pv = (s?.province || "").trim();
+  if (pv && ![...$("fProvince").options].some((o) => o.value === pv)) $("fProvince").insertAdjacentHTML("beforeend", `<option>${esc(pv)}</option>`);
+  $("fProvince").value = pv;
+  $("shopErr").hidden = true;
+  $("shopModal").hidden = false;
+  setTimeout(() => $("fName").focus(), 50);
 }
-
-// -------------------------------------------------------
-// Modal เพิ่ม/แก้ไขร้านค้า (ไม่เปลี่ยนแปลง)
-// -------------------------------------------------------
-function openAddModal(saleId) {
-  window.currentSaleId = saleId;
-  document.getElementById("modalTitle").textContent = "เพิ่มร้านค้า";
-  document.getElementById("shopId").value = "";
-  document.getElementById("shopName").value = "";
-  document.getElementById("shopCode").value = "";
-  document.getElementById("shopProvince").value = "";
-  document.getElementById("shopModal").style.display = "flex";
-  setTimeout(() => document.getElementById("shopName").focus(), 100);
-}
-
-function openEditModal(id, name, code, province) {
-  document.getElementById("modalTitle").textContent = "แก้ไขร้านค้า";
-  document.getElementById("shopId").value = id;
-  document.getElementById("shopName").value = name;
-  document.getElementById("shopCode").value = code;
-  document.getElementById("shopProvince").value = province || "";
-  document.getElementById("shopModal").style.display = "flex";
-  setTimeout(() => document.getElementById("shopName").focus(), 100);
-}
-
-function closeModal() {
-  document.getElementById("shopModal").style.display = "none";
-}
-
+function closeShopModal() { $("shopModal").hidden = true; _editId = null; }
 async function saveShop() {
-  const id       = document.getElementById("shopId").value;
-  const name     = document.getElementById("shopName").value.trim();
-  const code     = document.getElementById("shopCode").value.trim();
-  const province = document.getElementById("shopProvince").value.trim();
-
-  if (!name) {
-    document.getElementById("shopName").focus();
-    document.getElementById("shopName").style.borderColor = "#ef4444";
-    return;
-  }
-
-  const btn = document.querySelector("#shopModal .btn-save");
-  btn.disabled = true; btn.style.opacity = "0.7";
-
-  if (id) {
-    const { error } = await supabaseClient
-      .from("shops")
-      .update({ shop_name: name, shop_code: code || null, province: province || null })
-      .eq("id", id);
-    if (error) { alert("แก้ไขไม่สำเร็จ"); console.error(error); btn.disabled = false; btn.style.opacity = "1"; return; }
-  } else {
-    const { error } = await supabaseClient
-      .from("shops")
-      .insert({ shop_name: name, shop_code: code || null, province: province || null, sale_id: window.currentSaleId });
-    if (error) { alert("เพิ่มไม่สำเร็จ"); console.error(error); btn.disabled = false; btn.style.opacity = "1"; return; }
-  }
-
-  closeModal();
-  await loadSaleShops();
+  if (_busy) return;
+  const err = (m) => { $("shopErr").textContent = m; $("shopErr").hidden = false; };
+  const name = $("fName").value.trim(), code = $("fCode").value.trim();
+  if (!name) return err("กรุณาใส่ชื่อร้าน");
+  if (code && shops.some((x) => x.id !== _editId && (x.shop_code || "").trim().toLowerCase() === code.toLowerCase())) return err(`รหัสร้าน “${code}” มีอยู่แล้ว`);
+  const row = { shop_name: name, shop_code: code || null, province: $("fProvince").value || null, sale_id: $("fSale").value || null };
+  _busy = true; $("shopSaveBtn").disabled = true;
+  try {
+    if (_editId) {
+      const { data, error } = await supabaseClient.from("shops").update(row).eq("id", _editId).select("id");
+      if (error) throw error;
+      if (Array.isArray(data) && !data.length) throw new Error("ไม่มีสิทธิ์แก้ไขร้านนี้ (ตรวจ RLS ของตาราง shops)");
+      Object.assign(shops.find((x) => x.id === _editId) || {}, row);
+      toast("บันทึกร้านแล้ว");
+    } else {
+      const { data, error } = await supabaseClient.from("shops").insert({ ...row, status: "active" }).select("id, shop_name, shop_code, province, sale_id, status, created_at").single();
+      if (error) throw error;
+      shops.unshift(data || { ...row, status: "active" });
+      toast(`เพิ่มร้าน “${name}” แล้ว`);
+    }
+    closeShopModal(); renderSide(); render();
+  } catch (e) {
+    err("บันทึกไม่สำเร็จ: " + (e.code === "23505" ? "รหัสร้านนี้มีอยู่แล้ว" : e.message || e));
+  } finally { _busy = false; $("shopSaveBtn").disabled = false; }
 }
 
-// -------------------------------------------------------
-// unlinkShop / deleteShop (single)
-// -------------------------------------------------------
-async function unlinkShop(id) {
-  if (!confirm("ต้องการยกเลิกสิทธิ์ร้านค้านี้หรือไม่?")) return;
-  const { error } = await supabaseClient.from("shops").update({ sale_id: null }).eq("id", id);
-  if (error) { alert("ไม่สำเร็จ"); console.error(error); }
-  else await loadSaleShops();
-}
-
-async function deleteShop(id) {
-  if (!confirm("ต้องการลบร้านค้านี้ออกจากระบบ?")) return;
-  const { error } = await supabaseClient.from("shops").delete().eq("id", id);
-  if (error) { alert("ลบไม่สำเร็จ"); console.error(error); }
-  else await loadSaleShops();
-}
-
-// -------------------------------------------------------
-// escape helpers
-// -------------------------------------------------------
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-function escapeAttr(str) {
-  return String(str).replace(/'/g, "\\'").replace(/"/g, "&quot;");
-}
-
-// -------------------------------------------------------
-// ปิด modal เมื่อกดนอก modal-box
-// -------------------------------------------------------
-document.addEventListener("click", (e) => {
-  if (e.target.classList.contains("modal-overlay")) {
-    closeModal();
-    closeTransferModal();
-  }
-});
-
-// -------------------------------------------------------
+// ============================================================
 // เริ่มต้น
-// -------------------------------------------------------
-window.addEventListener("load", async () => {
-  await protectAdmin();
-  await loadSalesForPermissions();
+// ============================================================
+document.addEventListener("DOMContentLoaded", async () => {
+  if (typeof supabaseClient === "undefined") return;
+  if (typeof protectPage === "function") await protectPage(["admin"]);
+  if (!window.currentUser?.id && typeof loadCurrentUser === "function") await loadCurrentUser();
+  if (roleKey(window.currentUser?.role) && roleKey(window.currentUser.role) !== "admin") return;
+  const me = nameOf(window.currentUser);
+  $("userName").textContent = me;
+  $("userAvatar").textContent = me.trim().charAt(0).toUpperCase();
+
+  $("searchShop").addEventListener("input", () => { _limit = PAGE; render(); });
+  $("filterProvince").addEventListener("change", () => { _limit = PAGE; render(); });
+  $("filterStatus").addEventListener("change", () => { _limit = PAGE; render(); });
+  $("saleSearch").addEventListener("input", renderSide);
+  $("shopTable").addEventListener("change", (e) => {
+    const id = e.target.dataset?.id; if (!id) return;
+    e.target.checked ? _sel.add(id) : _sel.delete(id);
+    e.target.closest("tr").classList.toggle("is-sel", e.target.checked);
+    syncSelection();
+  });
+  $("selectAll").addEventListener("change", (e) => {
+    document.querySelectorAll('#shopTable input[type="checkbox"]').forEach((b) => { b.checked = e.target.checked; e.target.checked ? _sel.add(b.dataset.id) : _sel.delete(b.dataset.id); b.closest("tr").classList.toggle("is-sel", e.target.checked); });
+    syncSelection();
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#rowMenu, [data-menu]")) closeMenu(); });
+  window.addEventListener("scroll", closeMenu, true);
+  window.addEventListener("resize", closeMenu);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closeMenu(); closeShopModal(); closeMove(); }
+    if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); $("searchShop").focus(); }
+  });
+  [$("shopModal"), $("moveModal")].forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) { closeShopModal(); closeMove(); } }));
+
+  // เปิดตรง: ?sale=<id> · ?filter=orphan|blocked
+  const q = new URLSearchParams(location.search);
+  if (q.get("sale")) _group = q.get("sale");
+  else if (["orphan", "blocked"].includes(q.get("filter"))) _group = q.get("filter");
+  await loadAll();
+  if (!["all", "orphan", "blocked"].includes(_group) && !users.some((u) => u.id === _group)) setGroup("all");
 });

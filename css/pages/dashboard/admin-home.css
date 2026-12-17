@@ -1,0 +1,62 @@
+/* =====================================================
+   admin-home.css — หน้าหลัก Admin (ธีมมืด · ใช้คู่กับ admin-shell.css)
+   ===================================================== */
+.ah-link { border: 0; background: none; padding: 0 0 0 4px; color: var(--as-ac); font: inherit; font-size: 13.5px; cursor: pointer; }
+.ah-link:hover { text-decoration: underline; }
+
+.ah-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ah-kpi { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.ah-kpi:hover { border-color: #33465a; }
+.ah-kpi small { font-size: 13px; color: var(--as-label); }
+.ah-kpi b { font-size: 26px; font-weight: 600; line-height: 1.3; color: var(--as-text); font-variant-numeric: tabular-nums; }
+.ah-kpi b i { font-style: normal; font-size: 15px; font-weight: 400; color: var(--as-dim); }
+.ah-kpi b.w { color: var(--as-warn); }
+.ah-kpi em { font-style: normal; font-size: 12.5px; color: var(--as-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ah-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+.ah-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* งานที่ต้องทำ */
+.ah-todo { padding: 0 8px 8px; }
+.ah-row { display: flex; align-items: center; gap: 12px; padding: 11px 8px; border-top: 1px solid var(--as-line); }
+.ah-row:first-child { border-top: 0; }
+.ah-num { flex: none; min-width: 38px; text-align: center; font-size: 18px; font-weight: 600; color: var(--as-warn); font-variant-numeric: tabular-nums; }
+.ah-tx { flex: 1; min-width: 0; color: var(--as-text); }
+.ah-tx small { display: block; font-size: 12.5px; color: var(--as-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ah-sub { display: flex; flex-direction: column; gap: 6px; padding: 0 8px 8px 58px; }
+.ah-pend { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--as-panel2); }
+.ah-pend .ah-tx b { font-weight: 500; }
+.ah-pend .ah-tx small { display: inline; margin-left: 6px; font-size: 12px; }
+.ah-more { align-self: flex-start; color: var(--as-ac); font-size: 13px; text-decoration: none; }
+.ah-ok { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 13px; color: var(--as-dim); }
+.ah-ok .material-symbols-outlined { font-size: 18px !important; color: var(--as-ac); }
+.ah-allok { display: flex; align-items: center; gap: 10px; padding: 14px 8px; color: var(--as-label); }
+.ah-allok .material-symbols-outlined { color: var(--as-ac); font-size: 22px !important; }
+
+/* ผู้ใช้ล่าสุด */
+.ah-table-wrap { overflow-x: auto; padding: 0 4px 6px; }
+.ah-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ah-table td { padding: 9px 12px; border-bottom: 1px solid var(--as-line); white-space: nowrap; color: var(--as-text); }
+.ah-table tr:last-child td { border-bottom: 0; }
+.ah-table tr.is-off td { opacity: 0.6; }
+.ah-u { display: flex; align-items: center; gap: 10px; }
+.ah-u b { display: block; font-weight: 500; }
+.ah-u small { font-size: 12px; color: var(--as-label); }
+
+/* ทางลัด */
+.ah-quick { list-style: none; margin: 0; padding: 0 8px 10px; }
+.ah-quick a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 10px; border-radius: 10px; color: var(--as-text); text-decoration: none; font-size: 14.5px; }
+.ah-quick a:hover { background: var(--as-panel2); }
+.ah-quick .material-symbols-outlined { color: var(--as-ac); }
+.ah-quick .ch { margin-left: auto; color: var(--as-dim); }
+
+@media (max-width: 1250px) {
+  .ah-grid { grid-template-columns: minmax(0, 1fr) 270px; }
+  .ah-kpi { padding: 12px 14px; }
+  .ah-kpi b { font-size: 23px; }
+  .ah-table td { padding: 8px 8px; }
+}
+@media (max-width: 900px) {
+  .ah-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ah-grid { grid-template-columns: 1fr; }
+}

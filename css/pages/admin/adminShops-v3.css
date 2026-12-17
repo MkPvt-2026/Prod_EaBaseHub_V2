@@ -1,0 +1,45 @@
+/* =====================================================
+   adminShops-v3.css — ร้านค้า (Admin · ใช้คู่กับ admin-shell.css + admintor-v3.css)
+   ===================================================== */
+.sh-grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 14px; align-items: start; }
+.sh .as-card { margin-bottom: 0; }
+
+/* รายการกลุ่ม / เซลล์ */
+.sh-side { position: sticky; top: 14px; display: flex; flex-direction: column; max-height: calc(100vh - 110px); overflow: hidden; }
+.sh-side-search { display: flex; align-items: center; gap: 6px; margin: 10px 10px 6px; height: 36px; padding: 0 10px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-bg); color: var(--as-dim); }
+.sh-side-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--as-text); font: inherit; font-size: 13.5px; }
+.sh-side-list { flex: 1; overflow-y: auto; padding: 2px 6px 8px; scrollbar-width: thin; }
+.sh-gh { padding: 10px 10px 4px; font-size: 11.5px; color: var(--as-dim); }
+.sh-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 4px 10px; border: 0; border-radius: 9px; background: none; color: var(--as-label); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.sh-item:hover { background: var(--as-panel2); color: var(--as-text); }
+.sh-item.is-on { background: var(--as-acbg); color: var(--as-ac); }
+.sh-item .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-item .t small { display: block; font-size: 11.5px; color: var(--as-dim); }
+.sh-item .n { flex: none; font-size: 12.5px; color: var(--as-dim); font-variant-numeric: tabular-nums; }
+.sh-item .n.w { color: var(--as-warn); }
+.sh-item.is-off .t { opacity: 0.6; }
+
+/* ส่วนตาราง */
+.sh-head { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 0; }
+.sh-head h3 { flex: 1; margin: 0; font-size: 16px; font-weight: 500; color: var(--as-text); }
+.sh-bulk { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--as-line); background: var(--as-acbg); }
+.sh-bulk[hidden] { display: none; }
+.sh-bulk b { font-weight: 500; color: var(--as-ac); margin-right: 4px; }
+.sh-bulk-move { display: inline-flex; gap: 6px; align-items: center; }
+.sh-bulk .at3-select { height: 32px; font-size: 13px; max-width: 220px; }
+.sh-bad { color: var(--as-bad) !important; }
+.sh-table .c-cb { width: 36px; text-align: center; padding-right: 0; }
+.sh-table input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--as-acbtn); cursor: pointer; vertical-align: middle; }
+.sh-table td.sh-name { white-space: normal; min-width: 180px; }
+.sh-table tr.is-sel td { background: rgba(52, 211, 153, 0.05); }
+.sh-more { display: flex; justify-content: center; padding: 10px; border-top: 1px solid var(--as-line); }
+.sh-more[hidden] { display: none; }
+
+@media (max-width: 1250px) {
+  .sh-grid { grid-template-columns: 210px minmax(0, 1fr); gap: 12px; }
+  .sh-table td.sh-name { min-width: 140px; }
+}
+@media (max-width: 900px) {
+  .sh-grid { grid-template-columns: 1fr; }
+  .sh-side { position: static; max-height: 260px; }
+}

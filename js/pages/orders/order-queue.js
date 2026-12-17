@@ -35,6 +35,7 @@ async function loadQueue() {
   orders = [...(openRes.data || []), ...(doneRes.data || [])];
   fillFilters();
   renderCounts();
+  if (window.EaBadges) EaBadges.refresh(); // ตัวเลขเมนู "คิวใบสั่งซื้อ"
   renderQueue();
 }
 
@@ -250,6 +251,7 @@ function closeDetail() {
 }
 
 async function loadBell() {
+  if (window.EaBadges) { EaBadges.refresh(); return; } // ตัวกลางวาดกระดิ่ง + เมนู + เด้ง
   const { count } = await supabaseClient
     .from("notifications")
     .select("*", { count: "exact", head: true })

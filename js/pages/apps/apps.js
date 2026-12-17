@@ -41,7 +41,7 @@ function appHtml(a) {
   return `<a class="ap-app-item" href="${apEsc(href)}" title="${apEsc(name)}">
       <span class="ap-ic" style="--c1:${c[0]};--c2:${c[1]}">
         <span class="material-symbols-outlined">${apEsc(icon)}</span>
-        ${n ? `<b class="ap-badge">${n > 99 ? "99+" : n}</b>` : ""}
+        ${n ? `<b class="ap-badge" data-ea-key="${apEsc([href, ...(a[6] || [])].map(apPath).join("|"))}">${n > 99 ? "99+" : n}</b>` : ""}
       </span>
       <span class="ap-name">${apEsc(name)}</span>
     </a>`;
@@ -68,39 +68,24 @@ function render() {
     .join("");
 }
 
-// ตัวเลขแดง: นับแจ้งเตือนที่ยังไม่อ่าน แยกตามหน้าที่แจ้งเตือนลิงก์ไป
-async function loadBadges(userId) {
-  try {
-    let res = await supabaseClient.from("notifications").select("link, post_id")
-      .eq("user_id", userId).eq("is_read", false).limit(500);
-    if (res.error) { // ยังไม่มีคอลัมน์ link (ยังไม่ได้รัน SQL ใบสั่งซื้อ) → นับเฉพาะยอดรวม
-      res = await supabaseClient.from("notifications").select("post_id")
-        .eq("user_id", userId).eq("is_read", false).limit(500);
-      if (res.error) throw res.error;
-    }
-    const rows = res.data || [];
-    const byPage = {};
-    rows.forEach((r) => {
-      let link = r.link || (r.post_id ? "/pages/reports/report.html" : "");
-      if (!link) return;
-      try { link = new URL(link, location.origin).pathname; } catch (e) { return; }
-      const p = apPath(link);
-      byPage[p] = (byPage[p] || 0) + 1;
-    });
-    apBadges = {};
+// ตัวเลขแดง — ใช้ตัวนับกลาง (js/services/ea-badges.js):
+//   แจ้งเตือนที่ยังไม่อ่านที่ลิงก์ไปหน้าของแอปนั้น + งานที่รอคุณ · เพิ่มขึ้นแล้วเด้ง · อัปเดตเอง
+function loadBadges() {
+  if (!window.EaBadges) { setTimeout(loadBadges, 200); return; } // ea-badges.js โหลดทีหลัง
+  const apply = () => {
+    const next = {};
     apMine.forEach((a) => {
-      const pages = [a[4], ...(a[6] || [])].map(apPath);
-      const n = pages.reduce((s, p) => s + (byPage[p] || 0), 0);
-      if (n) apBadges[a[4]] = n;
+      const n = [a[4], ...(a[6] || [])].reduce((s, p) => s + EaBadges.get(p), 0);
+      if (n) next[a[4]] = n;
     });
-    // แอป "แจ้งเตือน" = ยอดรวมที่ยังไม่อ่าน
-    apBadges["/pages/components/notifications.html"] = rows.length;
     const dot = $ap("apBellDot");
-    if (dot) { dot.hidden = !rows.length; dot.textContent = rows.length > 99 ? "99+" : rows.length; }
+    if (dot) EaBadges.paint(dot, EaBadges.get(EaBadges.TOTAL), EaBadges.TOTAL);
+    if (JSON.stringify(next) === JSON.stringify(apBadges)) return;
+    apBadges = next;
     render();
-  } catch (e) {
-    console.warn("โหลดตัวเลขแจ้งเตือนไม่สำเร็จ:", e.message || e);
-  }
+  };
+  EaBadges.onChange(apply);
+  apply();
 }
 
 async function initApps() {
@@ -131,7 +116,7 @@ async function initApps() {
     $ap("apTabBell").hidden = !canBell;
 
     render();
-    loadBadges(session.user.id);
+    loadBadges();
   } catch (e) {
     console.error("หน้าแอปทั้งหมด:", e);
     $ap("apGroups").innerHTML = `<div class="ap-state">โหลดไม่สำเร็จ <button type="button" onclick="location.reload()">ลองใหม่</button></div>`;

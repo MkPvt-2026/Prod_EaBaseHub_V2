@@ -6,21 +6,23 @@
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
     <link rel="stylesheet" href="/css/base/role-colors.css" />
   <meta charset="UTF-8">
-  <title>Merge Customers</title>
+  <title>รวมรหัสลูกค้า | EABaseHub</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/pages/admin/merge-customers.css">
     <link rel="stylesheet" href="/css/base/ui-cards.css" />
+      <!-- โครงหน้า Admin: เมนูซ้าย + สีชุดเดียว (โหลดท้ายสุด) -->
+    <link rel="stylesheet" href="/css/pages/admin/admin-shell.css" />
   </head>
-<body>
+<body class="ui-dark role-admin as-body">
 
 <div class="page">
 
   <header class="page-header">
     <div>
       <a href="/pages/dashboard/adminDashboard.html" class="back-link">← กลับ</a>
-      <h1>Merge Customers</h1>
+      <h1>รวมรหัสลูกค้า</h1>
       <p>รวมลูกค้าที่มีหลายรหัสให้เป็นลูกค้าเดียวกัน</p>
     </div>
   </header>
@@ -53,21 +55,21 @@
       <div class="card sticky-card">
 
         <div class="card-header">
-          Merge Selected Customers
+          รวมลูกค้าที่เลือก
         </div>
 
         <div class="form-group">
-          <label>Master Customer Code</label>
+          <label>รหัสลูกค้าหลัก</label>
           <input type="text" id="masterCustomer" placeholder="เช่น CUST001">
         </div>
 
         <div class="form-group">
-          <label>Master Customer Name</label>
+          <label>ชื่อลูกค้าหลัก</label>
           <input type="text" id="masterName" placeholder="ชื่อหลัก">
         </div>
 
         <button class="btn-primary" onclick="MergeCustomer.mergeSelected()">
-          Merge Customers
+          รวมลูกค้า
         </button>
 
       </div>
@@ -80,6 +82,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/components/admin-shell.js"></script>
 <script src="/js/core/roleConfig.js"></script>
 <script src="/js/core/auth.js"></script>
 <script src="/js/pages/admin/merge-customers.js"></script>

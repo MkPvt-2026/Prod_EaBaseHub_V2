@@ -196,4 +196,14 @@ function isRegisteredPage(path) {
   (document.head || document.documentElement).appendChild(s);
 })();
 
+// ตัวเลขแจ้งเตือน (badge) ชุดเดียวของทุกหน้า (js/services/ea-badges.js)
+(function loadBadges() {
+  if (typeof document === "undefined" || window.__eaBadgesJs) return;
+  window.__eaBadgesJs = true;
+  const s = document.createElement("script");
+  s.src = "/js/services/ea-badges.js";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
+
 console.log("✅ roleConfig.js v2 loaded");

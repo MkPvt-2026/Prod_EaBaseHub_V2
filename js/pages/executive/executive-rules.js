@@ -149,6 +149,8 @@ async function loadExecApprovals(decidedSince) {
 
 // ป้ายตัวเลขบนเมนู "อนุมัติงาน" ของ sidebar (ทุกหน้าผู้บริหารที่มี #navPendingBadge)
 function setExecNavBadge(n) {
+  // ส่งให้ตัวกลาง → เมนูทุกหน้า / ไอคอนแอป เห็นเลขเดียวกัน + เด้งเมื่อเพิ่ม
+  if (window.EaBadges) { EaBadges.set("/pages/executive/executive-Approval.html", n); return; }
   const nb = document.getElementById("navPendingBadge");
   if (!nb) return;
   nb.hidden = !n;

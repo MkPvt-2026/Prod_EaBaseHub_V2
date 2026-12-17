@@ -115,7 +115,9 @@ function renderList() {
   const cnt = { review: 0, revision: 0, forwarded: 0, closed: 0 };
   rows.forEach((r) => { cnt[tabOf(r)]++; });
   setText("cntReview", cnt.review); setText("cntRevision", cnt.revision); setText("cntForwarded", cnt.forwarded); setText("cntClosed", cnt.closed);
-  const nb = $("navPendingBadge"); if (nb) { nb.hidden = !cnt.review; nb.textContent = cnt.review > 99 ? "99+" : cnt.review; }
+  const nb = $("navPendingBadge");
+  if (window.EaBadges) EaBadges.set("/pages/Accounting/credit-limit-finance.html", cnt.review); // เมนู + ไอคอนแอป + เด้ง
+  else if (nb) { nb.hidden = !cnt.review; nb.textContent = cnt.review > 99 ? "99+" : cnt.review; }
 
   const kw = $("cfSearch").value.trim().toLowerCase();
   const list = rows.filter((r) => tabOf(r) === tab).filter((r) => !kw || [clDocNo(r), r.shop_name, r.shop_code, r.sale_name, r.sale_order_no, r.province].join(" ").toLowerCase().includes(kw));

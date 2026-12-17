@@ -598,7 +598,12 @@ function groupReportRows(reports) {
     const group = map.get(key);
     group.reportIds.push(r.id);
 
-    if (r.product_id) {
+    // สินค้าที่เซลพิมพ์เอง (ยังไม่มีในระบบ) → แสดงชื่อที่พิมพ์
+    if (!r.product_id && r.attributes?._other_product) {
+      const pid = "other:" + String(r.attributes._other_product).toLowerCase().replace(/\s+/g, "");
+      productsMap[pid] = r.attributes._other_product;
+      group.products.push({ product_id: pid, attributes: r.attributes || {}, quantity: r.quantity });
+    } else if (r.product_id) {
       group.products.push({
         product_id: r.product_id,
         attributes: r.attributes || {},
@@ -1708,8 +1713,9 @@ async function openGroupModal(groupKey) {
           const name = productsMap[p.product_id] || "—";
           const attrParts = [];
           if (p.attributes && Object.keys(p.attributes).length) {
-            Object.values(p.attributes).forEach((v) => {
-              if (v) attrParts.push(v);
+            Object.entries(p.attributes).forEach(([k, v]) => {
+              // ข้ามคีย์ระบบ (_other_product / _other_category) · แสดงรายละเอียดที่เซลพิมพ์
+              if (v && (!k.startsWith("_") || k === "_other_detail")) attrParts.push(v);
             });
           }
           const attrText = attrParts.length

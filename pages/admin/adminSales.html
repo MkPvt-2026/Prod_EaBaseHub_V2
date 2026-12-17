@@ -10,127 +10,106 @@
   <title>EABaseHub | การจัดการ Sales</title>
   
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/base/adminBase.css">  
-<link rel="stylesheet" href="/css/pages/admin/admintor.css">
-<link rel="stylesheet" href="/css/pages/admin/adminSales.css">
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
+      <!-- โครงหน้า Admin: เมนูซ้าย + สีชุดเดียว (โหลดท้ายสุด) -->
+    <link rel="stylesheet" href="/css/pages/admin/admin-shell.css" />
+    <link rel="stylesheet" href="/css/pages/admin/admintor-v3.css" />
+    <link rel="stylesheet" href="/css/pages/admin/adminSales-v3.css" />
   </head>
 
-<body class="ui-dark">
-
-  <!-- =====================================================
-       APP HEADER
-       ===================================================== -->
-  <header class="app-header ui-role-bar">
-    <div class="logo">
-      <div class="logo-circle">
-        <img src="/assets/icons/icon-192.png" alt="logo">
+<body class="ui-dark role-admin as-body">
+  <main class="as-main at3 sl">
+    <header class="as-top">
+      <div class="as-top-l">
+        <h1>ทีม Sales</h1>
+        <p>รหัส พื้นที่ หัวหน้าทีม และร้านในความดูแลของเซลล์แต่ละคน</p>
       </div>
-      <h2>EABaseHub</h2>
-    </div>
-    <div class="user-box">
-      <div class="user-avatar" id="userAvatar">👤</div>
-      <div class="user-info">
-        <div class="user-name" id="userName">กำลังโหลด...</div>
-      </div>
-      <button id="logoutBtn" class="logout-btn">ออกจากระบบ</button>
-    </div>
-  </header>
+      <a class="as-btn pri" href="/pages/admin/admintor.html?add=1"><span class="material-symbols-outlined">person_add</span>เพิ่มเซลล์</a>
+      <div class="as-me"><span class="as-av" id="userAvatar">?</span><span class="as-hide-t" id="userName">กำลังโหลด...</span></div>
+    </header>
 
-  <!-- NAV -->
-  <nav class="app-nav">
-    <a href="/pages/dashboard/adminDashboard.html">หน้าหลัก</a>    
-    <a href="/pages/admin/adminSales.html" class="active">การจัดการสิทธิ์</a>
-    <a href="/pages/admin/AddProductSpec.html">การจัดการสินค้า</a>
-  </nav>
+    <!-- ภาพรวม -->
+    <section class="as-card sl-sum" aria-label="ภาพรวม">
+      <div><small>เซลล์ที่ใช้งานได้</small><b id="sActive">–</b></div>
+      <div><small>ร้านที่มีเซลล์ดูแล</small><b><span id="sCovered">–</span> <i>/ <span id="sShops">–</span></i></b></div>
+      <button type="button" onclick="quickFilter('noArea')"><small>ยังไม่ระบุพื้นที่</small><b id="sNoArea">–</b></button>
+      <button type="button" onclick="quickFilter('noMgr')"><small>ยังไม่มีหัวหน้าทีม</small><b id="sNoMgr">–</b></button>
+      <button type="button" onclick="quickFilter('noShop')"><small>ยังไม่มีร้าน</small><b id="sNoShop">–</b></button>
+    </section>
 
-  <!-- =====================================================
-       MAIN CONTENT
-       ===================================================== -->
-  <main class="page-wrapper">
-    <div class="admin-card">
-
-      <!-- ── CARD HEADER ── -->
-      <div class="card-header-row">
-        <div class="card-title">
-          <span class="material-symbols-outlined">badge</span>
-          จัดการผู้ใช้และสิทธิ์
+    <section class="as-card">
+      <div class="at3-toolbar">
+        <label class="at3-search">
+          <span class="material-symbols-outlined">search</span>
+          <input type="search" id="searchSales" placeholder="ค้นหาชื่อ รหัส พื้นที่ หัวหน้าทีม  ( / )" autocomplete="off" />
+        </label>
+        <div class="at3-seg" id="viewSeg" aria-label="มุมมอง">
+          <button type="button" data-view="list" class="is-on" onclick="setView('list')">รายชื่อ</button>
+          <button type="button" data-view="team" onclick="setView('team')">ตามทีม</button>
         </div>
-        <button onclick="goHome()" class="btn-back">
-          <span class="material-symbols-outlined">arrow_back</span>
-          กลับหน้าหลัก
-        </button>
+        <select id="filterArea" class="at3-select" aria-label="พื้นที่"></select>
+        <select id="filterStatus" class="at3-select" aria-label="สถานะ">
+          <option value="active">ใช้งานได้</option>
+          <option value="">ทุกสถานะ</option>
+          <option value="inactive">ระงับ</option>
+        </select>
+        <button type="button" class="as-btn ic" onclick="loadSales()" title="รีเฟรช" aria-label="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
       </div>
-
-      <!-- ── TABS ── -->
-      <div class="tab-bar">
-        <a class="tab-item" href="/pages/admin/admintor.html">
-          <span class="material-symbols-outlined">people</span>
-          ผู้ใช้งาน
-        </a>
-        
-        <a class="tab-item tab-active" href="/pages/admin/adminSales.html">
-          <span class="material-symbols-outlined">badge</span>
-          Sales
-        </a>
-
-        <a class="tab-item " href="/pages/admin/adminShops.html">
-          <span class="material-symbols-outlined">storefront</span>
-          สิทธิ์ร้านค้า
-        </a>
-      </div>
-
-      <!-- ── SEARCH ── -->
-      <div class="search-row">
-        <div class="search-wrap">
-          <span class="material-symbols-outlined search-ic">search</span>
-          <input
-            type="text"
-            id="searchSales"
-            placeholder="ค้นหา รหัส, ชื่อ Sales, พื้นที่..."
-            oninput="filterSales()"
-          >
-        </div>
-        <span class="edit-tip">
-          <span class="material-symbols-outlined" style="font-size:15px;vertical-align:middle">edit</span>
-          คลิกชื่อหรือพื้นที่เพื่อแก้ไขได้เลย
-        </span>
-      </div>
-
-      <!-- ── TABLE ── -->
-      <div class="table-wrap">
-        <table class="data-table">
+      <div class="sl-filter-note" id="filterNote" hidden></div>
+      <div class="at3-table-wrap">
+        <table class="at3-table sl-table">
           <thead>
             <tr>
+              <th>เซลล์</th>
               <th>รหัส</th>
-              <th>ชื่อ Sales</th>
               <th>พื้นที่</th>
-              <th>จำนวนร้านค้า</th>
-              <th>ดำเนินการ</th>
+              <th class="as-hide-t">หัวหน้าทีม</th>
+              <th class="num">ร้าน Active</th>
+              <th class="num">ทั้งหมด</th>
+              <th>สถานะ</th>
+              <th class="c-act"><span class="at3-result" id="resultText"></span></th>
             </tr>
           </thead>
-          <tbody id="salesTable">
-            <tr><td colspan="5" class="state-cell">⏳ กำลังโหลด...</td></tr>
-          </tbody>
+          <tbody id="salesTable"><tr><td colspan="8" class="as-empty">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
-
-    </div>
+    </section>
   </main>
 
-  <!-- =====================================================
-       SCRIPTS
-       ===================================================== -->
-  
+  <!-- แก้ไขข้อมูลเซลล์ -->
+  <div id="editModal" class="at3-modal" hidden role="dialog" aria-modal="true" aria-labelledby="editTitle">
+    <div class="at3-box is-sm">
+      <div class="at3-mh">
+        <h3 id="editTitle">แก้ไขข้อมูลเซลล์</h3>
+        <button type="button" class="as-btn ic" onclick="closeEdit()" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="at3-mb">
+        <div class="at3-who" id="editWho"></div>
+        <div class="at3-form">
+          <label class="at3-f"><span>ชื่อที่แสดง <i>*</i></span><input type="text" id="eName" maxlength="100" /></label>
+          <label class="at3-f"><span>รหัสพนักงาน / Username</span><input type="text" id="eCode" maxlength="50" placeholder="เช่น S101" /></label>
+          <label class="at3-f"><span>พื้นที่ / เขตการขาย</span><input type="text" id="eArea" list="areaList" maxlength="100" placeholder="เช่น ภาคเหนือ" /></label>
+          <label class="at3-f" id="eMgrField"><span>หัวหน้าทีม (Manager)</span><select id="eMgr"></select></label>
+          <div class="at3-note full"><span class="material-symbols-outlined">info</span>เปลี่ยน Role หรือระงับบัญชีได้ที่หน้า “ผู้ใช้งาน”</div>
+        </div>
+        <div class="at3-err" id="editErr" hidden></div>
+      </div>
+      <div class="at3-mf">
+        <button type="button" class="as-btn" onclick="closeEdit()">ยกเลิก</button>
+        <button type="button" class="as-btn pri" id="saveBtn" onclick="saveEdit()"><span class="material-symbols-outlined">save</span>บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <datalist id="areaList"></datalist>
+  <div id="atToast" class="as-toast" role="status" aria-live="polite"></div>
+
   <script src="/js/core/supabaseClient.js"></script>
   <script src="/js/core/userService.js"></script>
   <script src="/js/core/roleConfig.js"></script>
   <script src="/js/core/auth.js"></script>
+  <script src="/js/components/admin-shell.js"></script>
   <script src="/js/pages/admin/adminSales.js"></script>
-
-    <script src="/js/pages/auth/role-theme.js"></script>
-    <script>document.addEventListener("DOMContentLoaded", function () { if (typeof RoleTheme !== "undefined") RoleTheme.init(); });</script>
-  </body>
+</body>
 </html>

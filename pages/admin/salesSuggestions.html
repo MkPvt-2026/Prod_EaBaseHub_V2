@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="th" data-dark>
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <link rel="stylesheet" href="/css/base/role-colors.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EABaseHub | ตัวเลือกที่เซลเสนอ</title>
+    <link rel="icon" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/admin/admin-shell.css" />
+    <link rel="stylesheet" href="/css/pages/admin/admintor-v3.css" />
+    <link rel="stylesheet" href="/css/pages/admin/salesSuggestions.css" />
+  </head>
+  <body class="ui-dark role-admin as-body">
+    <main class="as-main at3 sg">
+      <header class="as-top">
+        <div class="as-top-l">
+          <h1>ตัวเลือกที่เซลเสนอ</h1>
+          <p>ขนาด สี หรือสินค้าที่เซลพิมพ์เองตอนเขียนรายงาน · อนุมัติเพื่อให้ทุกคนเลือกได้ รวมกับค่าที่มีอยู่ หรือไม่ใช้</p>
+        </div>
+        <div class="as-me"><span class="as-av" id="userAvatar">?</span><span class="as-hide-t" id="userName">กำลังโหลด...</span></div>
+      </header>
+
+      <section class="as-card">
+        <div class="at3-toolbar">
+          <div class="at3-seg" id="statusSeg" role="tablist" aria-label="สถานะ">
+            <button type="button" class="is-on is-w" data-st="pending">รอตรวจ <b id="cntPending">0</b></button>
+            <button type="button" data-st="done">ตรวจแล้ว <b id="cntDone">0</b></button>
+          </div>
+          <div class="at3-seg" id="kindSeg" role="tablist" aria-label="ประเภท">
+            <button type="button" class="is-on" data-kind="">ทั้งหมด</button>
+            <button type="button" data-kind="option">ขนาด / สี / ตัวเลือก</button>
+            <button type="button" data-kind="product">สินค้าใหม่</button>
+          </div>
+          <label class="at3-search">
+            <span class="material-symbols-outlined">search</span>
+            <input type="search" id="sgSearch" placeholder="ค้นหาค่า สินค้า หรือชื่อเซล" autocomplete="off" />
+          </label>
+          <button type="button" class="as-btn ic" id="sgRefresh" title="รีเฟรช" aria-label="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+        </div>
+        <div class="sg-list" id="sgList"><div class="as-empty">กำลังโหลด...</div></div>
+      </section>
+    </main>
+
+    <!-- รวมกับค่าที่มีอยู่ -->
+    <div id="mergeModal" class="at3-modal" hidden role="dialog" aria-modal="true" aria-labelledby="mergeTitle">
+      <div class="at3-box is-sm">
+        <div class="at3-mh">
+          <h3 id="mergeTitle">รวมกับค่าที่มีอยู่</h3>
+          <button type="button" class="as-btn ic" data-close aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="at3-mb">
+          <div class="sg-from" id="mergeFrom"></div>
+          <div class="sg-pick-h" id="mergePickH">เลือกค่าที่ถูกต้อง</div>
+          <div class="sg-pick" id="mergePick"></div>
+          <div class="at3-note" id="mergeNote"><span class="material-symbols-outlined">info</span><span id="mergeNoteText"></span></div>
+          <div class="at3-err" id="mergeErr" hidden></div>
+        </div>
+        <div class="at3-mf">
+          <button type="button" class="as-btn" data-close>ยกเลิก</button>
+          <button type="button" class="as-btn pri" id="mergeBtn" disabled><span class="material-symbols-outlined">merge</span>รวม</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- เพิ่มสินค้าใหม่ -->
+    <div id="prodModal" class="at3-modal" hidden role="dialog" aria-modal="true" aria-labelledby="prodTitle">
+      <div class="at3-box is-sm">
+        <div class="at3-mh">
+          <h3 id="prodTitle">เพิ่มสินค้าเข้าระบบ</h3>
+          <button type="button" class="as-btn ic" data-close aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="at3-mb">
+          <div class="sg-from" id="prodFrom"></div>
+          <div class="at3-form">
+            <label class="at3-f full"><span>ชื่อสินค้า <i>*</i></span><input type="text" id="prodName" maxlength="150" /></label>
+            <label class="at3-f full"><span>หมวดหมู่ <i>*</i></span><select id="prodCat"></select></label>
+          </div>
+          <div class="at3-note" style="margin-top:12px"><span class="material-symbols-outlined">info</span><span id="prodNoteText"></span></div>
+          <div class="at3-err" id="prodErr" hidden></div>
+        </div>
+        <div class="at3-mf">
+          <button type="button" class="as-btn" data-close>ยกเลิก</button>
+          <button type="button" class="as-btn pri" id="prodBtn"><span class="material-symbols-outlined">add</span>เพิ่มสินค้า</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="atToast" class="as-toast" role="status" aria-live="polite"></div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/components/admin-shell.js"></script>
+    <script src="/js/pages/admin/salesSuggestions.js"></script>
+    <script src="/js/core/loadingSplash.js"></script>
+  </body>
+</html>

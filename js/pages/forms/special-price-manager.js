@@ -84,6 +84,7 @@ function renderQueue() {
   const counts = { waiting: 0, forwarded: 0, closed: 0 };
   _all.forEach((r) => { counts[bucketOf(r)]++; });
   setText("cntWaiting", counts.waiting); setText("cntForwarded", counts.forwarded); setText("cntClosed", counts.closed);
+  if (window.EaBadges) EaBadges.set(location.pathname, counts.waiting); // ตัวเลขบนเมนู / ไอคอนแอป
   const q = document.getElementById("queueSearch").value.trim().toLowerCase();
   const rows = _all.filter((r) => bucketOf(r) === _tab).filter((r) => {
     if (!q) return true;

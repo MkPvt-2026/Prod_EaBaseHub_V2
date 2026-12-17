@@ -6,6 +6,8 @@
 // - ข้อความสำเร็จรูปสำหรับหมายเหตุ
 // Draft  → localStorage  (ไม่ขึ้น Supabase) · key เดิม ร่างเก่ายังอยู่
 // Submit → Supabase ตาราง reports (status = 'submitted') เหมือนเดิม
+// v7.1 — "อื่นๆ (ระบุเอง)" ในช่องตัวเลือก + "สินค้าอื่น (ระบุเอง)"
+//        ค่าที่พิมพ์เองส่งรายงานได้ทันที และส่งไปให้แอดมินตรวจที่ตาราง sales_suggestions
 // =====================================================
 
 const DRAFT_KEY = "ea_report_drafts";
@@ -37,6 +39,40 @@ let productsByCat = {}; // categoryId → [{id, name}]
 let productCat = {}; // productId → categoryId
 let attrsCache = {}; // productId → [{id, name, input_type, is_required, options[]}]
 let activeCatId = null;
+
+// ---------- ระบุเอง (v7.1) ----------
+// ตัวเลือกที่ไม่มีในรายการ → เก็บค่าที่พิมพ์ลง attributes ตามปกติ
+// สินค้าที่ไม่มีในระบบ → แถว reports.product_id = null + attributes._other_product / _other_category / _other_detail
+//   ในหน้านี้ใช้รหัสชั่วคราว "other:<ชื่อ>" แทน product_id (แปลงเป็น null ตอนส่ง)
+const OTHER_OPTION = "__other__";
+const OTHER_PREFIX = "other:";
+let typingAttr = {}; // `${uid}|${attrId}` → true (กำลังพิมพ์ค่าเอง)
+let otherProductOpen = false; // เปิดช่องพิมพ์ชื่อสินค้าอื่น
+function normKey(v) {
+  return String(v || "").toLowerCase().replace(/\s+/g, "");
+}
+function isOtherProduct(id) {
+  return String(id || "").startsWith(OTHER_PREFIX);
+}
+// จำชื่อ/หมวดของสินค้าที่พิมพ์เอง แล้วคืนรหัสชั่วคราว
+function adoptOtherProduct(attributes) {
+  const name = String(attributes?._other_product || "").trim();
+  if (!name) return null;
+  const id = OTHER_PREFIX + normKey(name);
+  productsMap[id] = name;
+  if (attributes._other_category) productCat[id] = attributes._other_category;
+  attrsCache[id] = [];
+  return id;
+}
+// แถว reports ที่เป็นสินค้าพิมพ์เอง → ให้มี product_id ชั่วคราว (ใช้ร่วมกับโค้ดเดิมได้)
+function adoptReportRow(r) {
+  if (r && !r.product_id && r.attributes?._other_product) r.product_id = adoptOtherProduct(r.attributes);
+  return r;
+}
+// คีย์ระบบใน attributes (ขึ้นต้นด้วย _) ไม่ใช่รหัสคุณสมบัติ
+function attrIdKeys(attrs) {
+  return Object.keys(attrs || {}).filter((k) => !k.startsWith("_"));
+}
 
 const CATEGORY_ICON_MAP = {
   "ถุงอเนกประสงค์": { icon: "shopping_bag", color: "#f59e0b" },
@@ -269,9 +305,10 @@ async function resolveAttrNames(attrIds) {
 // =====================================================
 async function formatAttrInline(attributes) {
   if (!attributes || !Object.keys(attributes).length) return "";
-  const attrMap = await resolveAttrNames(Object.keys(attributes));
+  const attrMap = await resolveAttrNames(attrIdKeys(attributes));
   return Object.entries(attributes)
-    .map(([k, v]) => `${attrMap[k] || k}: ${v}`)
+    .filter(([k, v]) => v && (!k.startsWith("_") || k === "_other_detail"))
+    .map(([k, v]) => `${k === "_other_detail" ? "รายละเอียด" : attrMap[k] || k}: ${v}`)
     .join(", ");
 }
 // =====================================================
@@ -587,12 +624,14 @@ function renderCategoryTiles() {
 }
 
 async function openCategory(catId) {
+  if (String(activeCatId) !== String(catId)) otherProductOpen = false;
   activeCatId = catId;
   renderCategoryTiles();
   const box = document.getElementById("prodChips");
   if (!box) return;
   box.hidden = false;
   if (!productsByCat[catId]) {
+    box._html = null;
     box.innerHTML = `<div class="vr-prods-h">กำลังโหลดสินค้า...</div>`;
     try {
       const { data } = await supabaseClient
@@ -607,6 +646,7 @@ async function openCategory(catId) {
       });
     } catch (e) {
       console.error("openCategory", e);
+      box._html = null;
       box.innerHTML = `<div class="vr-prods-h">โหลดสินค้าไม่สำเร็จ — แตะหมวดอีกครั้ง</div>`;
       return;
     }
@@ -620,7 +660,7 @@ function renderProductChips() {
   const cat = categoriesCache.find((c) => String(c.id) === String(activeCatId));
   const prods = productsByCat[activeCatId] || [];
   const picked = new Set(selectedProducts.map((p) => String(p.product_id)));
-  box.innerHTML =
+  const html =
     `<div class="vr-prods-h">${escapeHtml(cat?.name || "")} — แตะสินค้าเพื่อเพิ่ม (แตะซ้ำเพื่อเอาออก)</div>` +
     (prods.length
       ? prods
@@ -629,12 +669,66 @@ function renderProductChips() {
               `<button type="button" class="vr-pchip${picked.has(String(p.id)) ? " on" : ""}" data-product-id="${escapeHtml(String(p.id))}">${escapeHtml(p.name)}</button>`,
           )
           .join("")
-      : `<div class="vr-prods-h">หมวดนี้ยังไม่มีสินค้า</div>`);
+      : `<div class="vr-prods-h">หมวดนี้ยังไม่มีสินค้า</div>`) +
+    (otherProductOpen
+      ? `<div class="vr-other-new">
+          <span class="material-symbols-outlined">add_box</span>
+          <input type="text" id="otherProductInput" maxlength="120" placeholder="พิมพ์ชื่อสินค้า เช่น ท่อ PE 32 มม." autocomplete="off" enterkeyhint="done" />
+          <button type="button" class="vr-btn is-outline is-sm" data-other-act="cancel">ยกเลิก</button>
+          <button type="button" class="vr-btn is-primary is-sm" data-other-act="add"><span class="material-symbols-outlined">add</span>เพิ่ม</button>
+        </div>`
+      : `<button type="button" class="vr-pchip is-other" data-other-act="open"><span class="material-symbols-outlined">add</span>สินค้าอื่น (ระบุเอง)</button>`);
+  // ไม่เปลี่ยน → ไม่วาดใหม่ (กันปุ่มหายระหว่างแตะ และไม่ล้างชื่อที่กำลังพิมพ์)
+  if (box._html === html && box.innerHTML) return;
+  box._html = html;
+  box.innerHTML = html;
+}
+
+// ---------- สินค้าอื่น (ระบุเอง) ----------
+function openOtherProduct() {
+  otherProductOpen = true;
+  renderProductChips();
+  const inp = document.getElementById("otherProductInput");
+  inp?.focus();
+}
+function closeOtherProduct() {
+  otherProductOpen = false;
+  renderProductChips();
+}
+function addOtherProduct() {
+  const inp = document.getElementById("otherProductInput");
+  const name = (inp?.value || "").trim().replace(/\s+/g, " ");
+  if (!name) {
+    inp?.focus();
+    showToast("พิมพ์ชื่อสินค้าก่อน");
+    return;
+  }
+  // ชื่อตรงกับสินค้าที่มีอยู่ในหมวดนี้ → เลือกตัวนั้นแทน
+  const exist = (productsByCat[activeCatId] || []).find((p) => normKey(p.name) === normKey(name));
+  if (exist) {
+    if (!selectedProducts.some((p) => String(p.product_id) === String(exist.id))) toggleProduct(exist.id);
+    closeOtherProduct();
+    showToast(`มี “${exist.name}” ในรายการอยู่แล้ว — เลือกให้แล้ว`);
+    return;
+  }
+  const attrs = { _other_product: name, ...(activeCatId ? { _other_category: String(activeCatId) } : {}) };
+  const id = adoptOtherProduct(attrs);
+  if (selectedProducts.some((p) => p.product_id === id)) {
+    closeOtherProduct();
+    showToast(`“${name}” อยู่ในรายการแล้ว`);
+    return;
+  }
+  selectedProducts.push(newPicked(id, attrs));
+  otherProductOpen = false;
+  document.querySelector(".vr-sec-products")?.classList.remove("has-error");
+  renderSelectedProducts().then(() => {
+    document.querySelector(`.vr-ai[data-uid="${selectedProducts[selectedProducts.length - 1]._uid}"] input`)?.focus();
+  });
 }
 
 // โหลดชื่อ + หมวดของสินค้าที่ยังไม่รู้จัก (เช่น จากร่างหรือรายงานครั้งก่อน)
 async function ensureProducts(ids) {
-  const missing = [...new Set(ids.filter((id) => id && (!productsMap[id] || !productCat[id])))];
+  const missing = [...new Set(ids.filter((id) => id && !isOtherProduct(id) && (!productsMap[id] || !productCat[id])))];
   if (!missing.length) return;
   try {
     const { data } = await supabaseClient.from("products").select("id,name,category_id").in("id", missing);
@@ -650,6 +744,7 @@ async function ensureProducts(ids) {
 // คุณสมบัติของสินค้า (ความยาว สี % ฯลฯ) — โหลดครั้งเดียวแล้วจำไว้
 async function loadAttrs(productId) {
   if (attrsCache[productId]) return attrsCache[productId];
+  if (isOtherProduct(productId)) return (attrsCache[productId] = []);
   try {
     const { data: attrs } = await supabaseClient
       .from("attributes")
@@ -679,6 +774,7 @@ async function loadAttrs(productId) {
 }
 
 function newPicked(productId, attributes) {
+  if (isOtherProduct(productId) || (!productId && attributes?._other_product)) productId = adoptOtherProduct(attributes) || productId;
   return {
     _uid: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
     product_id: productId,
@@ -715,6 +811,21 @@ function removeSelectedProduct(uid) {
 function setPickedAttr(uid, attrId, value) {
   const item = selectedProducts.find((p) => p._uid === uid);
   if (!item) return;
+  if (value === OTHER_OPTION) {
+    // เลือก "อื่นๆ (ระบุเอง)" → เปลี่ยนเป็นช่องพิมพ์ (ใส่ค่าที่พิมพ์ไว้ก่อนหน้าให้แก้ต่อ)
+    const attr = (attrsCache[item.product_id] || []).find((a) => String(a.id) === String(attrId));
+    const cur = item.attributes[attrId];
+    if (!(cur && attr && !attr.options.includes(cur))) delete item.attributes[attrId];
+    typingAttr[`${uid}|${attrId}`] = true;
+    renderSelectedProducts().then(() => {
+      const inp = document.querySelector(`.vr-attr[data-uid="${uid}"][data-attr-id="${attrId}"] input`);
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    });
+    return;
+  }
   if (value) item.attributes[attrId] = value;
   else delete item.attributes[attrId];
   const wrap = document.querySelector(`.vr-attr[data-uid="${uid}"][data-attr-id="${attrId}"]`);
@@ -756,7 +867,10 @@ async function renderSelectedProducts() {
   await Promise.all([...new Set(selectedProducts.map((p) => p.product_id))].map(loadAttrs));
   if (seq !== renderSelectedSeq) return; // มีการวาดใหม่ระหว่างรอ
 
-  container.innerHTML = selectedProducts
+  const hasSelect = selectedProducts.some((p) => (attrsCache[p.product_id] || []).some((a) => a.input_type === "select"));
+  container.innerHTML = (hasSelect
+    ? `<div class="vr-other-hint"><span class="material-symbols-outlined">info</span>ไม่มีขนาด/สีที่ต้องการ เลือก “อื่นๆ (ระบุเอง)” แล้วพิมพ์ได้เลย ส่งรายงานได้ทันที แอดมินจะตรวจแล้วเพิ่มให้ทุกคนเลือกได้ครั้งหน้า</div>`
+    : "") + selectedProducts
     .map((item) => {
       const attrs = attrsCache[item.product_id] || [];
       const fields = attrs
@@ -764,24 +878,38 @@ async function renderSelectedProducts() {
           const val = item.attributes[a.id] || "";
           const need = a.is_required && !val;
           let control;
-          if (a.input_type === "select") {
+          let extraCls = "";
+          if (a.input_type === "select" && typingAttr[`${item._uid}|${a.id}`]) {
+            // กำลังพิมพ์ค่าเอง
+            extraCls = " is-typed";
+            control = `<input type="text" data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}" data-typed="1" value="${escapeHtml(val)}"
+              placeholder="พิมพ์${escapeHtml(a.name)}" maxlength="60" enterkeyhint="done" autocomplete="off" />
+              <button type="button" class="vr-attr-x" data-attr-back="1" title="กลับไปเลือกจากรายการ" aria-label="กลับไปเลือกจากรายการ"><span class="material-symbols-outlined">close</span></button>`;
+          } else if (a.input_type === "select") {
             const options = [...a.options];
-            if (val && !options.includes(val)) options.unshift(val);
+            const custom = val && !options.includes(val);
+            if (custom) options.unshift(val);
             control = `<select data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}">
               <option value="">เลือก</option>
               ${options.map((o) => `<option value="${escapeHtml(o)}"${o === val ? " selected" : ""}>${escapeHtml(o)}</option>`).join("")}
-            </select>`;
+              <option value="${OTHER_OPTION}">อื่นๆ (ระบุเอง)…</option>
+            </select>${custom ? `<span class="vr-new-tag"><span class="material-symbols-outlined">edit</span>ระบุเอง</span>` : ""}`;
+            if (custom) extraCls = " has-tag";
           } else {
             control = `<input type="${a.input_type === "number" ? "number" : "text"}" inputmode="${a.input_type === "number" ? "decimal" : "text"}"
               data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}" value="${escapeHtml(val)}" placeholder="ระบุ" />`;
           }
-          return `<label class="vr-attr${need ? " need" : ""}" data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}">${escapeHtml(a.name)}: ${control}</label>`;
+          return `<label class="vr-attr${need ? " need" : ""}${extraCls}" data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}">${escapeHtml(a.name)}: ${control}</label>`;
         })
         .join("");
-      return `<div class="vr-ai selected-product-item" data-uid="${item._uid}">
+      const other = isOtherProduct(item.product_id);
+      const otherField = other
+        ? `<label class="vr-attr is-free">รายละเอียด: <input type="text" data-uid="${item._uid}" data-attr-id="_other_detail" value="${escapeHtml(item.attributes._other_detail || "")}" placeholder="ขนาด / สี / ยี่ห้อ (ถ้ามี)" maxlength="120" autocomplete="off" /></label>`
+        : "";
+      return `<div class="vr-ai selected-product-item${other ? " is-other" : ""}" data-uid="${item._uid}">
         <div class="vr-ai-t">
           <b>${escapeHtml(productsMap[item.product_id] || item.product_name)}</b>
-          ${fields ? `<div class="vr-attrs">${fields}</div>` : ""}
+          ${fields || otherField ? `<div class="vr-attrs">${fields}${otherField}</div>` : ""}
         </div>
         ${attrs.length ? `<button type="button" class="vr-ai-btn is-wide" title="เพิ่มสินค้านี้อีกแบบ (ขนาด/สีอื่น)" onclick="duplicateSelectedProduct('${item._uid}')"><span class="material-symbols-outlined">library_add</span><span>อีกแบบ</span></button>` : ""}
         <button type="button" class="vr-ai-btn is-del" title="เอาออก" onclick="removeSelectedProduct('${item._uid}')"><span class="material-symbols-outlined">close</span></button>
@@ -1158,44 +1286,11 @@ async function submitOneDraft(draftId) {
     }
 
     const now = new Date().toISOString();
-    let rows = [];
+    const rows = draftToRows(d, session.user.id, now);
 
-    if (d.products && d.products.length > 0) {
-      rows = d.products.map((p) => ({
-        report_date: d.report_date,
-        shop_id: d.shop_id,
-        product_id: p.product_id,
-        source: d.source || null,
-        status: "submitted",
-        status_visit: d.status_visit || null,
-        product_interest: d.product_interest || null,
-        note: d.note,
-        attributes: p.attributes || {},
-        sale_id: session.user.id,
-        submitted_at: now,
-        created_at: d.saved_at || now,
-      }));
-    } else {
-      rows = [
-        {
-          report_date: d.report_date,
-          shop_id: d.shop_id,
-          product_id: null,
-          source: d.source || null,
-          status: "submitted",
-          status_visit: d.status_visit || null,
-          product_interest: d.product_interest || null,
-          note: d.note,
-          attributes: {},
-          sale_id: session.user.id,
-          submitted_at: now,
-          created_at: d.saved_at || now,
-        },
-      ];
-    }
-
-    const { error } = await supabaseClient.from("reports").insert(rows);
+    const { data: inserted, error } = await supabaseClient.from("reports").insert(rows).select("*");
     if (error) throw error;
+    await recordSuggestions(inserted || [], session.user.id);
 
     saveDraftsToStorage(drafts.filter((x) => x.id !== draftId));
     if (editingDraftId === draftId) {
@@ -1210,6 +1305,81 @@ async function submitOneDraft(draftId) {
     alert("ส่งไม่สำเร็จ: " + e.message);
   }
 }
+// =====================================================
+// ร่าง → แถว reports (1 แถวต่อสินค้า · ไม่มีสินค้า = 1 แถว product_id null)
+// =====================================================
+function draftToRows(d, saleId, now) {
+  const base = {
+    report_date: d.report_date,
+    shop_id: d.shop_id,
+    source: d.source || null,
+    status: "submitted",
+    status_visit: d.status_visit || null,
+    product_interest: d.product_interest || null,
+    note: d.note,
+    sale_id: saleId,
+    submitted_at: now,
+    created_at: d.saved_at || now,
+  };
+  if (!d.products || !d.products.length) return [{ ...base, product_id: null, attributes: {} }];
+  return d.products.map((p) => {
+    const attrs = { ...(p.attributes || {}) };
+    if (attrs._other_detail === "") delete attrs._other_detail;
+    return { ...base, product_id: isOtherProduct(p.product_id) ? null : p.product_id, attributes: attrs };
+  });
+}
+
+// =====================================================
+// ค่าที่เซลพิมพ์เอง → ตาราง sales_suggestions (ให้แอดมินตรวจ)
+// ส่งไม่สำเร็จ (เช่น ยังไม่ได้สร้างตาราง) → รายงานยังส่งได้ตามปกติ
+// =====================================================
+async function recordSuggestions(insertedRows, saleId) {
+  try {
+    const ids = [...new Set(insertedRows.map((r) => r.product_id).filter(Boolean))];
+    await Promise.all(ids.map(loadAttrs));
+    const out = [];
+    insertedRows.forEach((r) => {
+      const attrs = r.attributes || {};
+      if (!r.product_id && attrs._other_product) {
+        out.push({
+          kind: "product",
+          value: attrs._other_product,
+          detail: attrs._other_detail || null,
+          category_id: attrs._other_category ? String(attrs._other_category) : null,
+          product_id: null,
+          attribute_id: null,
+          report_id: String(r.id),
+          shop_id: r.shop_id != null ? String(r.shop_id) : null,
+          suggested_by: saleId,
+        });
+        return;
+      }
+      if (!r.product_id) return;
+      (attrsCache[r.product_id] || []).forEach((a) => {
+        const v = attrs[a.id];
+        if (a.input_type === "select" && v && !a.options.includes(v)) {
+          out.push({
+            kind: "option",
+            value: v,
+            detail: null,
+            category_id: productCat[r.product_id] != null ? String(productCat[r.product_id]) : null,
+            product_id: String(r.product_id),
+            attribute_id: String(a.id),
+            report_id: String(r.id),
+            shop_id: r.shop_id != null ? String(r.shop_id) : null,
+            suggested_by: saleId,
+          });
+        }
+      });
+    });
+    if (!out.length) return;
+    const { error } = await supabaseClient.from("sales_suggestions").insert(out);
+    if (error) console.warn("recordSuggestions", error.message);
+  } catch (e) {
+    console.warn("recordSuggestions", e);
+  }
+}
+
 // =====================================================
 // SUBMIT ALL DRAFTS
 // =====================================================
@@ -1254,46 +1424,11 @@ async function submitAllDrafts() {
     }
 
     const now = new Date().toISOString();
-    const rows = [];
-    for (const d of drafts) {
-      // ถ้าไม่มีสินค้า (no_product = true หรือ products ว่าง) → insert 1 row โดยไม่มี product
-      if (!d.products || d.products.length === 0) {
-        rows.push({
-          report_date: d.report_date,
-          shop_id: d.shop_id,
-          product_id: null,
-          source: d.source || null,
-          status: "submitted",
-          status_visit: d.status_visit || null,
-          product_interest: d.product_interest || null,
-          note: d.note,
-          attributes: {},
-          sale_id: session.user.id,
-          submitted_at: now,
-          created_at: d.saved_at || now,
-        });
-      } else {
-        for (const p of d.products) {
-          rows.push({
-            report_date: d.report_date,
-            shop_id: d.shop_id,
-            product_id: p.product_id,
-            source: d.source || null,
-            status: "submitted",
-            status_visit: d.status_visit || null,
-            product_interest: d.product_interest || null,
-            note: d.note,
-            attributes: p.attributes || {},
-            sale_id: session.user.id,
-            submitted_at: now,
-            created_at: d.saved_at || now,
-          });
-        }
-      }
-    }
+    const rows = drafts.flatMap((d) => draftToRows(d, session.user.id, now));
 
-    const { error } = await supabaseClient.from("reports").insert(rows);
+    const { data: inserted, error } = await supabaseClient.from("reports").insert(rows).select("*");
     if (error) throw error;
+    await recordSuggestions(inserted || [], session.user.id);
 
     saveDraftsToStorage([]);
     showToast(`ส่งรายงาน ${rows.length} รายการสำเร็จ!`);
@@ -1330,13 +1465,13 @@ async function loadSubmittedReports() {
       .order("submitted_at", { ascending: false });
     if (error) throw error;
 
-    submittedReports = data || [];
+    submittedReports = (data || []).map(adoptReportRow);
 
     const missingProds = [
       ...new Set(
         submittedReports
           .map((r) => r.product_id)
-          .filter((id) => id && !productsMap[id]),
+          .filter((id) => id && !isOtherProduct(id) && !productsMap[id]),
       ),
     ];
     if (missingProds.length) {
@@ -2012,6 +2147,8 @@ function clearForm() {
   document.getElementById("productInterest").value = "";
   syncQuickChips();
   selectedProducts = [];
+  typingAttr = {};
+  otherProductOpen = false;
   activeCatId = null;
   const chips = document.getElementById("prodChips");
   if (chips) chips.hidden = true;
@@ -2084,18 +2221,66 @@ function setupEventListeners() {
       renderCategoryTiles();
     } else openCategory(b.dataset.catId);
   });
-  document.getElementById("prodChips")?.addEventListener("click", (e) => {
+  const chipsBox = document.getElementById("prodChips");
+  chipsBox?.addEventListener("click", (e) => {
+    const o = e.target.closest("[data-other-act]");
+    if (o) {
+      const act = o.dataset.otherAct;
+      if (act === "open") openOtherProduct();
+      else if (act === "cancel") closeOtherProduct();
+      else if (act === "add") addOtherProduct();
+      return;
+    }
     const b = e.target.closest(".vr-pchip");
-    if (b) toggleProduct(b.dataset.productId);
+    if (b && b.dataset.productId) toggleProduct(b.dataset.productId);
+  });
+  chipsBox?.addEventListener("keydown", (e) => {
+    if (e.target.id !== "otherProductInput") return;
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addOtherProduct();
+    } else if (e.key === "Escape") closeOtherProduct();
   });
   const list = document.getElementById("selectedProductList");
   list?.addEventListener("change", (e) => {
     const f = e.target.closest("[data-attr-id]");
-    if (f && (f.tagName === "SELECT" || f.tagName === "INPUT")) setPickedAttr(f.dataset.uid, f.dataset.attrId, f.value.trim());
+    if (!f || !(f.tagName === "SELECT" || f.tagName === "INPUT")) return;
+    if (f.dataset.typed) {
+      // พิมพ์เสร็จ → กลับเป็นช่องเลือก (มีป้าย "ระบุเอง")
+      const v = f.value.trim().replace(/\s+/g, " ");
+      setPickedAttr(f.dataset.uid, f.dataset.attrId, v);
+      if (v) {
+        delete typingAttr[`${f.dataset.uid}|${f.dataset.attrId}`];
+        renderSelectedProducts();
+      }
+      return;
+    }
+    setPickedAttr(f.dataset.uid, f.dataset.attrId, f.value.trim());
   });
   list?.addEventListener("input", (e) => {
     const f = e.target;
     if (f.tagName === "INPUT" && f.dataset.attrId) setPickedAttr(f.dataset.uid, f.dataset.attrId, f.value.trim());
+  });
+  list?.addEventListener("keydown", (e) => {
+    const f = e.target;
+    if (f.tagName === "INPUT" && f.dataset.typed && e.key === "Enter") {
+      e.preventDefault();
+      f.blur();
+    }
+  });
+  list?.addEventListener("click", (e) => {
+    const x = e.target.closest("[data-attr-back]");
+    if (!x) return;
+    e.preventDefault();
+    const lab = x.closest(".vr-attr");
+    const uid = lab?.dataset.uid;
+    const attrId = lab?.dataset.attrId;
+    if (!uid) return;
+    delete typingAttr[`${uid}|${attrId}`];
+    const item = selectedProducts.find((p) => p._uid === uid);
+    const attr = item && (attrsCache[item.product_id] || []).find((a) => String(a.id) === String(attrId));
+    if (item && attr && !attr.options.includes(item.attributes[attrId])) delete item.attributes[attrId];
+    renderSelectedProducts();
   });
   document.getElementById("reuseBtn")?.addEventListener("click", applyLastProducts);
   document.getElementById("noProductFlag")?.addEventListener("change", applyNoProductUI);
@@ -2193,16 +2378,18 @@ function formatDateTime(s) {
 }
 
 async function formatAttributesBlock(attrs) {
-  if (!attrs || !Object.keys(attrs).length) return "";
+  const entries = Object.entries(attrs || {}).filter(([k, v]) => v && (!k.startsWith("_") || k === "_other_detail"));
+  if (!entries.length) return "";
   try {
-    const { data: ad } = await supabaseClient
-      .from("attributes")
-      .select("id,name")
-      .in("id", Object.keys(attrs));
+    const keys = attrIdKeys(attrs);
+    const { data: ad } = keys.length
+      ? await supabaseClient.from("attributes").select("id,name").in("id", keys)
+      : { data: [] };
     const am = Object.fromEntries((ad || []).map((a) => [a.id, a.name]));
+    am._other_detail = "รายละเอียด";
     return (
       `<div style="background:#f8fafc;border-radius:6px;padding:8px;font-size:13px;">` +
-      Object.entries(attrs)
+      entries
         .map(
           ([k, v]) =>
             `<strong>${escapeHtml(am[k] || k)}:</strong> ${escapeHtml(v)}`,

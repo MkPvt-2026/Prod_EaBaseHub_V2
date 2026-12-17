@@ -506,6 +506,7 @@ function updateSummaryCards() {
   };
   set("sumTotal",      allClaims.length);
   set("sumPending",    pending);
+  if (window.EaBadges) EaBadges.set("/pages/Qc-claim/adminQc.html", pending); // ตัวเลขบนเมนู / ไอคอนแอป
   set("sumInProgress", inProgress);
   set("sumApproved",   approved);
   set("sumRejected",   rejected);

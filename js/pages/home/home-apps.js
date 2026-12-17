@@ -51,7 +51,7 @@ function haIcon(a, big) {
   return `<a class="${big ? "ha-big" : "ha-sm"}" href="${haEsc(href)}" title="${haEsc(name)}">
       <span class="ha-ic" style="background:${soft};color:${dark}"><span class="material-symbols-outlined">${haEsc(icon)}</span></span>
       <span class="ha-name">${haEsc(name)}</span>
-      ${n ? `<b class="ha-badge">${n > 99 ? "99+" : n}</b>` : ""}
+      ${n ? `<b class="ha-badge" data-ea-key="${haEsc([href, ...(a[6] || [])].map(haPath).join("|"))}">${n > 99 ? "99+" : n}</b>` : ""}
     </a>`;
 }
 
@@ -77,36 +77,24 @@ function haRender() {
   more.hidden = !html;
 }
 
-// ตัวเลขแดงบนไอคอน (เรียกซ้ำได้ — index.js เรียกทุกครั้งที่จำนวนแจ้งเตือนเปลี่ยน)
-async function refreshHomeAppBadges() {
-  if (!haUserId || !haMine.length) return;
-  try {
-    let res = await supabaseClient.from("notifications").select("link, post_id")
-      .eq("user_id", haUserId).eq("is_read", false).limit(500);
-    if (res.error) { // ยังไม่มีคอลัมน์ link → นับเฉพาะยอดรวม
-      res = await supabaseClient.from("notifications").select("post_id")
-        .eq("user_id", haUserId).eq("is_read", false).limit(500);
-      if (res.error) throw res.error;
-    }
-    const rows = res.data || [];
-    const byPage = {};
-    rows.forEach((r) => {
-      let link = r.link || (r.post_id ? "/pages/reports/report.html" : "");
-      if (!link) return;
-      try { link = new URL(link, location.origin).pathname; } catch (e) { return; }
-      const p = haPath(link);
-      byPage[p] = (byPage[p] || 0) + 1;
-    });
-    haBadges = {};
-    haMine.forEach((a) => {
-      const n = [a[4], ...(a[6] || [])].map(haPath).reduce((s, p) => s + (byPage[p] || 0), 0);
-      if (n) haBadges[a[4]] = n;
-    });
-    haBadges["/pages/components/notifications.html"] = rows.length;
-    haRender();
-  } catch (e) {
-    console.warn("โหลดตัวเลขบนแอปไม่สำเร็จ:", e.message || e);
-  }
+// ตัวเลขแดงบนไอคอน — ใช้ตัวนับกลาง (js/services/ea-badges.js):
+//   แจ้งเตือนที่ยังไม่อ่านที่ลิงก์ไปหน้าของแอปนั้น + งานที่รอคุณ · เพิ่มขึ้นแล้วเด้ง · อัปเดตเอง
+function haCount(a) {
+  if (!window.EaBadges) return 0;
+  const pages = [a[4], ...(a[6] || [])];
+  return pages.reduce((s, p) => s + EaBadges.get(p), 0);
+}
+function refreshHomeAppBadges() {
+  if (!haMine.length || !window.EaBadges) return;
+  const next = {};
+  haMine.forEach((a) => { const n = haCount(a); if (n) next[a[4]] = n; });
+  if (JSON.stringify(next) === JSON.stringify(haBadges)) return;
+  haBadges = next;
+  haRender();
+}
+function haHookBadges() {
+  if (window.EaBadges) { EaBadges.onChange(refreshHomeAppBadges); refreshHomeAppBadges(); return; }
+  setTimeout(haHookBadges, 200); // ea-badges.js โหลดทีหลัง
 }
 
 async function initHomeApps() {
@@ -132,7 +120,7 @@ async function initHomeApps() {
     haFeat = haFeat.slice(0, HOME_FEATURED_MAX);
 
     haRender();
-    refreshHomeAppBadges();
+    haHookBadges();
   } catch (e) {
     console.error("แอปของฉัน (หน้าแรก):", e);
   }

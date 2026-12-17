@@ -16,11 +16,20 @@
 //  - อนุมัติผู้สมัครเป็น role "user" ซึ่งไม่มีหน้าให้ใช้ → บังคับเลือก Role งาน
 //  - เพิ่ม "หัวหน้าทีม (Manager)" (profiles.manager_id) ใช้กับการอนุมัติราคาพิเศษขั้น Manager
 //  - ชื่อบนหัวเว็บเดิมถูกทับด้วยอีเมลจากสคริปต์ในหน้า
+//
+// v3.0 (17 ธ.ค. 2569) — หน้าตาใหม่ (เมนูซ้ายจาก admin-shell.js · สีเขียวชุดเดียว)
+//  - ปุ่ม "เพิ่มผู้ใช้": สร้างบัญชีเข้าระบบ (Auth) + โปรไฟล์ที่เปิดใช้งานทันที ด้วยรหัสผ่านชั่วคราว
+//    ใช้ client แยกที่ไม่เก็บ session → Admin ไม่ถูกออกจากระบบ
+//  - แต่ละแถวเหลือปุ่ม "แก้ไข" + เมนู ⋯ (ระงับ/เปิดใช้ · ส่งลิงก์ตั้งรหัสผ่านใหม่ · ลบ)
+//  - ตัวกรองสถานะเป็นปุ่มเลือก (ทั้งหมด / ใช้งานได้ / รออนุมัติ / ระงับ) + เลือก Role
+//  - v3.1: เพิ่ม Role "ประสานงานขาย" (salesCoordinator) ให้เลือกตอนเพิ่ม/แก้ไขผู้ใช้
+//  - เปิดจากหน้าหลักได้: ?add=1 · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
 // ============================================================
 "use strict";
 
 const ROLES = [
   { v: "sales", label: "Sales", icon: "badge", help: "พนักงานขาย — รายงานเยี่ยมร้าน แบบฟอร์ม เคลม" },
+  { v: "salesCoordinator", label: "ประสานงานขาย", icon: "support_agent", help: "ฝ่ายประสานงานขาย — รับและจัดการคิวคำสั่งซื้อจากเซลล์" },
   { v: "manager", label: "Manager", icon: "supervisor_account", help: "หัวหน้าทีม — ดูรายงานทีม อนุมัติราคาพิเศษขั้นที่ 1" },
   { v: "marketing", label: "Marketing", icon: "campaign", help: "การตลาด — ประชาสัมพันธ์ ขอราคาพิเศษ" },
   { v: "executive", label: "Executive", icon: "workspace_premium", help: "ผู้บริหาร — ภาพรวม และอนุมัติขั้นสุดท้าย" },
@@ -32,11 +41,11 @@ const ROLES = [
 const ROLE_BY = Object.fromEntries(ROLES.map((r) => [r.v.toLowerCase(), r]));
 
 let allUsers = [];
-let _chip = "";        // ตัวกรองด่วน: "" | "pending" | "inactive" | role
+let _status = "";      // "" | "active" | "pending" | "inactive"
 let _editId = null;
 let _deleteId = null;
+let _menuId = null;
 let _busy = false;
-
 // ============================================================
 // ตัวช่วย
 // ============================================================
@@ -53,19 +62,20 @@ function meId() { return window.currentUser?.id || null; }
 function activeAdmins() { return allUsers.filter((u) => roleKey(u.role) === "admin" && isActive(u)); }
 function toast(msg, type = "ok") {
   const t = $("atToast"); if (!t) return;
-  t.textContent = msg; t.className = `at-toast is-${type} is-show`;
+  t.textContent = msg; t.className = `as-toast${type === "ok" ? "" : " is-bad"} is-show`;
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("is-show"), 2800);
 }
 function roleBadge(role) {
   const m = roleMeta(role);
-  if (!m) return `<span class="at-role is-unknown"><span class="material-symbols-outlined">help</span>${esc(role || "ไม่มี Role")}</span>`;
-  return `<span class="at-role r-${esc(m.v.toLowerCase())}"><span class="material-symbols-outlined">${m.icon}</span>${esc(m.label.replace(" (ยังไม่กำหนด)", ""))}</span>`;
+  if (!m) return `<span class="as-flag">${esc(role || "ไม่มี Role")}</span>`;
+  return esc(m.label.replace(" (ยังไม่กำหนด)", ""));
 }
 function statusBadge(u) {
-  if (isActive(u)) return `<span class="at-pill is-ok">ใช้งานได้</span>`;
-  if (isPending(u)) return `<span class="at-pill is-warn">รออนุมัติ</span>`;
-  return `<span class="at-pill is-off">${esc(u.status || "ระงับ")}</span>`;
+  if (isActive(u)) return `<span class="as-pill">ใช้งานได้</span>`;
+  if (isPending(u)) return `<span class="as-pill w">รออนุมัติ</span>`;
+  return `<span class="as-pill off">ระงับ</span>`;
 }
+const avatar = (u, cls = "") => `<span class="as-av${cls}">${esc(nameOf(u).trim().charAt(0).toUpperCase())}</span>`;
 
 // ============================================================
 // เริ่มต้น
@@ -78,39 +88,48 @@ document.addEventListener("DOMContentLoaded", async () => {
   const name = nameOf(window.currentUser);
   $("userName").textContent = name;
   $("userAvatar").textContent = name.trim().charAt(0).toUpperCase();
-  $("logoutBtn").addEventListener("click", async () => { try { await supabaseClient.auth.signOut(); } catch (e) { /* ignore */ } location.href = "/pages/auth/login.html"; });
-  loadNav();
   setupFilters();
   await loadUsers();
+  applyUrlParams();
 });
 
-async function loadNav() {
-  try {
-    const res = await fetch("/pages/components/nav-admin.html");
-    if (!res.ok) return;
-    $("navContainer").innerHTML = await res.text();
-    document.querySelectorAll("#navContainer .app-nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === location.pathname));
-  } catch (e) { console.warn("nav:", e); }
+// เปิดจากหน้าหลัก Admin: ?add=1 · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
+function applyUrlParams() {
+  const q = new URLSearchParams(location.search);
+  if (!q.toString()) return;
+  if (q.get("status")) setStatus(q.get("status"));
+  if (q.get("role")) { $("filterRole").value = q.get("role"); renderTable(); }
+  if (q.get("add")) openAddModal();
+  else if (q.get("approve") && allUsers.some((u) => u.id === q.get("approve"))) openEditModal(q.get("approve"), true);
+  else if (q.get("delete") && allUsers.some((u) => u.id === q.get("delete"))) openDeleteModal(q.get("delete"));
+  history.replaceState(null, "", location.pathname); // รีเฟรชแล้วไม่เปิดซ้ำ
 }
 
 function setupFilters() {
   $("filterRole").innerHTML = `<option value="">ทุก Role</option>` + ROLES.map((r) => `<option value="${r.v}">${esc(r.label.replace(" (ยังไม่กำหนด)", ""))}</option>`).join("") + `<option value="_unknown">ไม่มี / ไม่รู้จัก</option>`;
   $("editRole").innerHTML = ROLES.map((r) => `<option value="${r.v}">${esc(r.label)}</option>`).join("");
-  ["filterRole", "filterStatus", "sortBy"].forEach((id) => $(id).addEventListener("change", () => { _chip = ""; renderAll(); }));
+  $("addRole").innerHTML = ROLES.filter((r) => r.v !== "user").map((r) => `<option value="${r.v}">${esc(r.label)}</option>`).join("");
+  $("filterRole").addEventListener("change", renderTable);
   $("searchUser").addEventListener("input", renderTable);
   $("editRole").addEventListener("change", onEditRoleChange);
+  $("addRole").addEventListener("change", onAddRoleChange);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { closeEditModal(); closeDeleteModal(); }
+    if (e.key === "Escape") { closeMenu(); closeEditModal(); closeDeleteModal(); closeAddModal(); }
     if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement?.tagName || "")) { e.preventDefault(); $("searchUser").focus(); }
   });
-  [$("editModal"), $("deleteModal")].forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) { closeEditModal(); closeDeleteModal(); } }));
+  [$("editModal"), $("deleteModal"), $("addModal")].forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) { closeEditModal(); closeDeleteModal(); closeAddModal(); } }));
+  document.addEventListener("click", (e) => { if (!e.target.closest("#rowMenu, [data-menu]")) closeMenu(); });
+  window.addEventListener("resize", closeMenu);
+  document.querySelector(".at3-table-wrap").addEventListener("scroll", closeMenu);
+  window.addEventListener("scroll", closeMenu, true);
 }
 
 // ============================================================
 // โหลดข้อมูล
 // ============================================================
 async function loadUsers() {
-  $("userTable").innerHTML = `<tr><td colspan="8" class="at-state">กำลังโหลด...</td></tr>`;
+  closeMenu();
+  $("userTable").innerHTML = `<tr><td colspan="7" class="as-empty">กำลังโหลด...</td></tr>`;
   let res = await supabaseClient.from("profiles").select("id, email, username, display_name, role, status, area, manager_id, created_at").order("created_at", { ascending: false });
   if (res.error && /manager_id/.test(res.error.message || "")) {
     // ฐานข้อมูลยังไม่มีคอลัมน์ manager_id → ทำงานต่อได้ แต่ซ่อนช่องหัวหน้าทีม
@@ -119,7 +138,7 @@ async function loadUsers() {
   }
   if (res.error) {
     console.error("loadUsers:", res.error);
-    $("userTable").innerHTML = `<tr><td colspan="8" class="at-state is-error">โหลดข้อมูลไม่สำเร็จ: ${esc(res.error.message)}</td></tr>`;
+    $("userTable").innerHTML = `<tr><td colspan="7" class="as-empty is-error">โหลดข้อมูลไม่สำเร็จ: ${esc(res.error.message)}</td></tr>`;
     return;
   }
   allUsers = res.data || [];
@@ -128,8 +147,9 @@ async function loadUsers() {
 }
 function renderAll() {
   // อนุมัติ/ลบผู้สมัครครบแล้วขณะกรอง "รออนุมัติ" → กลับไปแสดงทั้งหมด
-  if ($("filterStatus").value === "pending" && !allUsers.some(isPending)) { _chip = ""; $("filterStatus").value = ""; }
-  renderPending(); renderChips(); renderTable();
+  if (_status === "pending" && !allUsers.some(isPending)) _status = "";
+  renderPending(); renderSeg(); renderTable();
+  if (window.AdminShell) AdminShell.setBadge("pendingUsers", allUsers.filter(isPending).length);
 }
 
 // ============================================================
@@ -139,39 +159,31 @@ function renderPending() {
   const list = allUsers.filter(isPending);
   $("pendingBox").hidden = !list.length;
   $("pendingCount").textContent = list.length;
-  $("pendingList").innerHTML = list.slice(0, 12).map((u) => `
-    <div class="at-pend">
-      <span class="at-avatar">${esc(nameOf(u).trim().charAt(0).toUpperCase())}</span>
-      <span class="at-pend-who"><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · สมัคร ${fmtDate(u.created_at)}</small></span>
-      <button type="button" class="at-btn-primary is-sm" onclick="openEditModal('${esc(u.id)}', true)"><span class="material-symbols-outlined">how_to_reg</span>อนุมัติ</button>
-      <button type="button" class="at-btn-ghost is-sm" onclick="openDeleteModal('${esc(u.id)}')" title="ไม่อนุมัติ / ลบ"><span class="material-symbols-outlined">person_remove</span></button>
-    </div>`).join("") + (list.length > 12 ? `<button type="button" class="at-more" onclick="setChip('pending')">ดูทั้งหมด ${list.length} คน ›</button>` : "");
+  $("pendingList").innerHTML = list.slice(0, 8).map((u) => `
+    <div class="at3-pend">
+      ${avatar(u, " sm")}
+      <span class="at3-pend-tx"><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · ${fmtDate(u.created_at)}</small></span>
+      <button type="button" class="as-btn sm pri" onclick="openEditModal('${esc(u.id)}', true)">อนุมัติ</button>
+      <button type="button" class="as-btn sm ic" onclick="openDeleteModal('${esc(u.id)}')" title="ไม่อนุมัติ / ลบ" aria-label="ไม่อนุมัติ"><span class="material-symbols-outlined">close</span></button>
+    </div>`).join("") + (list.length > 8 ? `<button type="button" class="at3-more" onclick="setStatus('pending')">ดูทั้งหมด ${list.length} คน ›</button>` : "");
 }
 
 // ============================================================
-// ตัวกรองด่วน
+// ตัวกรองสถานะ
 // ============================================================
-function renderChips() {
-  const count = (fn) => allUsers.filter(fn).length;
-  const chips = [
-    { k: "", label: "ทั้งหมด", icon: "group", n: allUsers.length },
-    { k: "pending", label: "รออนุมัติ", icon: "how_to_reg", n: count(isPending), tone: "warn" },
-    { k: "inactive", label: "ระงับ", icon: "block", n: count((u) => !isActive(u) && !isPending(u)), tone: "off" },
-    ...ROLES.filter((r) => r.v !== "user").map((r) => ({ k: r.v, label: r.label, icon: r.icon, n: count((u) => roleKey(u.role) === r.v.toLowerCase()) })),
+function renderSeg() {
+  const n = (fn) => allUsers.filter(fn).length;
+  const segs = [
+    { k: "", label: "ทั้งหมด", n: allUsers.length },
+    { k: "active", label: "ใช้งานได้", n: n(isActive) },
+    { k: "pending", label: "รออนุมัติ", n: n(isPending), w: true },
+    { k: "inactive", label: "ระงับ", n: n((u) => !isActive(u) && !isPending(u)) },
   ];
-  const unknown = count((u) => !roleMeta(u.role));
-  if (unknown) chips.push({ k: "_unknown", label: "ไม่มี Role", icon: "help", n: unknown, tone: "warn" });
-  $("chipBar").innerHTML = chips.map((c) => `
-    <button type="button" class="at-chip${_chip === c.k ? " is-on" : ""}${c.tone && c.n ? " is-" + c.tone : ""}" onclick="setChip('${c.k}')" ${c.n || !c.k ? "" : "disabled"}>
-      <span class="material-symbols-outlined">${c.icon}</span>${esc(c.label)}<b>${c.n}</b></button>`).join("");
+  $("statusSeg").innerHTML = segs.map((g) => `<button type="button" role="tab" aria-selected="${_status === g.k}" class="${_status === g.k ? "is-on" : ""}${g.w && g.n ? " is-w" : ""}" onclick="setStatus('${g.k}')">${esc(g.label)}<b>${g.n}</b></button>`).join("");
 }
-function setChip(k) {
-  _chip = k;
-  $("filterRole").value = ""; $("filterStatus").value = "";
-  if (k === "pending" || k === "inactive") $("filterStatus").value = k;
-  else if (k) $("filterRole").value = k;
-  renderChips(); renderTable();
-  document.querySelector(".at-table-wrap")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+function setStatus(k) {
+  _status = ["", "active", "pending", "inactive"].includes(k) ? k : "";
+  renderSeg(); renderTable();
 }
 
 // ============================================================
@@ -179,50 +191,96 @@ function setChip(k) {
 // ============================================================
 function filtered() {
   const q = $("searchUser").value.trim().toLowerCase();
-  const rf = $("filterRole").value, sf = $("filterStatus").value, sort = $("sortBy").value;
+  const rf = $("filterRole").value;
   const managers = new Map(allUsers.map((u) => [u.id, u]));
-  let rows = allUsers.filter((u) => {
+  return allUsers.filter((u) => {
     if (rf === "_unknown" ? !!roleMeta(u.role) : rf && roleKey(u.role) !== rf.toLowerCase()) return false;
-    if (sf === "active" && !isActive(u)) return false;
-    if (sf === "pending" && !isPending(u)) return false;
-    if (sf === "inactive" && (isActive(u) || isPending(u))) return false;
+    if (_status === "active" && !isActive(u)) return false;
+    if (_status === "pending" && !isPending(u)) return false;
+    if (_status === "inactive" && (isActive(u) || isPending(u))) return false;
     if (q) {
       const mg = managers.get(u.manager_id);
       const hay = [u.display_name, u.username, u.email, u.area, roleMeta(u.role)?.label, mg ? nameOf(mg) : ""].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
-  });
-  if (sort === "name") rows.sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
-  else if (sort === "role") rows.sort((a, b) => (ROLES.findIndex((r) => r.v === canonRole(a.role)) - ROLES.findIndex((r) => r.v === canonRole(b.role))) || nameOf(a).localeCompare(nameOf(b), "th"));
-  return rows;
+  }); // เรียงใหม่ล่าสุดก่อน (ตามที่โหลดมา)
 }
 function renderTable() {
+  closeMenu();
   const rows = filtered();
   const byId = new Map(allUsers.map((u) => [u.id, u]));
-  $("resultText").textContent = `แสดง ${rows.length} จาก ${allUsers.length} คน`;
-  if (!rows.length) { $("userTable").innerHTML = `<tr><td colspan="8" class="at-state">ไม่พบผู้ใช้ตามเงื่อนไข</td></tr>`; return; }
+  $("resultText").textContent = rows.length === allUsers.length ? `${rows.length} คน` : `${rows.length} จาก ${allUsers.length} คน`;
+  if (!rows.length) { $("userTable").innerHTML = `<tr><td colspan="7" class="as-empty">ไม่พบผู้ใช้ตามเงื่อนไข</td></tr>`; return; }
   $("userTable").innerHTML = rows.map((u) => {
     const id = esc(u.id), me = u.id === meId(), mg = byId.get(u.manager_id);
     const needsMgr = roleKey(u.role) === "sales" && !u.manager_id && !window._noManagerCol;
-    return `<tr class="${isActive(u) ? "" : "is-off"}${me ? " is-me" : ""}">
-      <td><div class="at-user"><span class="at-avatar">${esc(nameOf(u).trim().charAt(0).toUpperCase())}</span>
-        <span class="at-user-txt"><b>${esc(u.display_name || "-")}${me ? ` <em>คุณ</em>` : ""}</b><small>${esc(u.email || "-")}</small></span></div></td>
-      <td>${u.username ? `<span class="at-code">${esc(u.username)}</span>` : `<span class="at-dim">-</span>`}</td>
+    return `<tr class="${isActive(u) || isPending(u) ? "" : "is-off"}">
+      <td><div class="at3-user">${avatar(u)}
+        <span><b>${esc(u.display_name || "-")}${me ? `<span class="at3-me">คุณ</span>` : ""}</b><small>${esc(u.email || "-")}</small></span></div></td>
+      <td>${u.username ? `<span class="at3-code">${esc(u.username)}</span>` : `<span class="as-muted">—</span>`}</td>
       <td>${roleBadge(u.role)}</td>
-      <td>${u.area ? esc(u.area) : (roleKey(u.role) === "sales" ? `<span class="at-flag">ไม่ระบุ</span>` : `<span class="at-dim">-</span>`)}</td>
-      <td>${window._noManagerCol ? `<span class="at-dim">-</span>` : mg ? esc(nameOf(mg)) : needsMgr ? `<span class="at-flag">ยังไม่กำหนด</span>` : `<span class="at-dim">-</span>`}</td>
+      <td>${u.area ? esc(u.area) : (roleKey(u.role) === "sales" ? `<span class="as-flag">ไม่ระบุ</span>` : `<span class="as-muted">—</span>`)}</td>
+      <td class="as-hide-t">${window._noManagerCol ? `<span class="as-muted">—</span>` : mg ? esc(nameOf(mg)) : needsMgr ? `<span class="as-flag">ยังไม่กำหนด</span>` : `<span class="as-muted">—</span>`}</td>
       <td>${statusBadge(u)}</td>
-      <td class="at-dim">${fmtDate(u.created_at)}</td>
-      <td class="c-act"><div class="at-actions">
+      <td class="c-act"><div class="at3-act">
         ${isPending(u)
-          ? `<button type="button" class="at-act is-primary" onclick="openEditModal('${id}', true)"><span class="material-symbols-outlined">how_to_reg</span>อนุมัติ</button>`
-          : `<button type="button" class="at-act" onclick="openEditModal('${id}')"><span class="material-symbols-outlined">edit</span>แก้ไข</button>
-             <button type="button" class="at-act ${isActive(u) ? "is-warn" : "is-ok"}" onclick="toggleStatus('${id}')" ${me ? 'disabled title="ระงับบัญชีตัวเองไม่ได้"' : ""}>
-               <span class="material-symbols-outlined">${isActive(u) ? "block" : "check_circle"}</span>${isActive(u) ? "ระงับ" : "เปิดใช้"}</button>`}
-        <button type="button" class="at-act is-icon" onclick="openDeleteModal('${id}')" ${me ? 'disabled title="ลบบัญชีตัวเองไม่ได้"' : 'title="ลบ"'} aria-label="ลบ"><span class="material-symbols-outlined">delete</span></button>
+          ? `<button type="button" class="as-btn sm pri" onclick="openEditModal('${id}', true)"><span class="material-symbols-outlined">how_to_reg</span>อนุมัติ</button>`
+          : `<button type="button" class="as-btn sm" onclick="openEditModal('${id}')"><span class="material-symbols-outlined">edit</span>แก้ไข</button>`}
+        <button type="button" class="as-btn sm ic" data-menu="${id}" onclick="openMenu(event, '${id}')" title="เพิ่มเติม" aria-label="เพิ่มเติม" aria-haspopup="menu"><span class="material-symbols-outlined">more_horiz</span></button>
       </div></td></tr>`;
   }).join("");
+}
+
+// ============================================================
+// เมนู ⋯
+// ============================================================
+function openMenu(ev, id) {
+  ev.stopPropagation();
+  if (_menuId === id) { closeMenu(); return; }
+  const u = allUsers.find((x) => x.id === id); if (!u) return;
+  const me = u.id === meId();
+  const btn = ev.currentTarget;
+  const items = [];
+  if (!isPending(u)) {
+    items.push(isActive(u)
+      ? `<button type="button" role="menuitem" onclick="menuDo('toggle')" ${me ? 'disabled title="ระงับบัญชีตัวเองไม่ได้"' : ""}><span class="material-symbols-outlined">block</span>ระงับการใช้งาน</button>`
+      : `<button type="button" role="menuitem" onclick="menuDo('toggle')"><span class="material-symbols-outlined">check_circle</span>เปิดใช้งาน</button>`);
+  }
+  items.push(`<button type="button" role="menuitem" onclick="menuDo('reset')" ${u.email ? "" : "disabled"}><span class="material-symbols-outlined">lock_reset</span>ส่งลิงก์ตั้งรหัสผ่านใหม่</button>`);
+  items.push(`<button type="button" role="menuitem" class="bad" onclick="menuDo('delete')" ${me ? 'disabled title="ลบบัญชีตัวเองไม่ได้"' : ""}><span class="material-symbols-outlined">delete</span>${isPending(u) ? "ไม่อนุมัติ / ลบ" : "ลบผู้ใช้"}</button>`);
+  const m = $("rowMenu");
+  m.innerHTML = items.join("");
+  m.hidden = false;
+  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  const top = r.bottom + 4 + mh > window.innerHeight ? r.top - mh - 4 : r.bottom + 4;
+  m.style.top = Math.max(8, top) + "px";
+  m.style.left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8)) + "px";
+  document.querySelectorAll("[data-menu].is-open").forEach((b) => b.classList.remove("is-open"));
+  btn.classList.add("is-open");
+  _menuId = id;
+}
+function closeMenu() {
+  const m = $("rowMenu"); if (m) m.hidden = true;
+  document.querySelectorAll("[data-menu].is-open").forEach((b) => b.classList.remove("is-open"));
+  _menuId = null;
+}
+function menuDo(action) {
+  const id = _menuId; closeMenu(); if (!id) return;
+  if (action === "toggle") toggleStatus(id);
+  else if (action === "reset") sendReset(id);
+  else if (action === "delete") openDeleteModal(id);
+}
+async function sendReset(id) {
+  const u = allUsers.find((x) => x.id === id); if (!u?.email) return;
+  if (!confirm(`ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${u.email}?`)) return;
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(u.email, { redirectTo: `${location.origin}/pages/auth/resetPassword.html` });
+    if (error) throw error;
+    toast(`ส่งลิงก์ไปที่ ${u.email} แล้ว`, "ok");
+  } catch (e) {
+    alert("ส่งลิงก์ไม่สำเร็จ: " + (e.message || e));
+  }
 }
 
 // ============================================================
@@ -268,7 +326,7 @@ function openEditModal(id, approving) {
   _editId = id;
   const me = u.id === meId();
   $("editTitle").textContent = approving ? "อนุมัติผู้สมัคร" : "แก้ไขผู้ใช้";
-  $("editWho").innerHTML = `<span class="at-avatar">${esc(nameOf(u).trim().charAt(0).toUpperCase())}</span><span class="at-user-txt"><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · สร้าง ${fmtDate(u.created_at)}</small></span>`;
+  $("editWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · สร้าง ${fmtDate(u.created_at)}</small></span>`;
   $("editDisplayName").value = u.display_name || "";
   $("editUsername").value = u.username || "";
   const r = canonRole(u.role);
@@ -337,10 +395,11 @@ async function openDeleteModal(id) {
   const u = allUsers.find((x) => x.id === id); if (!u) return;
   if (u.id === meId()) { alert("ลบบัญชีตัวเองไม่ได้"); return; }
   _deleteId = id;
-  $("delWho").innerHTML = `<span class="at-avatar">${esc(nameOf(u).trim().charAt(0).toUpperCase())}</span><span class="at-user-txt"><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · ${esc(roleMeta(u.role)?.label || u.role || "ไม่มี Role")}</small></span>`;
+  $("delWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · ${esc(roleMeta(u.role)?.label || u.role || "ไม่มี Role")}</small></span>`;
   $("delBtn").disabled = true;
   $("delSuspendBtn").hidden = !isActive(u);
-  $("delInfo").className = "at-note"; $("delInfo").textContent = "กำลังตรวจข้อมูลที่เกี่ยวข้อง...";
+  $("delTitle").textContent = isPending(u) ? "ไม่อนุมัติผู้สมัคร (ลบ)" : "ลบผู้ใช้ออกจากระบบ";
+  $("delInfo").className = "at3-note"; $("delInfo").textContent = "กำลังตรวจข้อมูลที่เกี่ยวข้อง...";
   $("deleteModal").hidden = false;
   const block = [];
   if (roleKey(u.role) === "admin" && isActive(u) && activeAdmins().length <= 1) block.push("เป็น Admin คนสุดท้ายที่ใช้งานได้");
@@ -351,8 +410,8 @@ async function openDeleteModal(id) {
   } catch (e) { console.warn("shop check:", e); block.push("ตรวจร้านในความดูแลไม่สำเร็จ — ลองใหม่อีกครั้ง"); }
   const team = allUsers.filter((x) => x.manager_id === id).length;
   if (_deleteId !== id) return;
-  if (block.length) { $("delInfo").className = "at-note is-bad"; $("delInfo").innerHTML = "ลบไม่ได้:<br>• " + block.map(esc).join("<br>• "); return; }
-  $("delInfo").className = "at-note is-warn";
+  if (block.length) { $("delInfo").className = "at3-note is-bad"; $("delInfo").innerHTML = "ลบไม่ได้:<br>• " + block.map(esc).join("<br>• "); return; }
+  $("delInfo").className = "at3-note is-warn";
   $("delInfo").innerHTML = (team ? `เป็นหัวหน้าทีมของ ${team} คน — ลบแล้วคนในทีมจะไม่มีหัวหน้า<br>` : "") + "ข้อมูลที่ผู้ใช้นี้เคยบันทึก (รายงาน คำขอ ฯลฯ) จะยังอยู่ แต่จะไม่แสดงชื่อผู้ใช้";
   $("delBtn").disabled = false;
 }
@@ -377,4 +436,88 @@ async function confirmDelete() {
     alert("ลบไม่สำเร็จ: " + e.message);
     $("delBtn").disabled = false;
   } finally { _busy = false; }
+}
+
+// ============================================================
+// เพิ่มผู้ใช้ใหม่ (สร้างบัญชีเข้าระบบ + โปรไฟล์ที่เปิดใช้งานแล้ว)
+// ============================================================
+function genPassword() {
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const a = new Uint32Array(8); (window.crypto || window.msCrypto).getRandomValues(a);
+  $("addPassword").value = "Ea-" + Array.from(a, (n) => abc[n % abc.length]).join("");
+}
+function fillManagerSelect(sel, excludeId) {
+  const mgrs = allUsers.filter((m) => roleKey(m.role) === "manager" && m.id !== excludeId).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
+  sel.innerHTML = `<option value="">— ไม่มี —</option>` + mgrs.map((m) => `<option value="${esc(m.id)}">${esc(nameOf(m))}${m.area ? " · " + esc(m.area) : ""}${isActive(m) ? "" : " (ระงับ)"}</option>`).join("");
+}
+function openAddModal() {
+  closeMenu();
+  ["addEmail", "addName", "addUsername", "addArea"].forEach((id) => { $(id).value = ""; });
+  $("addRole").value = "sales";
+  fillManagerSelect($("addManager"), null);
+  $("addManagerField").hidden = !!window._noManagerCol;
+  genPassword();
+  onAddRoleChange();
+  $("addErr").hidden = true;
+  $("addBtn").disabled = false;
+  $("addModal").hidden = false;
+  setTimeout(() => $("addEmail").focus(), 50);
+}
+function closeAddModal() { const m = $("addModal"); if (m) m.hidden = true; }
+function onAddRoleChange() {
+  const r = ROLE_BY[$("addRole").value.toLowerCase()];
+  $("addRoleHelp").textContent = r ? r.help : "";
+  $("addManagerField").classList.toggle("is-dim", !["sales", "marketing"].includes($("addRole").value));
+}
+// client แยกสำหรับสมัครบัญชีให้คนอื่น: ไม่เก็บ session → Admin ที่ล็อกอินอยู่ไม่ถูกสลับบัญชี
+function signupClient() {
+  const cfg = (typeof config !== "undefined" && config?.url) ? config : { url: supabaseClient.supabaseUrl, anonKey: supabaseClient.supabaseKey };
+  return supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ea-admin-signup" } });
+}
+async function saveNewUser() {
+  if (_busy) return;
+  const err = (m) => { $("addErr").textContent = m; $("addErr").hidden = false; };
+  $("addErr").hidden = true;
+  const email = $("addEmail").value.trim().toLowerCase();
+  const name = $("addName").value.trim();
+  const uname = $("addUsername").value.trim();
+  const role = $("addRole").value;
+  const area = $("addArea").value.trim();
+  const password = $("addPassword").value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("กรุณาใส่อีเมลให้ถูกต้อง");
+  if (!name) return err("กรุณาใส่ชื่อ-นามสกุล");
+  if (!role || role === "user") return err("กรุณาเลือก Role");
+  if (password.length < 8) return err("รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัวอักษร");
+  if (allUsers.some((x) => (x.email || "").trim().toLowerCase() === email)) return err(`อีเมล ${email} มีในระบบแล้ว`);
+  if (uname && allUsers.some((x) => (x.username || "").trim().toLowerCase() === uname.toLowerCase())) return err(`Username “${uname}” ถูกใช้แล้ว`);
+  if (role === "sales" && !area && !confirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?")) return;
+
+  _busy = true; $("addBtn").disabled = true;
+  try {
+    // 1) สร้างบัญชีเข้าระบบ
+    const { data, error } = await signupClient().auth.signUp({ email, password, options: { data: { username: uname || null, display_name: name } } });
+    if (error) {
+      if (/already|registered|exists/i.test(error.message || "")) throw new Error(`อีเมล ${email} มีบัญชีเข้าระบบอยู่แล้ว\nถ้าเป็นผู้ใช้เดิมที่ถูกลบโปรไฟล์ ให้ผู้ใช้สมัครใหม่จากหน้าสมัครสมาชิก แล้วอนุมัติที่หน้านี้`);
+      throw error;
+    }
+    const user = data?.user;
+    if (!user?.id || (Array.isArray(user.identities) && user.identities.length === 0)) throw new Error(`อีเมล ${email} มีบัญชีเข้าระบบอยู่แล้ว`);
+
+    // 2) โปรไฟล์ (เปิดใช้งานทันที)
+    const row = { id: user.id, email, username: uname || null, display_name: name, role, status: "Active", area: area || null };
+    if (!window._noManagerCol) row.manager_id = $("addManager").value || null;
+    const { data: saved, error: pErr } = await supabaseClient.from("profiles").upsert(row).select("id");
+    if (pErr || (Array.isArray(saved) && !saved.length)) {
+      console.error("add profile:", pErr);
+      throw new Error("สร้างบัญชีเข้าระบบแล้ว แต่บันทึกโปรไฟล์ไม่สำเร็จ" + (pErr?.message ? `: ${pErr.message}` : "") +
+        "\nผู้ใช้จะขึ้นเป็น “รออนุมัติ” เมื่อเข้าระบบครั้งแรก หรือให้ผู้ดูแลฐานข้อมูลเพิ่มสิทธิ์ Admin เพิ่มโปรไฟล์ (ดู CHANGELOG-FIXES.md)");
+    }
+    closeAddModal();
+    await loadUsers();
+    const needConfirm = !data.session;
+    toast(needConfirm ? `เพิ่ม ${name} แล้ว · ผู้ใช้ต้องกดยืนยันในอีเมลก่อนเข้าระบบ` : `เพิ่ม ${name} แล้ว`, "ok");
+    alert(`เพิ่มผู้ใช้แล้ว\n\nอีเมล: ${email}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้` + (needConfirm ? "\n(ผู้ใช้ต้องกดลิงก์ยืนยันในอีเมลก่อน จึงจะเข้าระบบได้)" : ""));
+  } catch (e) {
+    err(e.message || String(e));
+  } finally { _busy = false; $("addBtn").disabled = false; }
 }

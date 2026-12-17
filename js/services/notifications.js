@@ -214,14 +214,15 @@ function renderNotifications(list) {
       </div>
     `;
 
-    div.addEventListener("click", () => {
-      // mark เป็นอ่านแบบ optimistic (ไม่ต้องรอ network)
+    div.addEventListener("click", async () => {
+      // ✅ รอให้บันทึก "อ่านแล้ว" เสร็จก่อนเปลี่ยนหน้า
+      //    (เดิมไม่รอ → เปลี่ยนหน้าทันที คำสั่งบันทึกถูกยกเลิกกลางทาง → กลับมาตัวเลขเท่าเดิม)
       if (!item.is_read) {
         item.is_read = true;
         div.classList.remove("unread");
-        markAsRead(item.id, false);
-        // อัปเดต badge ทันที
         decrementUnreadBadge();
+        const save = markAsRead(item.id, false);
+        if (link) await Promise.race([save, new Promise((r) => setTimeout(r, 2500))]);
       }
       if (link) {
         window.location.href = link;
@@ -238,6 +239,7 @@ function updateUnreadBadge(list) {
   const badge = document.getElementById("unreadBadge");
   if (!badge) return;
   const unread = list.filter(n => !n.is_read).length;
+  if (window.EaBadges) { EaBadges.paint(badge, unread, EaBadges.TOTAL); return; }
   if (unread > 0) {
     badge.textContent = unread > 99 ? "99+" : unread;
     badge.style.display = "inline-block";
@@ -248,6 +250,7 @@ function updateUnreadBadge(list) {
 
 function decrementUnreadBadge() {
   const badge = document.getElementById("unreadBadge");
+  if (window.EaBadges && badge) { EaBadges.paint(badge, Math.max(0, (parseInt(badge.dataset.eaN ?? badge.textContent, 10) || 0) - 1), EaBadges.TOTAL); return; }
   if (!badge || badge.style.display === "none") return;
   const current = parseInt(badge.textContent, 10);
   if (isNaN(current) || current <= 1) {
@@ -260,6 +263,12 @@ function decrementUnreadBadge() {
 
 async function markAsRead(id, reload = true) {
   try {
+    // ใช้ตัวกลาง (ลดตัวเลขทุกที่ทันที + ตรวจว่าบันทึกได้จริง)
+    if (window.EaBadges) {
+      await EaBadges.markRead(id);
+      if (reload) await loadNotifications();
+      return;
+    }
     const { error } = await supabaseClient
       .from("notifications")
       .update({ is_read: true })
@@ -278,13 +287,16 @@ async function markAllAsRead() {
 
   btn.disabled = true;
   try {
-    const { error } = await supabaseClient
+    const { data: done, error } = await supabaseClient
       .from("notifications")
       .update({ is_read: true })
       .eq("user_id", currentUserId)
-      .eq("is_read", false);
+      .eq("is_read", false)
+      .select("id");
     if (error) throw error;
+    if (!done || !done.length) console.warn("อ่านทั้งหมด: ไม่มีแถวถูกบันทึก — ตรวจ RLS policy update ของตาราง notifications");
     await loadNotifications();
+    if (window.EaBadges) EaBadges.refresh();
   } catch (err) {
     console.error("อัปเดตทั้งหมดไม่สำเร็จ:", err);
     const container = document.getElementById("notificationList");
