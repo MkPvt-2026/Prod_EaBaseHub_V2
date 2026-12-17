@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#14532d" />
+    <title>แอปทั้งหมด - EABaseHub</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+
+    <!-- หน้า "แอปทั้งหมด" (แบบ Odoo) -->
+    <link rel="stylesheet" href="/css/pages/apps/apps.css" />
+  </head>
+  <body>
+    <div class="ap-app">
+      <!-- เมนูซ้าย (แท็บเล็ต / โน้ตบุ๊ก) · ลิงก์ "หน้าแรก" ใส่ href="#" ไว้ก่อน apps.js เปลี่ยนเป็นหน้าแรกของแต่ละตำแหน่ง
+         (ถ้าใส่ /index.html ตรง ๆ ระบบสิทธิ์จะซ่อนปุ่มนี้ของตำแหน่งที่เปิดหน้าแรกเซลไม่ได้) -->
+      <nav class="ap-rail" aria-label="เมนู">
+        <a class="ap-logo" id="apLogo" href="#" title="หน้าแรก">
+          <img src="/assets/icons/icon-192.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌳'}))" />
+        </a>
+        <a class="ap-rail-item" id="apRailHome" href="#">
+          <span class="material-symbols-outlined">home</span><span>หน้าแรก</span>
+        </a>
+        <a class="ap-rail-item on" href="/pages/apps/apps.html" aria-current="page">
+          <span class="material-symbols-outlined">apps</span><span>แอปทั้งหมด</span>
+        </a>
+        <span class="ap-grow"></span>
+        <button class="ap-rail-item" type="button" onclick="logout()">
+          <span class="material-symbols-outlined">logout</span><span>ออกจากระบบ</span>
+        </button>
+      </nav>
+
+      <main class="ap-main">
+        <header class="ap-top">
+          <div class="ap-top-left">
+            <p class="ap-who" id="apWho">กำลังโหลด…</p>
+            <h1>แอปทั้งหมด <small id="apCount"></small></h1>
+          </div>
+          <a class="ap-back" id="apBack" href="#" title="กลับหน้าแรก">
+            <span class="material-symbols-outlined">arrow_back</span><span class="ap-back-text">กลับหน้าแรก</span>
+          </a>
+          <a class="ap-iconbtn" id="apBell" href="/pages/components/notifications.html" title="แจ้งเตือน" hidden>
+            <span class="material-symbols-outlined">notifications</span>
+            <span class="ap-dot" id="apBellDot" hidden>0</span>
+          </a>
+        </header>
+
+        <label class="ap-search">
+          <span class="material-symbols-outlined">search</span>
+          <input id="apSearch" type="search" placeholder='ค้นหาแอป เช่น "เคลม" หรือ "วงเงิน"' autocomplete="off" />
+        </label>
+
+        <div class="ap-groups" id="apGroups">
+          <div class="ap-state">กำลังโหลดแอป…</div>
+        </div>
+
+        <p class="ap-note">
+          <span class="material-symbols-outlined">info</span>
+          เห็นเฉพาะแอปที่ตำแหน่งของคุณใช้ได้ · ตัวเลขสีแดง = แจ้งเตือนที่ยังไม่ได้อ่าน
+        </p>
+      </main>
+    </div>
+
+    <!-- แถบล่าง (มือถือ) -->
+    <nav class="ap-tabbar" aria-label="เมนูล่าง">
+      <a id="apTabHome" href="#"><span class="material-symbols-outlined">home</span>หน้าแรก</a>
+      <a class="on" href="/pages/apps/apps.html"><span class="material-symbols-outlined">apps</span>แอปทั้งหมด</a>
+      <a id="apTabBell" href="/pages/components/notifications.html" hidden><span class="material-symbols-outlined">notifications</span>แจ้งเตือน</a>
+      <button type="button" onclick="logout()"><span class="material-symbols-outlined">logout</span>ออกจากระบบ</button>
+    </nav>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/apps/apps.js"></script>
+  </body>
+</html>

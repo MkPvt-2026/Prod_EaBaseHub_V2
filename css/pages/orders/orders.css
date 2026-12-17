@@ -1,0 +1,440 @@
+/* =====================================================
+   orders.css — หน้าใบสั่งซื้อ (เซล) และคิวใบสั่งซื้อ (ประสานงานขาย)
+   ใช้สีจาก role-colors.css ผ่าน --role-*
+   ===================================================== */
+
+/* ประสานงานขาย: ใช้โทนฟ้าแบบสีเดียว (role-manager ใช้ gradient ซึ่งเป็นพื้นปุ่มไม่ได้) */
+body.role-coordinator {
+  --role-color:  var(--manager, #2563EB);
+  --role-hover:  var(--manager-hover, #1D4ED8);
+  --role-soft:   var(--manager-soft, #EFF6FF);
+  --role-border: var(--manager-border, #BFDBFE);
+  --role-text:   #1E3A8A;
+  --role-side:   var(--manager-side, #2563EB);
+  --role-rgb:    37, 99, 235;
+}
+
+/* ปุ่มออกจากระบบใน header: กำหนดสีตัวอักษรให้เห็นบนพื้นขาว */
+.app-header .logout-btn { color: var(--role-text, #0F4F43); }
+
+[hidden] { display: none !important; }
+
+body {
+  font-family: "Kanit", sans-serif;
+  background: #f6f7f9;
+}
+
+.so-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+}
+.so-container.wide { max-width: 1400px; }
+
+/* ---------- หัวหน้า ---------- */
+.so-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.so-page-head h1 { margin: 2px 0 4px; font-size: 22px; font-weight: 600; color: #1f2937; }
+.so-page-head p  { margin: 0; font-size: 13.5px; color: #6b7280; }
+.so-back { font-size: 13px; color: var(--role-color); text-decoration: none; }
+.so-back:hover { text-decoration: underline; }
+
+/* ---------- ปุ่ม ---------- */
+.so-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--role-color);
+  background: #fff;
+  color: var(--role-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.so-btn:hover { background: var(--role-soft); }
+.so-btn.primary { background: var(--role-color); color: #fff; }
+.so-btn.primary:hover { background: var(--role-hover); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.so-btn.ghost { border-color: var(--role-border); }
+.so-btn.small { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+.so-btn.danger-ghost { border-color: #fecaca; color: #dc2626; }
+.so-btn.danger-ghost:hover { background: #fef2f2; }
+.so-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.so-icon-btn {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  color: #6b7280;
+  cursor: pointer;
+  font-size: 14px;
+}
+.so-icon-btn:hover { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+
+/* ---------- กล่อง ---------- */
+.so-panel {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.so-pad { padding: 16px 18px; overflow: visible; }
+.so-section-title { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #374151; }
+.so-section-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.so-section-head .so-section-title { margin: 0; }
+
+/* ---------- ฟอร์ม ---------- */
+.so-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.so-span-2 { grid-column: span 2; }
+.so-span-3 { grid-column: 1 / -1; }
+.so-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4b5563; }
+
+.so-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #111827;
+}
+.so-input:focus { outline: none; border-color: var(--role-color); box-shadow: 0 0 0 3px var(--role-soft); }
+.so-input[readonly], .so-input:disabled { background: #f3f4f6; color: #4b5563; }
+.so-input.sm { padding: 6px 8px; font-size: 13.5px; border-radius: 7px; min-width: 90px; }
+.so-input.num { text-align: right; }
+textarea.so-input { resize: vertical; }
+
+.so-reorder { display: flex; gap: 10px; }
+.so-reorder .so-input { max-width: 460px; }
+
+/* ---------- แท็บ / แถบเครื่องมือ ---------- */
+.so-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.so-tab {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  color: #4b5563;
+  cursor: pointer;
+}
+.so-tab .cnt {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  font-size: 12px;
+  text-align: center;
+}
+.so-tab.active { background: var(--role-color); border-color: var(--role-color); color: #fff; }
+.so-tab.active .cnt { background: rgba(255,255,255,.25); color: #fff; }
+
+.so-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.so-toolbar > .so-input { max-width: 260px; }
+.so-toolbar select.so-input { max-width: 180px; }
+.so-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #4b5563; }
+.so-inline .so-input { width: auto; }
+.so-check input { width: 16px; height: 16px; accent-color: var(--role-color); }
+
+/* ---------- ตาราง ---------- */
+.so-table-wrap { overflow-x: auto; }
+.so-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.so-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 12.5px;
+  color: #6b7280;
+  background: #f9fafb;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+.so-table td { padding: 10px 12px; border-bottom: 1px solid #f1f2f4; vertical-align: middle; }
+.so-table tr:last-child td { border-bottom: none; }
+.so-table .num { text-align: right; }
+.so-lines td { padding: 6px 8px; }
+.so-lines th { padding: 8px; }
+.so-row-link { cursor: pointer; }
+.so-row-link:hover td { background: var(--role-soft); }
+.so-empty { text-align: center; color: #9ca3af; padding: 28px 12px !important; }
+.so-actions { white-space: nowrap; text-align: right; }
+.so-actions .so-btn + .so-btn { margin-left: 6px; }
+
+.so-strong { font-weight: 500; color: #111827; }
+.so-muted { font-size: 12.5px; color: #6b7280; }
+.so-warn-text { color: #b45309; margin-top: 2px; }
+.so-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  background: #f3f4f6;
+  padding: 2px 7px;
+  border-radius: 6px;
+  color: #111827;
+}
+.so-add { margin-top: 10px; }
+
+/* ---------- สถานะ ---------- */
+.so-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.st-draft      { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; }
+.st-submitted  { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.st-processing { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.st-returned   { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.st-keyed      { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.st-cancelled  { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+/* ---------- แจ้งในหน้า ---------- */
+.so-alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.so-alert.warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+.so-alert.ok   { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+
+.so-history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.so-history li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- แถบปุ่มล่าง ---------- */
+.so-footer-bar {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px max(16px, calc((100vw - 1180px) / 2 + 16px));
+  background: rgba(255,255,255,.96);
+  border-top: 1px solid #e5e7eb;
+  box-shadow: 0 -4px 16px rgba(0,0,0,.05);
+  z-index: 20;
+}
+.so-spacer { flex: 1; }
+
+/* ---------- ลิ้นชักรายละเอียด (คิว) ---------- */
+.so-drawer-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(17,24,39,.35);
+  z-index: 1100;
+}
+.so-drawer {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: min(760px, 100vw);
+  background: #fff;
+  z-index: 1101;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -8px 0 30px rgba(0,0,0,.15);
+}
+.so-drawer[hidden], .so-drawer-backdrop[hidden] { display: none; }
+.so-drawer-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid #f1f2f4;
+}
+.so-drawer-head h2 { margin: 0 0 6px; font-size: 19px; font-weight: 600; }
+.so-drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+.so-drawer-foot {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 12px 20px;
+  border-top: 1px solid #e5e7eb;
+  background: #fafafa;
+}
+.so-drawer-foot .so-input { width: 200px; }
+
+.so-info {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 6px 12px;
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+.so-info dt { color: #6b7280; }
+.so-info dd { margin: 0; color: #111827; }
+
+.so-copy-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.so-copy-code {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: none; padding: 0; cursor: pointer; font: inherit;
+}
+.so-copy-code:hover .so-code { background: var(--role-soft); color: var(--role-text); }
+.so-copy-ico { color: #9ca3af; font-size: 14px; }
+.so-copy-code:hover .so-copy-ico { color: var(--role-color); }
+
+/* ---------- กระดิ่ง ---------- */
+.so-bell { position: relative; text-decoration: none; font-size: 18px; margin-right: 6px; }
+.so-bell-badge {
+  position: absolute; top: -6px; right: -10px;
+  min-width: 18px; padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444; color: #fff;
+  font-size: 11px; line-height: 18px; text-align: center;
+}
+
+/* ---------- toast ---------- */
+.so-toast {
+  position: fixed;
+  left: 50%; bottom: 84px;
+  transform: translate(-50%, 20px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: #111827;
+  color: #fff;
+  font-size: 14px;
+  z-index: 1200;
+  transition: opacity .2s, transform .2s;
+  max-width: 90vw;
+}
+.so-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.so-toast.err { background: #b91c1c; }
+
+/* ---------- มือถือ ---------- */
+@media (max-width: 767px) {
+  .so-grid { grid-template-columns: 1fr; }
+  .so-span-2, .so-span-3 { grid-column: auto; }
+  .so-reorder { flex-direction: column; }
+  .so-toolbar > .so-input, .so-toolbar select.so-input { max-width: none; flex: 1 1 140px; }
+  .so-page-head .so-btn.primary { width: 100%; }
+  .so-footer-bar { flex-wrap: wrap; }
+  .so-footer-bar .so-btn { flex: 1 1 auto; }
+  .so-footer-bar .so-spacer { display: none; }
+  .so-info { grid-template-columns: 100px 1fr; }
+  .so-drawer-foot .so-input { width: 100%; }
+
+  /* รายการสินค้าในฟอร์ม: บนมือถือแสดงเป็นการ์ดทีละรายการ */
+  .so-lines-edit thead { display: none; }
+  .so-lines-edit, .so-lines-edit tbody { display: block; }
+  .so-lines-edit tr[data-i] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    position: relative;
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .so-lines-edit tr[data-i] td {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    font-size: 13px;
+  }
+  .so-lines-edit tr[data-i] td::before {
+    content: attr(data-label);
+    font-size: 12px;
+    color: #6b7280;
+  }
+  .so-lines-edit tr[data-i] td:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    font-weight: 600;
+    color: var(--role-text);
+  }
+  .so-lines-edit tr[data-i] td:first-child::before { content: "รายการที่"; margin-right: 4px; font-size: 13px; color: inherit; }
+  .so-lines-edit tr[data-i] td[data-label="สินค้า *"],
+  .so-lines-edit tr[data-i] td[data-label="หมายเหตุ"] { grid-column: 1 / -1; }
+  .so-lines-edit .so-del-cell { position: absolute; top: 6px; right: 0; }
+  .so-lines-edit .so-del-cell::before { content: none; }
+  .so-lines-edit .so-input.sm { min-width: 0; font-size: 14px; padding: 8px 9px; }
+}
+
+/* ---------- แถบสถานะ (แบบ Odoo) ---------- */
+.so-statusbar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+}
+.so-step {
+  position: relative;
+  padding: 7px 16px 7px 22px;
+  font-size: 13px;
+  color: #9ca3af;
+  background: #fff;
+  white-space: nowrap;
+}
+.so-step:first-child { padding-left: 14px; }
+.so-step + .so-step { border-left: 1px solid #eef0f3; }
+.so-step.done { color: var(--role-text); background: var(--role-soft); }
+.so-step.current { color: #fff; background: var(--role-color); font-weight: 600; }
+.so-step.current.warn { background: #d97706; }
+.so-statusbar.is-cancelled .so-step.current { background: #b91c1c; }
+.so-head-status { margin: 4px 0 14px; }
+
+/* ---------- ช่องคุย + ประวัติ (chatter) ---------- */
+.so-chat-compose { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+.so-chat-compose textarea { flex: 1; min-height: 44px; }
+.so-chat-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.so-chat-item { display: flex; gap: 10px; align-items: flex-start; }
+.so-chat-avatar {
+  flex: 0 0 32px; height: 32px;
+  border-radius: 50%;
+  background: var(--role-soft);
+  color: var(--role-text);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 14px;
+}
+.so-chat-avatar.log { background: #f3f4f6; color: #9ca3af; }
+.so-chat-body { flex: 1; min-width: 0; }
+.so-chat-meta { font-size: 13px; color: #374151; }
+.so-chat-text { font-size: 14px; color: #111827; margin-top: 2px; line-height: 1.55; word-break: break-word; }
+.so-chat-item:not(.is-log) .so-chat-text {
+  background: #f9fafb; border: 1px solid #eef0f3; border-radius: 10px; padding: 8px 12px; display: inline-block;
+}
+.so-chat-item.is-log .so-chat-text { font-size: 13px; }
+
+@media (max-width: 767px) {
+  .so-statusbar { display: flex; }
+  .so-step { flex: 1 1 auto; text-align: center; padding: 6px 8px; font-size: 12px; }
+}
+
+/* ข้อมูลติดต่อร้าน (ดึงจาก "ร้านของฉัน") */
+.so-shop-contact {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
+  padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e5e7eb;
+  font-size: 13.5px; color: #4b5563;
+}
+.so-shop-contact[hidden] { display: none; }
+.so-shop-contact .so-sc-label { font-size: 12px; font-weight: 600; color: #64748b; padding: 2px 8px; border-radius: 6px; background: #eef0f4; }
+.so-shop-contact b { color: #1f2937; font-weight: 500; }
+.so-shop-contact a { color: var(--role-color, #2563eb); font-weight: 500; }

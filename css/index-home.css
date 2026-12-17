@@ -1,0 +1,364 @@
+/* =====================================================
+   index-home.css — หน้าแรกแบบใหม่ (ธ.ค. 2569)
+   โหลดท้ายสุด ต่อจาก index.css + index-theme.css + index-ux.css
+
+   เน้นแท็บเล็ตแนวนอน (1024×768) เป็นหลัก
+   - ซ้าย : เมนูหลัก 6 ปุ่มขนาดเท่ากัน → งานที่รอทำต่อ → ประชาสัมพันธ์
+   - ขวา  : โปรไฟล์ → กล่อง "ขั้นต่อไป" (รายงานวันนี้) → ไปยังระบบอื่น → ปฏิทิน
+   - แนวตั้ง: โปรไฟล์ | ขั้นต่อไป อยู่บน, ปฏิทินอยู่ล่างสุด
+   ===================================================== */
+
+/* ---------- ส่วนหัว ---------- */
+.home-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+}
+.home-top-left { flex: 1; min-width: 0; }
+.home-top .home-date {
+  margin: 0 0 2px;
+  font-size: 14px;
+  color: var(--text-muted, #6b7280);
+}
+.home-top h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text-primary, #1f2937);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-top-right { display: flex; gap: 10px; flex: none; }
+.home-iconbtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  background: var(--bg-surface, #fff);
+  color: #374151;
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.home-iconbtn .material-symbols-outlined { font-size: 24px; color: inherit; }
+.home-logout { padding: 0 16px; color: #4b5563; }
+.home-logout .material-symbols-outlined { font-size: 21px; }
+.home-iconbtn:hover { border-color: #cbd5e1; background: #f8fafc; }
+.home-dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+}
+
+/* ---------- เมนูหลัก 6 ปุ่ม (ขนาดเท่ากันทุกปุ่ม) ---------- */
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 150px;
+  gap: 14px;
+  margin: 0 0 22px;
+}
+.home-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 10px;
+  border-radius: 18px;
+  background: var(--bg-surface, #fff);
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: var(--text-primary, #1f2937);
+  text-decoration: none;
+  text-align: center;
+  transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.home-tile:hover { border-color: #cbd5e1; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
+.home-tile:active { transform: scale(0.98); }
+.home-tile:focus-visible { outline: 3px solid var(--role-border, #86efac); outline-offset: 2px; }
+.ht-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--t-soft);
+  color: var(--t-ink);
+}
+.ht-icon .material-symbols-outlined { font-size: 30px; color: inherit; }
+.ht-name {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.ht-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ht-badge.teal { background: #0f766e; }
+
+/* สีตามประเภทงาน (ใช้ร่วมกับ "งานที่รอทำต่อ") */
+.t-green  { --t-soft: #dcfce7; --t-ink: #15803d; }
+.t-blue   { --t-soft: #dbeafe; --t-ink: #1d4ed8; }
+.t-red    { --t-soft: #fee2e2; --t-ink: #dc2626; }
+.t-amber  { --t-soft: #fef3c7; --t-ink: #b45309; }
+.t-teal   { --t-soft: #ccfbf1; --t-ink: #0f766e; }
+.t-violet { --t-soft: #ede9fe; --t-ink: #6d28d9; }
+
+/* ---------- การ์ดทั่วไป + งานที่รอทำต่อ ---------- */
+.home-card {
+  background: var(--bg-surface, #fff);
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 18px;
+  margin: 0 0 16px;
+}
+.hc-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.hc-head h3 { flex: 1; margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary, #1f2937); }
+.hc-head a { font-size: 14px; font-weight: 500; color: var(--role-color, #15803d); text-decoration: none; }
+.hc-ic { color: #d97706; font-size: 22px; }
+
+.follow-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f1f5f9;
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.follow-item:first-child { border-top: 0; }
+.fi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--t-soft);
+  color: var(--t-ink);
+}
+.fi-icon .material-symbols-outlined { font-size: 22px; color: inherit; }
+.fi-text { flex: 1; min-width: 0; }
+.fi-text b { display: block; font-size: 15px; font-weight: 500; color: var(--text-primary, #1f2937); }
+.fi-text small {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted, #6b7280);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fi-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--role-color, #15803d);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.follow-item:hover .fi-btn { background: var(--role-hover, #166534); }
+.follow-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 14px;
+  color: var(--text-muted, #6b7280);
+}
+.follow-empty .material-symbols-outlined { color: #16a34a; font-size: 20px; }
+
+/* ประชาสัมพันธ์ให้เข้าชุดกับการ์ดอื่น */
+.main-content .announce-section { border-radius: 18px !important; }
+
+/* ---------- คอลัมน์ขวา ---------- */
+@media (min-width: 1024px) {
+  .right-column { flex: 0 0 280px !important; width: 280px !important; }
+}
+.right-panel { gap: 16px !important; }
+.right-panel .user-card,
+.right-panel .calendar-card { border-radius: 18px !important; }
+
+/* ---------- กล่อง "ขั้นต่อไป" (รายงานวันนี้) ---------- */
+.next-card[hidden] { display: none !important; }
+.next-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--bg-surface, #fff);
+  border: 2px solid #e5e7eb;
+}
+.next-card.is-todo { border-color: #fbbf24; box-shadow: 0 6px 24px rgba(245, 158, 11, 0.12); }
+.next-card.is-done { background: #f0fdf4; border-color: #86efac; }
+.next-card.is-info { border-color: var(--role-border, #86efac); }
+
+.next-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: #f1f5f9;
+  color: #475569;
+}
+.next-tag .material-symbols-outlined { font-size: 17px; color: inherit; }
+.is-todo .next-tag { background: #fef3c7; color: #92400e; }
+.is-done .next-tag { background: #dcfce7; color: #166534; }
+.is-info .next-tag { background: var(--role-soft, #f0fdf4); color: var(--role-text, #166534); }
+
+.next-card h3 { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.35; color: var(--text-primary, #1f2937); }
+.next-sub { margin: 0; font-size: 13.5px; color: var(--text-muted, #6b7280); line-height: 1.5; }
+.next-sub:empty { display: none; }
+
+.next-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--role-color, #15803d);
+  color: #fff !important;
+  font-size: 17px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(var(--role-rgb, 21, 128, 61), 0.3);
+  -webkit-tap-highlight-color: transparent;
+}
+.next-btn .material-symbols-outlined { font-size: 24px; color: #fff !important; }
+.next-btn:hover { background: var(--role-hover, #166534); }
+.next-btn:active { transform: scale(0.98); }
+
+.next-week { border-top: 1px dashed #e5e7eb; padding-top: 12px; margin-top: 2px; }
+.next-week p { margin: 0 0 8px; font-size: 14px; color: var(--text-muted, #6b7280); }
+.next-week b { color: var(--text-primary, #1f2937); font-size: 15px; }
+.next-days { display: flex; justify-content: space-between; gap: 4px; }
+.nd {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 34px;
+  font-size: 11.5px;
+  color: var(--text-muted, #6b7280);
+}
+.nd i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 600;
+  background: #f3f4f6;
+  color: #9ca3af;
+}
+.nd.done i   { background: #16a34a; color: #fff; }
+.nd.missed i { background: #fff; color: #dc2626; border: 1.5px dashed #fca5a5; }
+.nd.today i  { background: #fff; color: #d97706; border: 2.5px solid #f59e0b; font-size: 9.5px; }
+.nd.today    { color: #b45309; font-weight: 500; }
+
+/* ---------- แท็บเล็ตแนวนอน 1024–1199 ---------- */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .home-tiles { gap: 12px; }
+  .ht-name { font-size: 16px; }
+}
+
+/* ---------- แท็บเล็ตแนวตั้ง / จอแคบ (≤1023) ----------
+   โปรไฟล์ | ขั้นต่อไป → ไปยังระบบอื่น → เนื้อหาหลัก → ปฏิทิน */
+@media (max-width: 1023px) {
+  .content-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "top    top"
+      "prof   next"
+      "hub    hub"
+      "tiles  tiles"
+      "follow follow"
+      "ann    ann"
+      "cal    cal";
+    gap: 16px !important;
+    align-items: start;
+  }
+  .main-content, .right-column, .right-panel { display: contents !important; }
+  .home-top { grid-area: top; margin: 0; }
+  .home-tiles { grid-area: tiles; margin: 0; }
+  .follow-card { grid-area: follow; margin: 0; }
+  .main-content .announce-section { grid-area: ann; margin: 0 !important; }
+  .right-panel .user-card { grid-area: prof; height: 100%; margin: 0 !important; }
+  .right-panel .next-card { grid-area: next; height: 100%; }
+  .right-panel .hub-links { grid-area: hub; }
+  .right-panel .calendar-card { grid-area: cal; }
+  .content-layout:has(.next-card[hidden]) .user-card { grid-column: 1 / -1; }
+}
+
+/* ---------- มือถือ (≤767) ---------- */
+@media (max-width: 767px) {
+  .content-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "next" "tiles" "follow" "ann" "prof" "hub" "cal";
+  }
+  .content-layout:has(.next-card[hidden]) .user-card { grid-column: auto; }
+  .home-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 128px; gap: 10px; }
+  .ht-name { font-size: 15px; }
+  .home-top h2 { font-size: 19px; }
+  .home-logout .logout-text { display: none; }
+  .home-apps .apps-text { display: none; }
+  .home-apps { padding: 0; }
+  .home-logout { padding: 0; }
+  .fi-btn { height: 40px; padding: 0 12px; }
+}
+
+/* ---------- ปุ่ม "แอปทั้งหมด" มุมขวาบน (ไปหน้า /pages/apps/apps.html) ---------- */
+a.home-iconbtn { text-decoration: none; }
+.home-apps { color: var(--ap-green, #15803d); font-weight: 500; }
+.home-apps .material-symbols-outlined { font-variation-settings: "FILL" 1, "wght" 500; }

@@ -1,0 +1,124 @@
+/* =====================================================
+   shopUser-hub.css — ร้านของฉัน: ปุ่มสรุป (ภาพรวม/เยี่ยม/ออเดอร์/เคลม) + รายการประวัติ
+   โหลดต่อจาก shopUser-ux.css · สีเน้นใช้ var(--role-*)
+   ===================================================== */
+
+.su-actions.is-three { grid-template-columns: 1.3fr 1fr 1fr; }
+.su-action { min-height: 58px; }
+
+/* ---------- ปุ่มสรุป 4 ช่อง ---------- */
+.su-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.su-tile {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 76px; padding: 10px 14px;
+  border: 1px solid var(--su-line); border-radius: 14px; background: #fff;
+  font-family: inherit; text-align: left; color: var(--su-text); cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.su-tile:hover { background: #f8fafc; }
+.su-tile > .material-symbols-outlined {
+  width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 22px;
+  background: #f1f5f9; color: #64748b;
+}
+.su-tile-body { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.su-tile-label { font-size: 12.5px; color: var(--su-muted); }
+.su-tile b { font-size: 20px; font-weight: 700; }
+.su-tile b i { font-style: normal; font-size: 13px; font-weight: 500; color: var(--su-muted); }
+.su-tile small { font-size: 12px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.su-tile.is-on { background: var(--role-soft); border-color: var(--role-border); }
+.su-tile.is-on > .material-symbols-outlined { background: var(--role-color); color: #fff; }
+.su-tile.is-on .su-tile-label { color: var(--role-text); font-weight: 500; }
+.su-tile:focus-visible { outline: 2px solid var(--role-color); outline-offset: 1px; }
+
+/* ---------- รายการประวัติ ---------- */
+.su-card.is-list { padding: 4px 16px; }
+.su-h3-note { margin-left: auto; font-size: 12.5px; font-weight: 400; color: #94a3b8; }
+.su-rows { list-style: none; margin: 0; padding: 0; }
+.su-rows li + li { border-top: 1px solid var(--su-soft); }
+.su-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto auto;
+  align-items: center; gap: 12px;
+  min-height: 56px; padding: 8px 0;
+  color: inherit; text-decoration: none;
+}
+.su-row.is-link, .su-row-body.is-link { color: inherit; text-decoration: none; }
+.su-row.is-link:hover .su-row-body b, .su-row-body.is-link:hover b { color: var(--role-color); }
+.su-row-date { font-size: 13px; font-weight: 500; color: var(--role-text); }
+.su-row-icon { display: none; }
+.su-row-body { min-width: 0; display: flex; flex-direction: column; }
+.su-row-body b { font-size: 14.5px; font-weight: 500; color: var(--su-text); overflow-wrap: anywhere; }
+.su-row-body small { font-size: 12.5px; color: var(--su-muted); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* ไทม์ไลน์ในภาพรวม: มีไอคอนบอกชนิด */
+.su-rows.is-compact .su-row { grid-template-columns: 66px 28px minmax(0, 1fr) auto; gap: 8px; min-height: 48px; padding: 7px 0; }
+.su-rows.is-compact .su-row-icon {
+  display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 8px;
+  background: #f1f5f9; color: #64748b; font-size: 17px;
+}
+.su-rows.is-compact .su-row-date { font-size: 12.5px; }
+.su-rows.is-compact .su-row-body b { font-size: 14px; }
+
+/* ป้ายสถานะ */
+.su-badge {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap; border: 1px solid transparent;
+}
+.su-badge.st-draft { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.su-badge.st-wait  { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+.su-badge.st-warn  { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.su-badge.st-ok    { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.su-badge.st-bad   { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+
+.su-mini-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 38px; padding: 0 12px;
+  border: 1px solid var(--su-line); border-radius: 10px; background: #fff;
+  color: #334155; font-size: 13.5px; font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.su-mini-btn .material-symbols-outlined { font-size: 18px; }
+.su-mini-btn:hover { border-color: var(--role-border); color: var(--role-text); }
+
+.su-empty-btn {
+  margin-top: 8px; display: inline-flex; align-items: center;
+  min-height: 40px; padding: 0 16px; border-radius: 10px;
+  background: var(--role-color); color: #fff; font-size: 14px; font-weight: 500; text-decoration: none;
+}
+
+/* ---------- ขนาดจอ ---------- */
+@media (max-width: 1099px) {
+  .su-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 599px) {
+  .su-actions.is-three { grid-template-columns: 1fr 1fr; }
+  .su-actions.is-three .su-action.is-primary { grid-column: 1 / -1; }
+  .su-actions.is-three .su-action:not(.is-primary) small { display: none; }
+  .su-tile { min-height: 64px; padding: 8px 10px; gap: 8px; }
+  .su-tile > .material-symbols-outlined { width: 34px; height: 34px; font-size: 19px; }
+  .su-tile b { font-size: 17px; }
+  .su-row { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .su-row .su-mini-btn { grid-column: 2 / -1; justify-self: start; }
+  .su-rows.is-compact .su-row { grid-template-columns: 58px minmax(0, 1fr) auto; }
+  .su-rows.is-compact .su-row-icon { display: none; }
+}
+@media (pointer: coarse) {
+  .su-tile:active { transform: scale(0.99); }
+}
+
+/* ภาพรวม: ให้ไทม์ไลน์กว้างกว่าข้อมูลติดต่อ */
+.su-tab-body > .su-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+@media (max-width: 1199px) { .su-tab-body > .su-grid { grid-template-columns: 1fr; } }
+
+/* ประวัติการแก้ไขข้อมูลร้าน */
+.su-hist { margin-top: 6px; border-top: 1px solid var(--su-soft); padding-top: 8px; font-size: 13px; color: var(--su-muted); }
+.su-hist summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; list-style: none; }
+.su-hist summary::-webkit-details-marker { display: none; }
+.su-hist summary::after { content: "expand_more"; font-family: "Material Symbols Outlined"; font-size: 18px; margin-left: 4px; }
+.su-hist[open] summary::after { content: "expand_less"; }
+.su-hist ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.su-hist li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: #f8fafc; }
+.su-hist-when { font-size: 12px; color: var(--role-text); font-weight: 500; }
+.su-hist-change { color: var(--su-text); overflow-wrap: anywhere; }
+.su-hist-change b { font-weight: 500; color: var(--su-muted); margin-right: 4px; }

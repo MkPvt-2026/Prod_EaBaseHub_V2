@@ -1,0 +1,133 @@
+/* =====================================================
+   apps.css — หน้า "แอปทั้งหมด" (แบบ Odoo · ธ.ค. 2569)
+   เน้นแท็บเล็ตแนวนอน (1024×768) · สีชุดเดียวกับหน้าแรกแบบใหม่
+   - แท็บเล็ต/โน้ตบุ๊ก : เมนูซ้ายสีเขียว + กล่องกลุ่มแอปเรียงต่อกัน
+   - มือถือ (≤560)    : ไอคอน 4 ต่อแถว + แถบเมนูล่าง
+   ===================================================== */
+:root {
+  --ap-g900: #0f3d24; --ap-g800: #14532d; --ap-g700: #15803d;
+  --ap-ink: #1f2937; --ap-mute: #6b7280; --ap-line: #e5e7eb; --ap-bg: #f3f5f4;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font-family: Kanit, sans-serif; background: var(--ap-bg); color: var(--ap-ink); font-size: 15px; }
+.material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400; }
+a { color: inherit; }
+
+.ap-app { display: flex; min-height: 100vh; }
+
+/* ---------- เมนูซ้าย ---------- */
+.ap-rail {
+  width: 96px; flex: none; position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 8px;
+  background: linear-gradient(180deg, var(--ap-g800), var(--ap-g900)); color: #fff;
+  border-radius: 0 20px 20px 0;
+}
+.ap-logo { width: 56px; height: 56px; border-radius: 50%; background: #fff; margin: 0 auto 14px; display: grid; place-items: center; overflow: hidden; font-size: 28px; text-decoration: none; }
+.ap-logo img { width: 44px; height: 44px; object-fit: contain; }
+.ap-rail-item {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px;
+  border-radius: 14px; color: #d1fae5; text-decoration: none; font: inherit; font-size: 12.5px;
+  text-align: center; line-height: 1.2; position: relative; background: none; border: 0; cursor: pointer;
+}
+.ap-rail-item .material-symbols-outlined { font-size: 26px; }
+.ap-rail-item:hover { background: rgba(255, 255, 255, .08); }
+.ap-rail-item.on { background: rgba(255, 255, 255, .16); color: #fff; font-weight: 500; }
+.ap-rail-item.on::before { content: ""; position: absolute; left: -8px; top: 14px; bottom: 14px; width: 4px; border-radius: 4px; background: #86efac; }
+.ap-rail-item.on .material-symbols-outlined { font-variation-settings: "FILL" 1, "wght" 500; }
+.ap-grow { flex: 1; }
+
+/* ---------- ส่วนหัว ---------- */
+.ap-main { flex: 1; min-width: 0; max-width: 1240px; margin: 0 auto; padding: 18px 22px 28px; }
+.ap-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.ap-top-left { flex: 1; min-width: 0; }
+.ap-who { margin: 0 0 2px; font-size: 14px; color: var(--ap-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-top h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.ap-top h1 small { font-size: 16px; font-weight: 400; color: var(--ap-mute); margin-left: 4px; }
+.ap-back {
+  display: inline-flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 14px;
+  border: 1.5px solid #86efac; background: #fff; color: var(--ap-g800); font-weight: 500; text-decoration: none; white-space: nowrap;
+}
+.ap-iconbtn {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--ap-line); background: #fff; color: #374151; text-decoration: none;
+}
+.ap-iconbtn .material-symbols-outlined { font-size: 24px; }
+.ap-dot {
+  position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: #ef4444; color: #fff; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #fff;
+}
+.ap-dot[hidden], .ap-iconbtn[hidden] { display: none; }
+
+/* ---------- ค้นหา ---------- */
+.ap-search {
+  display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; margin-bottom: 18px;
+  background: #fff; border: 1px solid var(--ap-line); border-radius: 16px; color: var(--ap-mute);
+}
+.ap-search:focus-within { border-color: #86efac; box-shadow: 0 0 0 3px #dcfce7; }
+.ap-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 16px; color: var(--ap-ink); }
+
+/* ---------- กลุ่มแอป ---------- */
+.ap-groups { display: flex; flex-wrap: wrap; gap: 14px; }
+.ap-group {
+  background: #fff; border: 1px solid var(--ap-line); border-radius: 20px; padding: 14px 10px 10px;
+  /* กว้างตามจำนวนแอป (ขั้นต่ำ 2 ช่อง) → กลุ่มเล็กวางเรียงกันในแถวเดียว */
+  flex: var(--n) 1 calc(var(--m) * 112px + 22px);
+  min-width: min(calc(var(--m) * 112px + 22px), 100%);
+}
+.ap-group h2 { display: flex; align-items: center; gap: 8px; margin: 0 8px 8px; font-size: 15.5px; font-weight: 600; color: #374151; }
+.ap-group h2 i { width: 10px; height: 10px; border-radius: 3px; }
+.ap-group h2 small { font-size: 13px; font-weight: 400; color: var(--ap-mute); }
+.ap-icons { display: flex; flex-wrap: wrap; }
+.ap-app-item {
+  width: 112px; padding: 8px 4px 10px; border-radius: 16px; text-decoration: none; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 8px; -webkit-tap-highlight-color: transparent;
+}
+.ap-app-item:hover { background: #f8fafc; }
+.ap-app-item:active .ap-ic { transform: scale(.94); }
+.ap-ic {
+  position: relative; width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--c1), var(--c2));
+  box-shadow: 0 6px 14px -6px var(--c2), inset 0 -3px 0 rgba(0, 0, 0, .08); transition: transform .12s;
+}
+.ap-ic .material-symbols-outlined { font-size: 40px; color: #fff; font-variation-settings: "FILL" 1, "wght" 500; }
+.ap-badge {
+  position: absolute; top: -7px; right: -9px; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px;
+  background: #ef4444; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; border: 2.5px solid #fff;
+}
+.ap-name { font-size: 14px; font-weight: 500; line-height: 1.25; min-height: 36px; color: var(--ap-ink); }
+
+.ap-state { width: 100%; padding: 48px 16px; text-align: center; color: var(--ap-mute); background: #fff; border: 1px dashed var(--ap-line); border-radius: 20px; }
+.ap-state button { font: inherit; margin-left: 8px; padding: 6px 14px; border-radius: 10px; border: 0; background: var(--ap-g700); color: #fff; cursor: pointer; }
+.ap-note { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; font-size: 13.5px; color: var(--ap-mute); }
+.ap-note .material-symbols-outlined { font-size: 18px; }
+
+/* ---------- แถบล่าง (มือถือ) ---------- */
+.ap-tabbar { display: none; }
+
+@media (max-width: 560px) {
+  .ap-rail { display: none; }
+  .ap-main { padding: 14px 12px 92px; }
+  .ap-top h1 small { display: block; margin: 0; font-size: 14px; }
+  .ap-back-text { display: none; }
+  .ap-back { width: 48px; padding: 0; justify-content: center; }
+  .ap-groups { gap: 10px; }
+  .ap-group { padding: 12px 4px 6px; }
+  .ap-app-item { width: 25%; min-width: 0; }
+  .ap-ic { width: 62px; height: 62px; border-radius: 18px; }
+  .ap-ic .material-symbols-outlined { font-size: 32px; }
+  .ap-name { font-size: 13px; }
+  .ap-tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; height: 70px;
+    padding-bottom: env(safe-area-inset-bottom); background: #fff; border-top: 1px solid var(--ap-line);
+    justify-content: space-around; align-items: center;
+  }
+  .ap-tabbar a, .ap-tabbar button {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; font-size: 11.5px;
+    color: var(--ap-mute); text-decoration: none; background: none; border: 0; cursor: pointer;
+  }
+  .ap-tabbar [hidden] { display: none; }
+  .ap-tabbar .material-symbols-outlined { font-size: 26px; }
+  .ap-tabbar .on { color: var(--ap-g700); font-weight: 500; }
+  .ap-tabbar .on .material-symbols-outlined { font-variation-settings: "FILL" 1, "wght" 500; }
+}

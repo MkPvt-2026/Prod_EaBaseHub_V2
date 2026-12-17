@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="/css/index-theme.css" />
     <!-- จัดหน้าแรกให้ใช้ง่าย (โหลดท้ายสุด) -->
     <link rel="stylesheet" href="/css/index-ux.css" />
+    <!-- หน้าแรกแบบใหม่ (เมนู 6 ปุ่ม + กล่องรายงานวันนี้ด้านขวา) — โหลดท้ายสุด -->
+    <link rel="stylesheet" href="/css/index-home.css" />
 
 
   </head>
@@ -62,32 +64,26 @@
             <span class="menu-text">หน้าแรก</span>
           </a>
           <a class="menu-item" href="/pages/reports/report.html" data-short="รายงาน">
-            <span class="material-symbols-outlined menu-icon"
-              >edit_document</span
-            >
-            <span class="menu-text">เขียนรายงาน</span>
+            <span class="material-symbols-outlined menu-icon">edit_document</span>
+            <span class="menu-text">เขียนรายงานเยี่ยมร้าน</span>
+          </a>
+          <a class="menu-item" href="/pages/orders/my-orders.html" data-short="สั่งซื้อ">
+            <span class="material-symbols-outlined menu-icon">shopping_cart</span>
+            <span class="menu-text">สั่งซื้อสินค้า</span>
           </a>
           <a class="menu-item" href="/pages/forms/formClaim.html" data-short="แจ้งเคลม">
-            <span class="material-symbols-outlined menu-icon"
-              >assignment_late</span
-            >
+            <span class="material-symbols-outlined menu-icon">assignment_late</span>
             <span class="menu-text">แจ้งเคลมสินค้า</span>
           </a>
-          <a class="menu-item" href="/pages/forms/formHub.html" data-short="แบบฟอร์ม">
-            <span class="material-symbols-outlined menu-icon">description</span>
-            <span class="menu-text">แบบฟอร์ม / เบิกค่าใช้จ่าย</span>
+          <a class="menu-item" href="/pages/forms/formHub.html" data-short="เบิกเงิน">
+            <span class="material-symbols-outlined menu-icon">receipt_long</span>
+            <span class="menu-text">เบิกเงิน / แบบฟอร์ม</span>
           </a>
           <a class="menu-item" href="/pages/forms/shopUser.html" data-short="ร้านค้า">
-            <span class="material-symbols-outlined menu-icon">store</span>
+            <span class="material-symbols-outlined menu-icon">storefront</span>
             <span class="menu-text">ร้านค้าของฉัน</span>
           </a>
-          <a class="menu-item" href="/commingSoon.html" data-short="ดาวน์โหลด">
-            <span class="material-symbols-outlined menu-icon"
-              >download</span
-            >
-            <span class="menu-text">ดาวน์โหลด</span>
-            <span class="menu-soon">เร็ว ๆ นี้</span>
-          </a>
+          <!-- "ดาวน์โหลด" ยังไม่เปิดใช้ → ซ่อนไว้ก่อน ลดความสับสน -->
         </nav>
 
         <button
@@ -107,93 +103,71 @@
       <main class="content">
         <div class="content-layout">
           <div class="main-content">
-            <!-- HEADER: ทักทาย + สถานะวันนี้ + ปุ่มหลัก -->
-            <header class="header home-hero">
-              <div class="header-left">
+            <!-- HEADER: วันที่ + ทักทาย | แจ้งเตือน + ออกจากระบบ -->
+            <header class="home-top">
+              <div class="home-top-left">
                 <p class="home-date" id="homeDate">—</p>
                 <h2>สวัสดี <span id="userName">กำลังโหลด...</span></h2>
-                <p class="subtext home-status" id="homeStatus">
-                  <span class="material-symbols-outlined">hourglass_top</span>
-                  กำลังตรวจสอบรายงานวันนี้...
-                </p>
               </div>
-
-              <div class="header-right">
-                <a class="home-cta" id="homeCta" href="/pages/reports/report.html">
-                  <span class="material-symbols-outlined">edit_document</span>
-                  เขียนรายงานวันนี้
+              <div class="home-top-right">
+                <!-- ปุ่มเปิดหน้า "แอปทั้งหมด" (แบบ Odoo) -->
+                <a class="home-iconbtn home-apps" href="/pages/apps/apps.html" title="แอปทั้งหมด" aria-label="แอปทั้งหมด">
+                  <span class="material-symbols-outlined">apps</span>
+                  <span class="apps-text">แอปทั้งหมด</span>
                 </a>
-                <button class="logout-btn" onclick="logout()" title="ออกจากระบบ">
+                <button class="home-iconbtn" onclick="goToNotifications()" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+                  <span class="material-symbols-outlined">notifications</span>
+                  <span id="notifyBadge" class="home-dot" style="display: none">0</span>
+                </button>
+                <button class="home-iconbtn home-logout" onclick="logout()" title="ออกจากระบบ">
                   <span class="material-symbols-outlined">logout</span>
                   <span class="logout-text">ออกจากระบบ</span>
                 </button>
               </div>
             </header>
 
-            <!-- สรุปของฉัน -->
-            <h3 class="home-section-title">สรุปของฉัน</h3>
-            <div class="shop-cards stat-strip">
-              <div class="mini-card week" title="นับวันที่ส่งรายงาน จันทร์–เสาร์">
-                <div class="icon-box">
-                  <span class="material-symbols-outlined">event_available</span>
-                </div>
-                <div class="card-info">
-                  <h3><span id="weekDays">0</span><small>/6 วัน</small></h3>
-                  <p>ส่งรายงานสัปดาห์นี้</p>
-                  <div class="week-dots" id="weekDots"></div>
-                </div>
+            <!-- เมนูหลัก 6 ปุ่ม (ขนาดเท่ากัน) -->
+            <nav class="home-tiles" aria-label="เมนูหลัก">
+              <a href="/pages/reports/report.html" class="home-tile t-green">
+                <span class="ht-icon"><span class="material-symbols-outlined">edit_document</span></span>
+                <span class="ht-name">เขียนรายงานเยี่ยมร้าน</span>
+              </a>
+              <a href="/pages/orders/my-orders.html" class="home-tile t-blue">
+                <span class="ht-icon"><span class="material-symbols-outlined">shopping_cart</span></span>
+                <span class="ht-name">สั่งซื้อสินค้า</span>
+                <span class="ht-badge">ใหม่</span>
+              </a>
+              <a href="/pages/forms/formClaim.html" class="home-tile t-red">
+                <span class="ht-icon"><span class="material-symbols-outlined">assignment_late</span></span>
+                <span class="ht-name">แจ้งเคลมสินค้า</span>
+              </a>
+              <a href="/pages/forms/formHub.html" class="home-tile t-amber">
+                <span class="ht-icon"><span class="material-symbols-outlined">receipt_long</span></span>
+                <span class="ht-name">เบิกเงิน / แบบฟอร์ม</span>
+              </a>
+              <a href="/pages/forms/shopUser.html" class="home-tile t-teal">
+                <span class="ht-icon"><span class="material-symbols-outlined">storefront</span></span>
+                <span class="ht-name">ร้านค้าของฉัน</span>
+                <span class="ht-badge teal"><span id="storeCount">0</span> ร้าน</span>
+              </a>
+              <a href="/pages/components/notifications.html" class="home-tile t-violet">
+                <span class="ht-icon"><span class="material-symbols-outlined">notifications</span></span>
+                <span class="ht-name">แจ้งเตือน</span>
+                <span class="ht-badge" id="notifyTileBadge" style="display: none"><span id="notificationCount">0</span> ใหม่</span>
+              </a>
+            </nav>
+
+            <!-- งานที่รอคุณทำต่อ (แจ้งเตือนที่ยังไม่อ่าน ล่าสุด) -->
+            <section class="home-card follow-card">
+              <div class="hc-head">
+                <span class="material-symbols-outlined hc-ic">pending_actions</span>
+                <h3>งานที่รอคุณทำต่อ <span id="followCount"></span></h3>
+                <a href="/pages/components/notifications.html">ดูทั้งหมด ›</a>
               </div>
-
-              <a href="/pages/forms/shopUser.html" class="mini-card shop" style="text-decoration: none">
-                <div class="icon-box">
-                  <span class="material-symbols-outlined">store</span>
-                </div>
-                <div class="card-info">
-                  <h3 id="storeCount">0</h3>
-                  <p>ร้านที่ดูแล <span class="card-link">ดูรายชื่อ ›</span></p>
-                </div>
-              </a>
-
-              <div class="mini-card claim" onclick="goToNotifications()" style="cursor: pointer">
-                <div class="icon-box">
-                  <span class="material-symbols-outlined">notifications</span>
-                </div>
-                <div class="card-info">
-                  <h3 id="notificationCount">0</h3>
-                  <p>แจ้งเตือนที่ยังไม่อ่าน <span class="card-link">เปิดดู ›</span></p>
-                </div>
-                <span id="notifyBadge" class="notify-badge">0</span>
+              <div class="follow-list" id="followList">
+                <p class="follow-empty">กำลังโหลด...</p>
               </div>
-            </div>
-
-            <!-- งานที่ทำบ่อย -->
-            <h3 class="home-section-title">ต้องการทำอะไร?</h3>
-            <div class="actions">
-              <a href="/pages/reports/report.html" class="action-card theme-green is-primary">
-                <span class="material-symbols-outlined ac-icon">edit_document</span>
-                <h3>เขียนรายงานเข้าร้าน</h3>
-                <p>บันทึกการเยี่ยมร้านและสินค้าที่ลูกค้าสนใจ</p>
-                <span class="material-symbols-outlined ac-go" aria-hidden="true">chevron_right</span>
-              </a>
-              <a href="/pages/forms/formClaim.html" class="action-card theme-pink">
-                <span class="material-symbols-outlined ac-icon">assignment_late</span>
-                <h3>แจ้งเคลมสินค้า</h3>
-                <p>สินค้ามีปัญหา ชำรุด หรือต้องการเปลี่ยน</p>
-                <span class="material-symbols-outlined ac-go" aria-hidden="true">chevron_right</span>
-              </a>
-              <a href="/pages/forms/formHub.html" class="action-card theme-yellow">
-                <span class="material-symbols-outlined ac-icon">description</span>
-                <h3>แบบฟอร์ม / เบิกค่าใช้จ่าย</h3>
-                <p>แผนเดินทาง ใบเคลียร์ค่าใช้จ่าย ขอราคาพิเศษ</p>
-                <span class="material-symbols-outlined ac-go" aria-hidden="true">chevron_right</span>
-              </a>
-              <a href="/pages/forms/shopUser.html" class="action-card theme-green">
-                <span class="material-symbols-outlined ac-icon">storefront</span>
-                <h3>ร้านค้าของฉัน</h3>
-                <p>ดูข้อมูลและประวัติร้านที่ดูแล</p>
-                <span class="material-symbols-outlined ac-go" aria-hidden="true">chevron_right</span>
-              </a>
-            </div>
+            </section>
 
             <!-- ประชาสัมพันธ์ -->
             <section class="announce-section" id="announceSection">
@@ -225,7 +199,7 @@
           </div>
           <!-- /.main-content -->
 
-          <!-- RIGHT COLUMN -->
+          <!-- RIGHT COLUMN: โปรไฟล์ → รายงานวันนี้ → ไปยังระบบอื่น → ปฏิทิน -->
           <div class="right-column">
             <aside class="right-panel">
               <!-- PROFILE CARD -->
@@ -253,6 +227,26 @@
                   <p class="user-area"><span class="material-symbols-outlined">location_on</span> พื้นที่: <b id="areaCount">-</b></p>
                 </div>
               </div>
+
+              <!-- ขั้นต่อไป: รายงานวันนี้ (เฉพาะพนักงานขาย) -->
+              <section class="next-card" id="nextCard" hidden>
+                <span class="next-tag" id="nextTag">
+                  <span class="material-symbols-outlined">flag</span>
+                  <span id="nextTagText">ขั้นต่อไปของคุณ</span>
+                </span>
+                <h3 id="nextTitle">กำลังตรวจสอบรายงานวันนี้...</h3>
+                <p class="next-sub" id="nextSub"></p>
+                <div class="next-btns">
+                  <a class="next-btn" id="homeCta" href="/pages/reports/report.html">
+                    <span class="material-symbols-outlined" id="homeCtaIcon">edit_document</span>
+                    <span id="homeCtaText">เริ่มเขียนรายงาน</span>
+                  </a>
+                </div>
+                <div class="next-week">
+                  <p>สัปดาห์นี้ส่งแล้ว <b><span id="weekDays">0</span> จาก 6 วัน</b></p>
+                  <div class="next-days" id="weekDots"></div>
+                </div>
+              </section>
 
               <!-- ★ ปุ่มเข้าระบบของแต่ละฝ่าย (แสดงตามสิทธิ์) -->
               <div class="hub-links" id="hubLinks">

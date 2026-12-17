@@ -1,6 +1,6 @@
 document.addEventListener("DOMContentLoaded", async () => {
 
-  await protectPage(["admin","sales","manager","user"]);
+  await protectPage(["admin","sales","manager","user","salesCoordinator"]);
 
   await loadUserHeader();
 

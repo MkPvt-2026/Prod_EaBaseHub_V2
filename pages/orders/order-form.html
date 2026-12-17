@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ใบสั่งซื้อ · EABaseHub</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/base/layout.css" />
+    <link rel="stylesheet" href="/css/base/role-colors.css" />
+    <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <link rel="stylesheet" href="/css/pages/orders/orders.css" />
+  </head>
+
+  <body class="role-sale">
+    <header class="app-header ui-role-bar">
+      <div class="logo">
+        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
+        <h2>EABaseHub</h2>
+      </div>
+      <div class="user-box">
+        <div class="user-avatar">👤</div>
+        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
+        <button id="logoutBtn" class="logout-btn">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <nav class="app-nav">
+      <a href="/index.html">หน้าแรก</a>
+      <a href="/pages/reports/report.html">รายงานเยี่ยมร้านค้า</a>
+      <a href="/pages/orders/my-orders.html" class="active">สั่งซื้อสินค้า</a>
+      <a href="/pages/forms/formClaim.html">แจ้งเคลมสินค้า</a>
+      <a href="/pages/forms/formHub.html">แบบฟอร์ม</a>
+      <a href="/pages/forms/shopUser.html">ร้านของฉัน</a>
+    </nav>
+
+    <div class="so-container">
+      <div class="so-page-head">
+        <div>
+          <a class="so-back" href="/pages/orders/my-orders.html">← ใบสั่งซื้อของฉัน</a>
+          <h1 id="pageTitle">สร้างใบสั่งซื้อใหม่</h1>
+          <p id="pageSub">เลือกร้าน เลือกหมวด เลือกสินค้า แล้วใส่จำนวน</p>
+        </div>
+        <div id="statusBox"></div>
+      </div>
+
+      <div class="so-head-status" id="statusBar"></div>
+
+      <div class="so-alert warn" id="returnBanner" hidden></div>
+      <div class="so-alert ok" id="keyedBanner" hidden></div>
+
+      <!-- หัวเอกสาร -->
+      <section class="so-panel so-pad">
+        <h3 class="so-section-title">ข้อมูลใบสั่งซื้อ</h3>
+        <div class="so-grid">
+          <label class="so-field">
+            <span>เซล</span>
+            <input id="saleName" class="so-input" readonly />
+          </label>
+          <label class="so-field">
+            <span>ร้านค้า *</span>
+            <select id="shopSelect" class="so-input"><option value="">กำลังโหลด...</option></select>
+          </label>
+          <label class="so-field">
+            <span>จังหวัด</span>
+            <input id="province" class="so-input" readonly placeholder="เลือกร้านก่อน" />
+          </label>
+          <label class="so-field">
+            <span>วันที่สั่ง *</span>
+            <input id="orderDate" type="date" class="so-input" />
+          </label>
+          <label class="so-field">
+            <span>วันที่ต้องการรับของ</span>
+            <input id="deliveryDate" type="date" class="so-input" />
+          </label>
+          <label class="so-field so-span-2">
+            <span>ที่อยู่จัดส่ง</span>
+            <input id="shipAddress" class="so-input" placeholder="ดึงจากข้อมูลร้าน แก้ได้" />
+          </label>
+          <div id="shopContact" class="so-shop-contact so-span-3" hidden></div>
+          <label class="so-field so-span-3">
+            <span>หมายเหตุถึงประสานงานขาย</span>
+            <textarea id="note" class="so-input" rows="2"></textarea>
+          </label>
+        </div>
+      </section>
+
+      <!-- สั่งซ้ำ -->
+      <section class="so-panel so-pad" id="reorderBox">
+        <h3 class="so-section-title">สั่งซ้ำจากออเดอร์เก่า</h3>
+        <div class="so-reorder">
+          <select id="pastOrderSelect" class="so-input" disabled>
+            <option value="">เลือกร้านก่อน</option>
+          </select>
+          <button id="useOrderBtn" class="so-btn ghost" type="button" disabled>ใช้รายการจากใบนี้</button>
+        </div>
+        <p class="so-muted">รายการสินค้าจากใบเก่าจะมาแทนรายการด้านล่าง แก้จำนวนหรือเพิ่มลบได้ก่อนส่ง</p>
+      </section>
+
+      <!-- รายการสินค้า -->
+      <section class="so-panel so-pad">
+        <div class="so-section-head">
+          <h3 class="so-section-title">รายการสินค้า</h3>
+          <span class="so-muted" id="lineCount">0 รายการ</span>
+        </div>
+        <div class="so-table-wrap">
+          <table class="so-table so-lines so-lines-edit">
+            <thead>
+              <tr>
+                <th style="width:36px">#</th>
+                <th>หมวดสินค้า</th>
+                <th>สินค้า *</th>
+                <th>รุ่น / ขนาด</th>
+                <th>รหัส Express</th>
+                <th style="width:100px" class="num">จำนวน *</th>
+                <th style="width:90px">หน่วย</th>
+                <th>หมายเหตุ</th>
+                <th style="width:44px"></th>
+              </tr>
+            </thead>
+            <tbody id="lineBody"></tbody>
+          </table>
+        </div>
+        <button id="addLineBtn" class="so-btn ghost so-add" type="button">+ เพิ่มรายการ</button>
+        <datalist id="unitList">
+          <option value="ชิ้น"></option><option value="กล่อง"></option><option value="ลัง"></option>
+          <option value="แพ็ค"></option><option value="ม้วน"></option><option value="เส้น"></option>
+          <option value="แผ่น"></option><option value="ถุง"></option><option value="ชุด"></option>
+        </datalist>
+      </section>
+
+      <!-- ข้อความและประวัติ (แบบ chatter) -->
+      <section class="so-panel so-pad" id="chatterBox" hidden>
+        <h3 class="so-section-title">ข้อความและประวัติ</h3>
+        <div id="chatter"></div>
+      </section>
+
+      <div class="so-footer-bar" id="actionBar">
+        <button id="cancelOrderBtn" class="so-btn danger-ghost" type="button" hidden>ยกเลิกใบนี้</button>
+        <span class="so-spacer"></span>
+        <button id="saveDraftBtn" class="so-btn ghost" type="button">บันทึกร่าง</button>
+        <button id="submitBtn" class="so-btn primary" type="button">ส่งให้ประสานงานขาย</button>
+      </div>
+    </div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/order-form.js"></script>
+  </body>
+</html>

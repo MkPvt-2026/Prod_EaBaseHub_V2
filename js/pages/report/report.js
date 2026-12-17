@@ -1,10 +1,11 @@
 // =====================================================
-// report.js  v6.4  — Product Picker + List Pattern
-// +  Comment Notification Badge + Read Tracking
-// +  Role Badge 4 tier: admin / executive / manager / user
-// (สอดคล้องกับ reportTracker.js)
-// Draft  → localStorage  (ไม่ขึ้น Supabase)
-// Submit → Supabase (status = 'submitted')
+// report.js  v7.0 (ธ.ค. 2569) — หน้าเขียนรายงานเยี่ยมร้านแบบใหม่
+// - วันที่ / ผลการเยี่ยม เป็นปุ่มแตะ
+// - เลือกจังหวัด (จำไว้ให้) → เลือกร้าน (บอกร้านที่ทำแล้ววันนี้ กันกรอกซ้ำ)
+// - แตะหมวด → แตะสินค้า, เลือกขนาด/สีในแถวสินค้า, ใช้สินค้าชุดเดิมจากครั้งก่อน
+// - ข้อความสำเร็จรูปสำหรับหมายเหตุ
+// Draft  → localStorage  (ไม่ขึ้น Supabase) · key เดิม ร่างเก่ายังอยู่
+// Submit → Supabase ตาราง reports (status = 'submitted') เหมือนเดิม
 // =====================================================
 
 const DRAFT_KEY = "ea_report_drafts";
@@ -28,6 +29,36 @@ let sentLimit = 10;
 
 // Unread comment counts per report
 let unreadCommentCountsMap = {};
+
+// ---------- เพิ่มใน v7 ----------
+const LAST_PROVINCE_KEY = "ea_report_last_province";
+let provinceShops = []; // ร้านในจังหวัดที่เลือก [{id, shop_code, shop_name}]
+let productsByCat = {}; // categoryId → [{id, name}]
+let productCat = {}; // productId → categoryId
+let attrsCache = {}; // productId → [{id, name, input_type, is_required, options[]}]
+let activeCatId = null;
+
+const CATEGORY_ICON_MAP = {
+  "ถุงอเนกประสงค์": { icon: "shopping_bag", color: "#f59e0b" },
+  "ถุง": { icon: "shopping_bag", color: "#f59e0b" },
+  "ถุงขยะ": { icon: "delete", color: "#6b7280" },
+  "ถุงเพาะชำ": { icon: "potted_plant", color: "#22c55e" },
+  "ท่อ PE": { icon: "plumbing", color: "#3b82f6" },
+  "ท่อพีอี": { icon: "plumbing", color: "#3b82f6" },
+  "ตาข่ายกรองแสง": { icon: "grid_on", color: "#8b5cf6" },
+  "พลาสติก PE": { icon: "layers", color: "#0d9488" },
+  "พลาสติกโรงเรือน": { icon: "home", color: "#0d9488" },
+  "พลาสติกปูบ่อ": { icon: "water", color: "#06b6d4" },
+  "พลาสติกคลุมดิน": { icon: "grass", color: "#84cc16" },
+  "เทปน้ำพุ่ง": { icon: "water_drop", color: "#0ea5e9" },
+  "สินค้า ซื้อมา-ขายไป": { icon: "inventory_2", color: "#ec4899" },
+  "อื่นๆ": { icon: "category", color: "#9ca3af" },
+};
+const DEFAULT_ICON = { icon: "category", color: "#6b7280" };
+
+// ข้อความสำเร็จรูป — แก้/เพิ่มได้ตรงนี้
+const NOTE_PHRASES = ["คุยโปรโมชั่น", "ขอใบเสนอราคา", "นัดเข้าพบอีกครั้ง", "สต็อกใกล้หมด", "ทวงหนี้/เก็บเงิน"];
+const INTEREST_PHRASES = ["ราคาถูกกว่าคู่แข่ง", "ลูกค้าถามหา", "ขอตัวอย่าง"];
 
 // =====================================================
 // COMMENT READ HELPERS (localStorage)
@@ -98,25 +129,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
 
-  await loadUserHeader();
+  setupLogout();
+  setupEventListeners();
+  setupSentFilters();
+  renderQuickChips();
+  setReportDate(todayStr());
+  setStatusVisit("เข้าพบลูกค้า");
+
   await Promise.all([
+    loadUserHeader(),
     loadProvinces(),
     loadPickerCategories(),
     loadSubmittedReports(),
+    loadNotifyBadge(),
   ]);
-  setDefaultDate();
-  setupEventListeners();
-  setupSentFilters();
-  document.getElementById("shopSelect")?.addEventListener("change", (e) => {
-    if (e.target.value) showFieldError(false);
-  });
-  setupLogout();
   await renderDraftList();
   renderSelectedProducts();
 
   // มาจากหน้า "ร้านของฉัน" (?shop=ID) → เลือกจังหวัดและร้านให้อัตโนมัติ
   const shopParam = new URLSearchParams(location.search).get("shop");
-  if (shopParam) await preselectShop(shopParam);
+  if (shopParam) {
+    await preselectShop(shopParam);
+  } else {
+    await restoreLastProvince();
+  }
+  refreshFormStatus();
 
   // เปิดรายงานอัตโนมัติเมื่อมาจากลิงก์ ?id=xxx (เช่น จากหน้าแจ้งเตือน)
   const openId = new URLSearchParams(location.search).get("id");
@@ -125,6 +162,29 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (target) handleView(target.id);
   }
 });
+
+async function loadNotifyBadge() {
+  try {
+    const {
+      data: { session },
+    } = await supabaseClient.auth.getSession();
+    if (!session) return;
+    const { count, error } = await supabaseClient
+      .from("notifications")
+      .select("*", { count: "exact", head: true })
+      .eq("user_id", session.user.id)
+      .eq("is_read", false);
+    if (error) throw error;
+    const b = document.getElementById("notifyBadge");
+    if (b && count > 0) {
+      b.textContent = count > 99 ? "99+" : count;
+      b.hidden = false;
+    }
+  } catch (e) {
+    console.warn("loadNotifyBadge", e?.message);
+  }
+}
+
 
 // =====================================================
 // HEADER
@@ -214,142 +274,437 @@ async function formatAttrInline(attributes) {
     .map(([k, v]) => `${attrMap[k] || k}: ${v}`)
     .join(", ");
 }
+// =====================================================
+// วันที่ / ผลการเยี่ยม (ปุ่มแตะ)
+// =====================================================
+function ymd(d) {
+  const z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+}
+function todayStr() {
+  return ymd(new Date());
+}
+function yesterdayStr() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return ymd(d);
+}
+function setReportDate(v) {
+  const inp = document.getElementById("reportDate");
+  if (inp) inp.value = v || todayStr();
+  syncDateSeg();
+  refreshFormStatus();
+}
+function syncDateSeg() {
+  const v = document.getElementById("reportDate")?.value || "";
+  const mode = v === todayStr() ? "today" : v === yesterdayStr() ? "yesterday" : "pick";
+  document.querySelectorAll("#dateSeg button").forEach((b) => b.classList.toggle("on", b.dataset.date === mode));
+  const lbl = document.getElementById("datePickLabel");
+  if (lbl) lbl.textContent = mode === "pick" && v ? formatDateShort(v) : "เลือกวัน";
+}
+function openDatePicker() {
+  const inp = document.getElementById("reportDate");
+  if (!inp) return;
+  try {
+    inp.showPicker();
+  } catch (e) {
+    inp.style.pointerEvents = "auto";
+    inp.focus();
+    inp.click();
+  }
+}
+function setStatusVisit(v) {
+  const inp = document.getElementById("status");
+  if (inp) inp.value = v || "เข้าพบลูกค้า";
+  document.querySelectorAll("#statusSeg button").forEach((b) => b.classList.toggle("on", b.dataset.value === inp.value));
+}
+// ชื่อวันแบบสั้นสำหรับข้อความ เช่น "วันนี้" / "เมื่อวาน" / "16 ธ.ค."
+function reportDateWord() {
+  const v = document.getElementById("reportDate")?.value || "";
+  if (v === todayStr()) return "วันนี้";
+  if (v === yesterdayStr()) return "เมื่อวาน";
+  return "วันที่ " + formatDateShort(v);
+}
 
 // =====================================================
-// PRODUCT PICKER — โหลด Categories / Products / Attributes
+// จังหวัด / ร้านค้า
+// =====================================================
+async function loadProvinces() {
+  try {
+    const { data } = await supabaseClient
+      .from("shops")
+      .select("province")
+      .eq("status", "Active")
+      .not("province", "is", null);
+    const sel = document.getElementById("provinceSelect");
+    if (!sel) return;
+    const provinces = [...new Set((data || []).map((s) => s.province).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th"));
+    sel.innerHTML = `<option value="">-- เลือกจังหวัด --</option>`;
+    provinces.forEach((p) => sel.add(new Option(p, p)));
+  } catch (e) {
+    console.error("loadProvinces", e);
+  }
+}
+
+async function restoreLastProvince() {
+  const last = localStorage.getItem(LAST_PROVINCE_KEY);
+  const sel = document.getElementById("provinceSelect");
+  if (!last || !sel || ![...sel.options].some((o) => o.value === last)) return;
+  sel.value = last;
+  await loadShopsByProvince(last);
+}
+
+async function loadShopsByProvince(province) {
+  provinceShops = [];
+  setShopValue("");
+  const btn = document.getElementById("shopBtn");
+  if (btn) btn.disabled = true;
+  setShopBtnText(province ? "กำลังโหลดร้าน..." : "เลือกจังหวัดก่อน", true);
+  if (!province) {
+    refreshFormStatus();
+    return;
+  }
+  try {
+    const { data } = await supabaseClient
+      .from("shops")
+      .select("id,shop_code,shop_name")
+      .eq("status", "Active")
+      .eq("province", province)
+      .order("shop_name");
+    provinceShops = data || [];
+    provinceShops.forEach((s) => (shopsMap[s.id] = s.shop_name));
+    if (btn) btn.disabled = false;
+    setShopBtnText(provinceShops.length ? "แตะเพื่อเลือกร้าน" : "ไม่มีร้านในจังหวัดนี้", true);
+  } catch (e) {
+    console.error("loadShopsByProvince", e);
+    setShopBtnText("โหลดร้านไม่สำเร็จ — ลองเลือกจังหวัดใหม่", true);
+  }
+  refreshFormStatus();
+}
+
+function setShopBtnText(text, placeholder) {
+  const el = document.getElementById("shopBtnText");
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle("is-ph", !!placeholder);
+}
+
+function setShopValue(id) {
+  const inp = document.getElementById("shopSelect");
+  if (inp) inp.value = id ? String(id) : "";
+  if (id) {
+    setShopBtnText(shopsMap[id] || String(id), false);
+    showFieldError(false);
+  } else if (provinceShops.length) {
+    setShopBtnText("แตะเพื่อเลือกร้าน", true);
+  }
+}
+
+function selectShop(id) {
+  setShopValue(id);
+  closeShopDropdown();
+  refreshFormStatus();
+}
+
+function openShopDropdown() {
+  const dd = document.getElementById("shopDd");
+  const btn = document.getElementById("shopBtn");
+  if (!dd || !btn || btn.disabled) return;
+  dd.hidden = false;
+  btn.classList.add("is-open");
+  btn.setAttribute("aria-expanded", "true");
+  const s = document.getElementById("shopSearch");
+  if (s) s.value = "";
+  renderShopList();
+  // เลื่อนรายการไปที่ร้านที่ยังไม่ได้ทำร้านแรก
+  const firstTodo = dd.querySelector(".vr-dd-i.is-on, .vr-dd-i:not(.is-done)");
+  if (firstTodo) firstTodo.scrollIntoView({ block: "nearest" });
+}
+function closeShopDropdown() {
+  const dd = document.getElementById("shopDd");
+  const btn = document.getElementById("shopBtn");
+  if (dd) dd.hidden = true;
+  if (btn) {
+    btn.classList.remove("is-open");
+    btn.setAttribute("aria-expanded", "false");
+  }
+}
+
+// สถานะของร้านในวันที่เลือก: done (บันทึก/ส่งแล้ว), lastVisit
+function shopDayStatus(shopId) {
+  const date = document.getElementById("reportDate")?.value || "";
+  const sid = String(shopId);
+  const inDraft = getDrafts().some((d) => String(d.shop_id) === sid && d.report_date === date && d.id !== editingDraftId);
+  const inSent = submittedReports.some((r) => String(r.shop_id) === sid && r.report_date === date);
+  let last = null;
+  submittedReports.forEach((r) => {
+    if (String(r.shop_id) === sid && r.report_date && (!last || r.report_date > last)) last = r.report_date;
+  });
+  return { done: inDraft || inSent, inDraft, inSent, last };
+}
+
+function renderShopList() {
+  const list = document.getElementById("shopList");
+  if (!list) return;
+  const q = (document.getElementById("shopSearch")?.value || "").trim().toLowerCase();
+  const cur = document.getElementById("shopSelect")?.value || "";
+  const shops = provinceShops.filter(
+    (s) => !q || (s.shop_name || "").toLowerCase().includes(q) || (s.shop_code || "").toLowerCase().includes(q),
+  );
+  if (!shops.length) {
+    list.innerHTML = `<div class="vr-dd-empty">${q ? "ไม่พบร้านที่ค้นหา" : "ไม่มีร้านในจังหวัดนี้"}</div>`;
+    return;
+  }
+  list.innerHTML = shops
+    .map((s) => {
+      const st = shopDayStatus(s.id);
+      const isOn = String(s.id) === cur;
+      const cls = isOn ? "is-on" : st.done ? "is-done" : "";
+      const icon = isOn ? "radio_button_checked" : st.done ? "check_circle" : "radio_button_unchecked";
+      const tag = isOn
+        ? "กำลังกรอก"
+        : st.inSent
+          ? `ส่งแล้ว${reportDateWord()}`
+          : st.inDraft
+            ? `บันทึกแล้ว${reportDateWord()}`
+            : st.last
+              ? `เยี่ยมล่าสุด ${formatDateShort(st.last)}`
+              : "";
+      return `<button type="button" class="vr-dd-i ${cls}" role="option" data-shop-id="${escapeHtml(String(s.id))}">
+        <span class="material-symbols-outlined">${icon}</span>
+        <b>${escapeHtml(s.shop_name)}${s.shop_code ? `<small>${escapeHtml(s.shop_code)}</small>` : ""}</b>
+        ${tag ? `<em>${escapeHtml(tag)}</em>` : ""}
+      </button>`;
+    })
+    .join("");
+}
+
+function renderShopProgress() {
+  const el = document.getElementById("shopProgress");
+  if (!el) return;
+  if (!provinceShops.length) {
+    el.hidden = true;
+    return;
+  }
+  const done = provinceShops.filter((s) => shopDayStatus(s.id).done).length;
+  el.textContent = `ทำแล้ว${reportDateWord()} ${done} จาก ${provinceShops.length} ร้าน`;
+  el.hidden = false;
+}
+
+function renderShopInfo() {
+  const box = document.getElementById("shopInfo");
+  if (!box) return;
+  const id = document.getElementById("shopSelect")?.value;
+  if (!id) {
+    box.hidden = true;
+    box.className = "vr-shopinfo";
+    return;
+  }
+  const st = shopDayStatus(id);
+  box.hidden = false;
+  if (st.done) {
+    const draft = getDrafts().find((d) => String(d.shop_id) === String(id) && d.report_date === document.getElementById("reportDate").value && d.id !== editingDraftId);
+    box.className = "vr-shopinfo is-warn";
+    box.innerHTML = `<span class="material-symbols-outlined">warning</span>
+      <span>ร้านนี้${st.inSent ? "ส่งรายงาน" : "บันทึกร่าง"}${reportDateWord()}ไปแล้ว ระวังกรอกซ้ำ</span>
+      ${draft ? `<button type="button" class="vr-link" onclick="editDraftToForm('${draft.id}')">เปิดร่างเดิมแทน</button>` : ""}`;
+    return;
+  }
+  box.className = "vr-shopinfo";
+  const lastGroup = lastVisitGroup(id);
+  box.innerHTML = lastGroup
+    ? `<span class="is-green">เยี่ยมล่าสุด ${escapeHtml(formatDate(lastGroup.report_date))}</span>
+       <span>${lastGroup.products.length ? `ครั้งก่อนมีสินค้าเรา ${lastGroup.products.length} รายการ` : "ครั้งก่อนยังไม่มีสินค้าเรา"}</span>`
+    : `<span>ยังไม่เคยส่งรายงานร้านนี้</span>`;
+}
+
+// รายงานครั้งล่าสุดของร้านนี้ (ของเราเอง) — ใช้กับ "ใช้สินค้าชุดเดิม"
+function lastVisitGroup(shopId) {
+  const groups = groupSubmittedReports(submittedReports).filter((g) => String(g.shop_id) === String(shopId));
+  if (!groups.length) return null;
+  groups.sort((a, b) => String(b.report_date || "").localeCompare(String(a.report_date || "")));
+  return groups[0];
+}
+
+async function preselectShop(shopId) {
+  try {
+    const { data: shop } = await supabaseClient
+      .from("shops")
+      .select("id,shop_name,province")
+      .eq("id", shopId)
+      .single();
+    if (!shop?.province) return;
+    const provSel = document.getElementById("provinceSelect");
+    if (!provSel) return;
+    if (![...provSel.options].some((o) => o.value === shop.province)) {
+      provSel.add(new Option(shop.province, shop.province));
+    }
+    provSel.value = shop.province;
+    await loadShopsByProvince(shop.province);
+    if (provinceShops.some((s) => String(s.id) === String(shop.id))) {
+      selectShop(shop.id);
+      showToast(`เลือกร้าน “${shop.shop_name}” ให้แล้ว`);
+    }
+  } catch (e) {
+    console.warn("preselectShop", e);
+  }
+}
+
+// =====================================================
+// สินค้า — หมวด / ชิปสินค้า / คุณสมบัติ
 // =====================================================
 async function loadPickerCategories() {
   try {
-    const { data } = await supabaseClient
-      .from("categories")
-      .select("id,name")
-      .order("name");
+    const { data } = await supabaseClient.from("categories").select("id,name").order("name");
     categoriesCache = data || [];
-    const sel = document.getElementById("pickerCategory");
-    if (!sel) return;
-    sel.innerHTML = `<option value="">-- เลือกหมวดสินค้า --</option>`;
-    categoriesCache.forEach((c) => {
-      const o = document.createElement("option");
-      o.value = c.id;
-      o.textContent = c.name;
-      sel.appendChild(o);
-    });
   } catch (e) {
     console.error("loadPickerCategories", e);
   }
+  renderCategoryTiles();
 }
 
-async function onPickerCategoryChange(categoryId) {
-  const sel = document.getElementById("pickerProduct");
-  const attrBox = document.getElementById("pickerAttributes");
-  if (sel) sel.innerHTML = `<option value="">-- เลือกสินค้า --</option>`;
-  if (attrBox) attrBox.innerHTML = "";
-  if (!categoryId) return;
+function renderCategoryTiles() {
+  const box = document.getElementById("catTiles");
+  if (!box) return;
+  if (!categoriesCache.length) {
+    box.innerHTML = `<div class="vr-empty">ไม่พบหมวดสินค้า</div>`;
+    return;
+  }
+  const countByCat = {};
+  selectedProducts.forEach((p) => {
+    const c = productCat[p.product_id];
+    if (c) countByCat[c] = (countByCat[c] || 0) + 1;
+  });
+  box.innerHTML = categoriesCache
+    .map((c) => {
+      const { icon, color } = CATEGORY_ICON_MAP[c.name] || DEFAULT_ICON;
+      const n = countByCat[c.id] || 0;
+      return `<button type="button" class="vr-cat${String(activeCatId) === String(c.id) ? " on" : ""}" data-cat-id="${escapeHtml(String(c.id))}">
+        <span class="material-symbols-outlined" style="color:${color}">${icon}</span>${escapeHtml(c.name)}${n ? `<i>${n}</i>` : ""}
+      </button>`;
+    })
+    .join("");
+}
 
+async function openCategory(catId) {
+  activeCatId = catId;
+  renderCategoryTiles();
+  const box = document.getElementById("prodChips");
+  if (!box) return;
+  box.hidden = false;
+  if (!productsByCat[catId]) {
+    box.innerHTML = `<div class="vr-prods-h">กำลังโหลดสินค้า...</div>`;
+    try {
+      const { data } = await supabaseClient
+        .from("products")
+        .select("id,name,category_id")
+        .eq("category_id", catId)
+        .order("name");
+      productsByCat[catId] = data || [];
+      productsByCat[catId].forEach((p) => {
+        productsMap[p.id] = p.name;
+        productCat[p.id] = p.category_id;
+      });
+    } catch (e) {
+      console.error("openCategory", e);
+      box.innerHTML = `<div class="vr-prods-h">โหลดสินค้าไม่สำเร็จ — แตะหมวดอีกครั้ง</div>`;
+      return;
+    }
+  }
+  if (String(activeCatId) === String(catId)) renderProductChips();
+}
+
+function renderProductChips() {
+  const box = document.getElementById("prodChips");
+  if (!box || !activeCatId) return;
+  const cat = categoriesCache.find((c) => String(c.id) === String(activeCatId));
+  const prods = productsByCat[activeCatId] || [];
+  const picked = new Set(selectedProducts.map((p) => String(p.product_id)));
+  box.innerHTML =
+    `<div class="vr-prods-h">${escapeHtml(cat?.name || "")} — แตะสินค้าเพื่อเพิ่ม (แตะซ้ำเพื่อเอาออก)</div>` +
+    (prods.length
+      ? prods
+          .map(
+            (p) =>
+              `<button type="button" class="vr-pchip${picked.has(String(p.id)) ? " on" : ""}" data-product-id="${escapeHtml(String(p.id))}">${escapeHtml(p.name)}</button>`,
+          )
+          .join("")
+      : `<div class="vr-prods-h">หมวดนี้ยังไม่มีสินค้า</div>`);
+}
+
+// โหลดชื่อ + หมวดของสินค้าที่ยังไม่รู้จัก (เช่น จากร่างหรือรายงานครั้งก่อน)
+async function ensureProducts(ids) {
+  const missing = [...new Set(ids.filter((id) => id && (!productsMap[id] || !productCat[id])))];
+  if (!missing.length) return;
   try {
-    const { data } = await supabaseClient
-      .from("products")
-      .select("id,name")
-      .eq("category_id", categoryId)
-      .order("name");
+    const { data } = await supabaseClient.from("products").select("id,name,category_id").in("id", missing);
     data?.forEach((p) => {
       productsMap[p.id] = p.name;
-      const o = document.createElement("option");
-      o.value = p.id;
-      o.textContent = p.name;
-      sel.appendChild(o);
+      productCat[p.id] = p.category_id;
     });
   } catch (e) {
-    console.error("onPickerCategoryChange", e);
+    console.error("ensureProducts", e);
   }
 }
 
-async function onPickerProductChange(productId) {
-  const attrBox = document.getElementById("pickerAttributes");
-  if (attrBox) attrBox.innerHTML = "";
-  if (!productId) return;
-
+// คุณสมบัติของสินค้า (ความยาว สี % ฯลฯ) — โหลดครั้งเดียวแล้วจำไว้
+async function loadAttrs(productId) {
+  if (attrsCache[productId]) return attrsCache[productId];
   try {
     const { data: attrs } = await supabaseClient
       .from("attributes")
       .select("*")
       .eq("product_id", productId)
       .order("order_no", { ascending: true });
-
-    if (!attrs?.length) return;
-
-    for (const attr of attrs) {
-      const wrap = document.createElement("div");
-      wrap.classList.add("form-group");
-
-      const lbl = document.createElement("label");
-      lbl.innerText = attr.name;
-      if (attr.is_required)
-        lbl.innerHTML += ' <span style="color:red">*</span>';
-      wrap.appendChild(lbl);
-
-      if (attr.input_type === "select") {
-        const s = document.createElement("select");
-        s.dataset.attributeId = attr.id;
-        s.classList.add("picker-attr-field");
-
-        const { data: opts } = await supabaseClient
-          .from("attribute_options")
-          .select("value")
-          .eq("attribute_id", attr.id)
-          .order("value");
-
-        s.innerHTML = `<option value="">-- เลือก --</option>`;
-        opts?.forEach((o) => {
-          const op = document.createElement("option");
-          op.value = o.value;
-          op.textContent = o.value;
-          s.appendChild(op);
-        });
-        wrap.appendChild(s);
-      } else {
-        const inp = document.createElement("input");
-        inp.type = attr.input_type === "number" ? "number" : "text";
-        inp.dataset.attributeId = attr.id;
-        inp.classList.add("picker-attr-field");
-        wrap.appendChild(inp);
-      }
-
-      attrBox.appendChild(wrap);
+    const list = attrs || [];
+    const selIds = list.filter((a) => a.input_type === "select").map((a) => a.id);
+    let opts = [];
+    if (selIds.length) {
+      const { data } = await supabaseClient
+        .from("attribute_options")
+        .select("attribute_id,value")
+        .in("attribute_id", selIds)
+        .order("value");
+      opts = data || [];
     }
+    attrsCache[productId] = list.map((a) => ({
+      ...a,
+      options: opts.filter((o) => String(o.attribute_id) === String(a.id)).map((o) => o.value),
+    }));
   } catch (e) {
-    console.error("onPickerProductChange", e);
+    console.error("loadAttrs", e);
+    return [];
   }
+  return attrsCache[productId];
 }
 
-// =====================================================
-// ADD PRODUCT — เก็บลง selectedProducts[] แล้ว render
-// =====================================================
-function addSelectedProduct() {
-  const productId = document.getElementById("pickerProduct")?.value;
-  if (!productId) {
-    showToast("กรุณาเลือกสินค้าก่อน");
-    return;
-  }
-
-  const attrs = {};
-  document.querySelectorAll(".picker-attr-field").forEach((f) => {
-    if (f.value) attrs[f.dataset.attributeId] = f.value;
-  });
-
-  const productName = productsMap[productId] || productId;
-
-  selectedProducts.push({
-    _uid: Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+function newPicked(productId, attributes) {
+  return {
+    _uid: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
     product_id: productId,
-    product_name: productName,
-    attributes: attrs,
-  });
+    product_name: productsMap[productId] || productId,
+    attributes: { ...(attributes || {}) },
+  };
+}
 
+function toggleProduct(productId) {
+  const same = selectedProducts.filter((p) => String(p.product_id) === String(productId));
+  if (same.length) {
+    if (same.length > 1 && !confirm(`เอา “${productsMap[productId] || ""}” ออกทั้ง ${same.length} แบบ?`)) return;
+    selectedProducts = selectedProducts.filter((p) => String(p.product_id) !== String(productId));
+  } else {
+    selectedProducts.push(newPicked(productId));
+  }
+  document.querySelector(".vr-sec-products")?.classList.remove("has-error");
   renderSelectedProducts();
-  resetPicker();
-  document.querySelector(".rp-sec-products")?.classList.remove("has-error");
-  showToast(`เพิ่ม "${truncate(productName, 20)}" แล้ว`);
+}
+
+function duplicateSelectedProduct(uid) {
+  const idx = selectedProducts.findIndex((p) => p._uid === uid);
+  if (idx < 0) return;
+  selectedProducts.splice(idx + 1, 0, newPicked(selectedProducts[idx].product_id));
+  renderSelectedProducts();
+  showToast("เพิ่มอีกแบบแล้ว — เลือกขนาด/สีของแบบใหม่");
 }
 
 function removeSelectedProduct(uid) {
@@ -357,102 +712,266 @@ function removeSelectedProduct(uid) {
   renderSelectedProducts();
 }
 
-function resetPicker() {
-  const prodSel = document.getElementById("pickerProduct");
-  const attrBox = document.getElementById("pickerAttributes");
-  if (prodSel) prodSel.value = "";
-  if (attrBox) attrBox.innerHTML = "";
+function setPickedAttr(uid, attrId, value) {
+  const item = selectedProducts.find((p) => p._uid === uid);
+  if (!item) return;
+  if (value) item.attributes[attrId] = value;
+  else delete item.attributes[attrId];
+  const wrap = document.querySelector(`.vr-attr[data-uid="${uid}"][data-attr-id="${attrId}"]`);
+  const attr = (attrsCache[item.product_id] || []).find((a) => String(a.id) === String(attrId));
+  if (wrap && attr) wrap.classList.toggle("need", !!attr.is_required && !value);
+  refreshFormStatus();
 }
 
-// =====================================================
-// RENDER SELECTED PRODUCTS LIST
-// =====================================================
+// สินค้าที่ยังเลือกคุณสมบัติบังคับไม่ครบ → [{item, attr}]
+function missingRequiredAttrs() {
+  const out = [];
+  selectedProducts.forEach((item) => {
+    (attrsCache[item.product_id] || []).forEach((a) => {
+      if (a.is_required && !item.attributes[a.id]) out.push({ item, attr: a });
+    });
+  });
+  return out;
+}
+
+let renderSelectedSeq = 0;
 async function renderSelectedProducts() {
   const container = document.getElementById("selectedProductList");
   const countEl = document.getElementById("selectedProductCount");
-  const productBox = document.getElementById("productContainer"); // กล่องครอบทั้งหมด
   if (!container) return;
-
+  const seq = ++renderSelectedSeq;
   if (countEl) countEl.textContent = selectedProducts.length;
-
-  if (productBox) productBox.style.display = "block";
+  renderCategoryTiles();
+  renderProductChips();
 
   if (!selectedProducts.length) {
     const noProd = document.getElementById("noProductFlag")?.checked;
     container.innerHTML = noProd
-      ? `<div class="empty-product-list">ร้านนี้ยังไม่มีสินค้าของเรา — บันทึกร่างได้เลย</div>`
-      : `<div class="empty-product-list">ยังไม่มีสินค้า — เลือกหมวดและสินค้าด้านบน แล้วกด “เพิ่มสินค้านี้”</div>`;
+      ? ""
+      : `<div class="vr-empty">ยังไม่มีสินค้า — แตะหมวดด้านบน แล้วแตะชื่อสินค้าที่ร้านขาย</div>`;
+    refreshFormStatus();
     return;
   }
 
-  let html = "";
-  for (const item of selectedProducts) {
-    const attrText = await formatAttrInline(item.attributes);
-    html += `
-      <div class="selected-product-item" data-uid="${item._uid}">
-        <div class="product-item-info">
-          <span class="product-item-name">${escapeHtml(item.product_name)}</span>
-          ${attrText ? `<span class="product-item-attr">${escapeHtml(attrText)}</span>` : ""}
+  await Promise.all([...new Set(selectedProducts.map((p) => p.product_id))].map(loadAttrs));
+  if (seq !== renderSelectedSeq) return; // มีการวาดใหม่ระหว่างรอ
+
+  container.innerHTML = selectedProducts
+    .map((item) => {
+      const attrs = attrsCache[item.product_id] || [];
+      const fields = attrs
+        .map((a) => {
+          const val = item.attributes[a.id] || "";
+          const need = a.is_required && !val;
+          let control;
+          if (a.input_type === "select") {
+            const options = [...a.options];
+            if (val && !options.includes(val)) options.unshift(val);
+            control = `<select data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}">
+              <option value="">เลือก</option>
+              ${options.map((o) => `<option value="${escapeHtml(o)}"${o === val ? " selected" : ""}>${escapeHtml(o)}</option>`).join("")}
+            </select>`;
+          } else {
+            control = `<input type="${a.input_type === "number" ? "number" : "text"}" inputmode="${a.input_type === "number" ? "decimal" : "text"}"
+              data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}" value="${escapeHtml(val)}" placeholder="ระบุ" />`;
+          }
+          return `<label class="vr-attr${need ? " need" : ""}" data-uid="${item._uid}" data-attr-id="${escapeHtml(String(a.id))}">${escapeHtml(a.name)}: ${control}</label>`;
+        })
+        .join("");
+      return `<div class="vr-ai selected-product-item" data-uid="${item._uid}">
+        <div class="vr-ai-t">
+          <b>${escapeHtml(productsMap[item.product_id] || item.product_name)}</b>
+          ${fields ? `<div class="vr-attrs">${fields}</div>` : ""}
         </div>
-        <button class="btn-remove-product" onclick="removeSelectedProduct('${item._uid}')" title="ลบ"><span class="material-symbols-outlined">close</span></button>
+        ${attrs.length ? `<button type="button" class="vr-ai-btn is-wide" title="เพิ่มสินค้านี้อีกแบบ (ขนาด/สีอื่น)" onclick="duplicateSelectedProduct('${item._uid}')"><span class="material-symbols-outlined">library_add</span><span>อีกแบบ</span></button>` : ""}
+        <button type="button" class="vr-ai-btn is-del" title="เอาออก" onclick="removeSelectedProduct('${item._uid}')"><span class="material-symbols-outlined">close</span></button>
       </div>`;
+    })
+    .join("");
+  refreshFormStatus();
+}
+
+// ---------- ใช้สินค้าชุดเดิมจากครั้งก่อน ----------
+function renderReuseBox() {
+  const box = document.getElementById("reuseBox");
+  if (!box) return;
+  const id = document.getElementById("shopSelect")?.value;
+  const g = id ? lastVisitGroup(id) : null;
+  if (!g || !g.products.length) {
+    box.hidden = true;
+    return;
   }
-  container.innerHTML = html;
+  const names = [...new Set(g.products.map((p) => productsMap[p.product_id] || "—"))];
+  const already = g.products.every((p) => selectedProducts.some((s) => String(s.product_id) === String(p.product_id)));
+  document.getElementById("reuseText").textContent = `${formatDateShort(g.report_date)} · ${names.join(" · ")}`;
+  document.getElementById("reuseBtnLabel").textContent = already ? "ใช้แล้ว" : `ใช้ชุดนี้ (${g.products.length})`;
+  document.getElementById("reuseBtn").disabled = already;
+  box.hidden = false;
+}
+
+async function applyLastProducts() {
+  const id = document.getElementById("shopSelect")?.value;
+  const g = id ? lastVisitGroup(id) : null;
+  if (!g || !g.products.length) return;
+  await ensureProducts(g.products.map((p) => p.product_id));
+  let added = 0;
+  g.products.forEach((p) => {
+    const dup = selectedProducts.some(
+      (s) => String(s.product_id) === String(p.product_id) && JSON.stringify(s.attributes) === JSON.stringify(p.attributes || {}),
+    );
+    if (!dup) {
+      selectedProducts.push(newPicked(p.product_id, p.attributes));
+      added++;
+    }
+  });
+  document.querySelector(".vr-sec-products")?.classList.remove("has-error");
+  await renderSelectedProducts();
+  showToast(added ? `ใส่สินค้าชุดเดิมให้แล้ว ${added} รายการ — ลบหรือเพิ่มได้ตามจริง` : "สินค้าชุดเดิมอยู่ในรายการแล้ว");
+}
+
+// ---------- ข้อความสำเร็จรูป ----------
+function renderQuickChips() {
+  const map = { note: NOTE_PHRASES, productInterest: INTEREST_PHRASES };
+  document.querySelectorAll(".vr-qchips").forEach((box) => {
+    const phrases = map[box.dataset.target] || [];
+    box.innerHTML = phrases
+      .map((p) => `<button type="button" class="vr-qc" data-phrase="${escapeHtml(p)}">${escapeHtml(p)}</button>`)
+      .join("");
+  });
+  syncQuickChips();
+}
+function syncQuickChips() {
+  document.querySelectorAll(".vr-qchips").forEach((box) => {
+    const text = document.getElementById(box.dataset.target)?.value || "";
+    box.querySelectorAll(".vr-qc").forEach((b) => b.classList.toggle("on", text.includes(b.dataset.phrase)));
+  });
+}
+function toggleQuickPhrase(targetId, phrase) {
+  const ta = document.getElementById(targetId);
+  if (!ta) return;
+  let parts = ta.value
+    .split(/\s*,\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (ta.value.includes(phrase)) {
+    if (parts.includes(phrase)) parts = parts.filter((p) => p !== phrase);
+    else parts = [ta.value.replace(phrase, "").replace(/\s*,\s*,/g, ",").replace(/^[\s,]+|[\s,]+$/g, "")].filter(Boolean);
+  } else {
+    parts.push(phrase);
+  }
+  ta.value = parts.join(", ");
+  syncQuickChips();
+}
+
+// =====================================================
+// สถานะฟอร์ม (หัวข้อ ✓ / แถบล่าง / รายการร้าน)
+// =====================================================
+function formIssue() {
+  const d = collectFormData();
+  if (!d.report_date) return { text: "เลือกวันที่เข้าเยี่ยม", el: "secShop" };
+  if (!d.province) return { text: "เลือกจังหวัด", el: "secShop" };
+  if (!d.shop_id) return { text: "เลือกร้านที่เข้าเยี่ยม", el: "secShop" };
+  if (!d.products.length && !d.no_product)
+    return { text: "แตะสินค้าที่ร้านขาย หรือเปิด “ร้านนี้ยังไม่มีสินค้าของเรา”", el: "secProducts" };
+  const miss = missingRequiredAttrs();
+  if (miss.length)
+    return { text: `${productsMap[miss[0].item.product_id] || "สินค้า"} ยังไม่ได้เลือก${miss[0].attr.name}`, el: "secProducts" };
+  return null;
+}
+
+function refreshFormStatus() {
+  const d = collectFormData();
+  const issue = formIssue();
+  const set = (id, on) => document.getElementById(id)?.classList.toggle("is-done", !!on);
+  set("num1", d.report_date && d.shop_id);
+  set("num2", d.no_product || (d.products.length && !missingRequiredAttrs().length));
+  set("num3", d.note || d.product_interest);
+
+  const box = document.getElementById("readyBox");
+  const text = document.getElementById("readyText");
+  const icon = document.getElementById("readyIcon");
+  if (box && text && icon) {
+    box.classList.toggle("is-ok", !issue);
+    icon.textContent = issue ? "rule" : "check_circle";
+    text.textContent = issue
+      ? issue.text
+      : editingDraftId
+        ? "พร้อมบันทึกการแก้ไข"
+        : "ครบแล้ว — กด “บันทึก + ร้านถัดไป”";
+  }
+
+  renderShopProgress();
+  renderShopInfo();
+  renderReuseBox();
+  if (!document.getElementById("shopDd")?.hidden) renderShopList();
+  renderSideStats();
+  renderCurrentRow();
+  const submitAllBtn = document.getElementById("submitAllBtn");
+  if (submitAllBtn) submitAllBtn.disabled = getDrafts().length === 0 && !d.shop_id;
+}
+
+function scrollToIssue() {
+  const issue = formIssue();
+  if (!issue) return;
+  document.getElementById(issue.el)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  showToast(issue.text);
 }
 
 // =====================================================
 // SAVE DRAFT → localStorage
 // =====================================================
-function saveDraft() {
-  // เลือกสินค้าไว้แล้วแต่ลืมกด "เพิ่มสินค้านี้" → เพิ่มให้อัตโนมัติ
-  const pendingProduct = document.getElementById("pickerProduct")?.value;
-  if (pendingProduct && !document.getElementById("noProductFlag")?.checked) {
-    addSelectedProduct();
-  }
-
+function saveDraft(opts = {}) {
   const data = collectFormData();
   if (!data.report_date) {
-    alert("กรุณาเลือกวันที่เข้าเยี่ยม");
-    document.getElementById("reportDate")?.focus();
-    return;
+    showToast("กรุณาเลือกวันที่เข้าเยี่ยม");
+    return false;
   }
   if (!data.shop_id) {
     showFieldError(true);
-    document.getElementById("shopGroup")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("secShop")?.scrollIntoView({ behavior: "smooth", block: "center" });
     showToast("กรุณาเลือกร้านค้าก่อนบันทึก");
-    return;
+    return false;
   }
   showFieldError(false);
   if (!data.products.length && !data.no_product) {
-    const sec = document.querySelector(".rp-sec-products");
+    const sec = document.querySelector(".vr-sec-products");
     sec?.classList.add("has-error");
     sec?.scrollIntoView({ behavior: "smooth", block: "center" });
-    showToast("เพิ่มสินค้าที่ร้านขายอย่างน้อย 1 รายการ หรือเปิด “ร้านนี้ยังไม่มีสินค้าของเรา”");
-    return;
+    showToast("แตะสินค้าที่ร้านขายอย่างน้อย 1 รายการ หรือเปิด “ร้านนี้ยังไม่มีสินค้าของเรา”");
+    return false;
   }
-  document.querySelector(".rp-sec-products")?.classList.remove("has-error");
+  const miss = missingRequiredAttrs();
+  if (miss.length) {
+    const sec = document.querySelector(".vr-sec-products");
+    sec?.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast(`${productsMap[miss[0].item.product_id] || "สินค้า"} ยังไม่ได้เลือก${miss[0].attr.name}`);
+    return false;
+  }
+  document.querySelector(".vr-sec-products")?.classList.remove("has-error");
 
   let drafts = getDrafts();
   const wasEditing = !!editingDraftId && drafts.some((x) => x.id === editingDraftId);
+  if (!wasEditing && shopDayStatus(data.shop_id).done) {
+    if (!confirm(`“${shopsMap[data.shop_id] || "ร้านนี้"}” มีรายงาน${reportDateWord()}อยู่แล้ว\nยังต้องการบันทึกเพิ่มอีกรายการใช่ไหม?`)) return false;
+  }
   if (wasEditing) {
-    drafts = drafts.map((x) =>
-      x.id === editingDraftId ? { ...x, ...data, saved_at: new Date().toISOString() } : x,
-    );
+    drafts = drafts.map((x) => (x.id === editingDraftId ? { ...x, ...data, saved_at: new Date().toISOString() } : x));
   } else {
-    drafts.push({
-      ...data,
-      id: genDraftId(),
-      saved_at: new Date().toISOString(),
-      is_draft: true,
-    });
+    drafts.push({ ...data, id: genDraftId(), saved_at: new Date().toISOString(), is_draft: true });
   }
   saveDraftsToStorage(drafts);
 
-  showToast(wasEditing ? "บันทึกการแก้ไขแล้ว" : "บันทึกร่างแล้ว — กรอกร้านถัดไปได้เลย");
+  const shopName = shopsMap[data.shop_id] || "";
   setEditingDraft(null);
   clearForm();
   renderDraftList();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!opts.silent) {
+    showToast(wasEditing ? "บันทึกการแก้ไขแล้ว" : `บันทึก “${truncate(shopName, 24)}” แล้ว — เลือกร้านถัดไปได้เลย`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    // เปิดรายการร้านให้เลือกร้านถัดไปทันที
+    if (!wasEditing && provinceShops.length) setTimeout(openShopDropdown, 350);
+  }
+  return true;
 }
 
 function showFieldError(show) {
@@ -470,11 +989,8 @@ function setEditingDraft(draft) {
   const shopEl = document.getElementById("editBannerShop");
   if (banner) banner.hidden = !draft;
   if (shopEl) shopEl.textContent = draft ? shopsMap[draft.shop_id] || "" : "";
-  if (label) label.textContent = draft ? "บันทึกการแก้ไข" : "บันทึกร่าง";
-  document.getElementById("reportForm")?.classList.toggle("is-editing", !!draft);
-  document.querySelectorAll(".rp-draft").forEach((el) =>
-    el.classList.toggle("is-editing", !!draft && el.dataset.id === draft.id),
-  );
+  if (label) label.innerHTML = draft ? "บันทึกการแก้ไข" : `บันทึก<span class="vr-hide-sm"> + ร้านถัดไป</span>`;
+  renderDraftList();
 }
 
 function cancelEditDraft() {
@@ -495,58 +1011,41 @@ function confirmClearForm() {
 // EDIT DRAFT
 // =====================================================
 async function editDraftToForm(draftId) {
-  const drafts = getDrafts();
-  const d = drafts.find((x) => x.id === draftId);
+  const d = getDrafts().find((x) => x.id === draftId);
   if (!d) return;
-
+  closeShopDropdown();
   showFieldError(false);
-  if (d.report_date)
-    document.getElementById("reportDate").value = d.report_date;
-  if (d.status_visit) document.getElementById("status").value = d.status_visit;
-  if (d.note) document.getElementById("note").value = d.note;
-  if (d.product_interest)
-    document.getElementById("productInterest").value = d.product_interest;
+  editingDraftId = d.id; // ตั้งก่อน เพื่อไม่ให้ร้านนี้ถูกนับว่า "ทำแล้ว" จากร่างตัวเอง
 
-  // Restore no_product toggle
+  setReportDate(d.report_date || todayStr());
+  setStatusVisit(d.status_visit);
+  document.getElementById("note").value = d.note || "";
+  document.getElementById("productInterest").value = d.product_interest || "";
+  syncQuickChips();
+
   const noProd = document.getElementById("noProductFlag");
   if (noProd) {
     noProd.checked = !!d.no_product;
-    noProd.dispatchEvent(new Event("change")); // ให้ UI (picker disabled, label) update ตาม
+    applyNoProductUI();
   }
 
-  if (d.province) {
-    const provSel = document.getElementById("provinceSelect");
-    if (provSel) provSel.value = d.province;
+  const provSel = document.getElementById("provinceSelect");
+  if (d.province && provSel) {
+    if (![...provSel.options].some((o) => o.value === d.province)) provSel.add(new Option(d.province, d.province));
+    provSel.value = d.province;
     await loadShopsByProvince(d.province);
-    if (d.shop_id) document.getElementById("shopSelect").value = d.shop_id;
+  }
+  if (d.shop_id) {
+    await resolveShopNames([d.shop_id]);
+    setShopValue(d.shop_id);
   }
 
-  if (d.products && d.products.length) {
-    const missingIds = d.products
-      .map((p) => p.product_id)
-      .filter((id) => !productsMap[id]);
-    if (missingIds.length) {
-      const { data: prods } = await supabaseClient
-        .from("products")
-        .select("id,name")
-        .in("id", missingIds);
-      prods?.forEach((p) => {
-        productsMap[p.id] = p.name;
-      });
-    }
-    selectedProducts = d.products.map((p) => ({
-      _uid: Date.now() + "_" + Math.random().toString(36).slice(2, 5),
-      product_id: p.product_id,
-      product_name: productsMap[p.product_id] || p.product_id,
-      attributes: p.attributes || {},
-    }));
-  } else {
-    selectedProducts = [];
-  }
-
-  renderSelectedProducts();
+  await ensureProducts((d.products || []).map((p) => p.product_id));
+  selectedProducts = (d.products || []).map((p) => newPicked(p.product_id, p.attributes));
+  await renderSelectedProducts();
   setEditingDraft(d);
-  document.getElementById("reportForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  refreshFormStatus();
+  window.scrollTo({ top: 0, behavior: "smooth" });
   showToast("เปิดร่างขึ้นฟอร์มแล้ว — แก้ไขแล้วกด “บันทึกการแก้ไข”");
 }
 
@@ -565,77 +1064,76 @@ function deleteDraft(draftId) {
 }
 
 // =====================================================
-// RENDER DRAFT LIST
+// แผงด้านข้าง: ตัวเลข / รอส่ง
 // =====================================================
+function renderSideStats() {
+  const drafts = getDrafts();
+  const today = todayStr();
+  const todayShops = new Set();
+  drafts.forEach((d) => d.report_date === today && d.shop_id && todayShops.add(String(d.shop_id)));
+  submittedReports.forEach((r) => r.report_date === today && r.shop_id && todayShops.add(String(r.shop_id)));
+  const week = groupSubmittedReports(submittedReports).filter((g) => inSentPeriod(g, "week")).length;
+  const set = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
+  };
+  set("statToday", todayShops.size);
+  set("statPending", drafts.length);
+  set("statWeek", week);
+}
+
+// แถว "กำลังกรอก" บนสุดของรายการรอส่ง
+function renderCurrentRow() {
+  const body = document.getElementById("draftBody");
+  if (!body) return;
+  body.querySelector(".vr-dr.is-cur.is-live")?.remove();
+  const d = collectFormData();
+  if (editingDraftId || !d.shop_id) return;
+  const n = d.no_product ? "ไม่มีสินค้าเรา" : `${d.products.length} สินค้า`;
+  body.insertAdjacentHTML(
+    "afterbegin",
+    `<div class="vr-dr is-cur is-live"><div class="vr-dr-t"><b>${escapeHtml(shopsMap[d.shop_id] || "")}</b><small>กำลังกรอก · ${n} · ยังไม่ได้บันทึก</small></div></div>`,
+  );
+  body.querySelector(".vr-empty")?.remove();
+}
+
 async function renderDraftList() {
   const drafts = getDrafts();
   const counter = document.getElementById("draftCount");
-  const counter2 = document.getElementById("draftCount2");
   const list = document.getElementById("draftBody");
-  const section = document.getElementById("draftSection");
   const submitAllBtn = document.getElementById("submitAllBtn");
+  const submitAllLabel = document.getElementById("submitAllLabel");
 
   if (counter) counter.textContent = drafts.length;
-  if (counter2) counter2.textContent = drafts.length;
-  if (submitAllBtn) {
-    submitAllBtn.disabled = drafts.length === 0;
-    submitAllBtn.innerHTML = `<span class="material-symbols-outlined">send</span> ${
-      drafts.length ? `ส่งรายงานทั้งหมด (${drafts.length} ร้าน)` : "ยังไม่มีร่างที่รอส่ง"
-    }`;
-  }
-  if (section) section.classList.toggle("is-empty", drafts.length === 0);
-  const jump = document.getElementById("draftJump");
-  const jumpCount = document.getElementById("draftJumpCount");
-  if (jump) jump.hidden = drafts.length === 0;
-  if (jumpCount) jumpCount.textContent = drafts.length;
+  if (submitAllLabel) submitAllLabel.textContent = drafts.length ? `ส่งรายงาน ${drafts.length} ร้าน` : "ส่งรายงาน";
   if (!list) return;
 
-  if (!drafts.length) {
-    list.innerHTML = `<div class="rp-empty">
-      <span class="material-symbols-outlined">inbox</span>
-      ยังไม่มีร่าง — กรอกฟอร์มแล้วกด “บันทึกร่าง”</div>`;
-    return;
-  }
-
   await resolveShopNames(drafts.map((d) => d.shop_id));
+  await ensureProducts(drafts.flatMap((d) => (d.products || []).map((p) => p.product_id)));
 
-  list.innerHTML = drafts
-    .map((d) => {
-      const shopName = shopsMap[d.shop_id] || "ยังไม่ได้เลือกร้าน";
-      const nProd = (d.products || []).length;
-      const incomplete = !d.shop_id || (!d.no_product && !nProd);
-      const prodNames = (d.products || []).map((p) => productsMap[p.product_id] || "—");
-      const prodText = d.no_product
-        ? "ไม่มีสินค้าของเรา"
-        : nProd
-          ? `${prodNames[0]}${nProd > 1 ? ` +${nProd - 1}` : ""}`
-          : "ยังไม่ได้เพิ่มสินค้า";
-      return `
-      <div class="rp-draft${editingDraftId === d.id ? " is-editing" : ""}${incomplete ? " is-incomplete" : ""}" data-id="${d.id}">
-        <div class="rp-draft-main">
-          <div class="rp-item-title">${escapeHtml(shopName)}${incomplete ? ` <span class="rp-badge is-warn">ข้อมูลไม่ครบ</span>` : ""}</div>
-          <div class="rp-item-sub">
-            <span>${formatDateShort(d.report_date)}</span>
-            <span>${escapeHtml(d.status_visit || "")}</span>
-            <span>${escapeHtml(prodText)}</span>
-          </div>
-          ${d.note ? `<div class="rp-item-note">${escapeHtml(truncate(d.note, 80))}</div>` : ""}
-        </div>
-        <div class="rp-draft-actions">
-          <button type="button" class="rp-icon-btn" onclick="editDraftToForm('${d.id}')" title="แก้ไข">
-            <span class="material-symbols-outlined">edit</span><span>แก้ไข</span>
-          </button>
-          <button type="button" class="rp-icon-btn is-danger" onclick="deleteDraft('${d.id}')" title="ลบ">
-            <span class="material-symbols-outlined">delete</span><span>ลบ</span>
-          </button>
-          <button type="button" class="rp-icon-btn is-primary" onclick="submitOneDraft('${d.id}')" title="ส่งร้านนี้">
-            <span class="material-symbols-outlined">send</span><span>ส่ง</span>
-          </button>
-        </div>
-      </div>`;
-    })
-    .join("");
+  list.innerHTML = drafts.length
+    ? drafts
+        .map((d) => {
+          const shopName = shopsMap[d.shop_id] || "ยังไม่ได้เลือกร้าน";
+          const nProd = (d.products || []).length;
+          const incomplete = !d.shop_id || (!d.no_product && !nProd);
+          const when =
+            d.report_date === todayStr()
+              ? `วันนี้ ${d.saved_at ? new Date(d.saved_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : ""}`
+              : formatDateShort(d.report_date);
+          const sub = incomplete ? "ข้อมูลไม่ครบ — แตะแก้ไข" : d.no_product ? "ไม่มีสินค้าเรา" : `${nProd} สินค้า`;
+          const isEditing = editingDraftId === d.id;
+          return `<div class="vr-dr rp-draft${isEditing ? " is-cur" : ""}${incomplete ? " is-incomplete" : ""}" data-id="${d.id}">
+            <div class="vr-dr-t"><b>${escapeHtml(shopName)}</b><small>${isEditing ? "กำลังแก้ไข" : `${escapeHtml(when.trim())} · ${escapeHtml(sub)}`}</small></div>
+            ${isEditing ? "" : `<button type="button" class="vr-mini" title="แก้ไข" onclick="editDraftToForm('${d.id}')"><span class="material-symbols-outlined">edit</span></button>`}
+            <button type="button" class="vr-mini is-del" title="ลบ" onclick="deleteDraft('${d.id}')"><span class="material-symbols-outlined">delete</span></button>
+          </div>`;
+        })
+        .join("")
+    : `<div class="vr-empty">ยังไม่มีร่าง — กรอกแล้วกด “บันทึก + ร้านถัดไป”</div>`;
+  refreshFormStatus();
 }
+
 
 // =====================================================
 // SUBMIT ONE DRAFT
@@ -712,11 +1210,17 @@ async function submitOneDraft(draftId) {
     alert("ส่งไม่สำเร็จ: " + e.message);
   }
 }
-
 // =====================================================
 // SUBMIT ALL DRAFTS
 // =====================================================
 async function submitAllDrafts() {
+  // ร้านที่กรอกอยู่แต่ยังไม่ได้บันทึก → ถามว่าจะบันทึกแล้วส่งรวมกันไหม
+  const pending = collectFormData();
+  if (pending.shop_id) {
+    const name = shopsMap[pending.shop_id] || "ร้านที่กรอกอยู่";
+    if (!confirm(`“${name}” ที่กรอกอยู่ยังไม่ได้บันทึก\nกด OK เพื่อบันทึกแล้วส่งรวมกัน หรือ Cancel เพื่อกลับไปกรอกต่อ`)) return;
+    if (!saveDraft({ silent: true })) return;
+  }
   const drafts = getDrafts();
   if (!drafts.length) {
     alert("ไม่มีร่างที่รอส่ง");
@@ -952,13 +1456,13 @@ function showMoreSent() {
 }
 
 function setupSentFilters() {
-  document.querySelectorAll("#sentPeriodChips .rp-chip").forEach((btn) => {
+  document.querySelectorAll("#sentPeriodChips .vr-chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       sentPeriod = btn.dataset.period;
       sentLimit = 10;
-      document.querySelectorAll("#sentPeriodChips .rp-chip").forEach((b) =>
-        b.classList.toggle("active", b === btn),
-      );
+      document.querySelectorAll("#sentPeriodChips .vr-chip").forEach((b) => b.classList.toggle("active", b === btn));
+      const title = document.getElementById("sentTitle");
+      if (title) title.textContent = { week: "ส่งแล้วสัปดาห์นี้", month: "ส่งแล้วเดือนนี้", all: "ส่งแล้วทั้งหมด" }[sentPeriod];
       renderSubmittedTable();
     });
   });
@@ -973,6 +1477,13 @@ function setupSentFilters() {
       }, 200);
     });
   }
+  document.getElementById("sentFilterBtn")?.addEventListener("click", (e) => {
+    const f = document.getElementById("sentFilter");
+    if (!f) return;
+    f.hidden = !f.hidden;
+    e.currentTarget.textContent = f.hidden ? "ดูทั้งหมด / ค้นหา" : "ซ่อนตัวกรอง";
+    if (!f.hidden) document.getElementById("sentSearch")?.focus();
+  });
 }
 
 async function renderSubmittedTable() {
@@ -981,22 +1492,24 @@ async function renderSubmittedTable() {
   if (!list) return;
 
   const grouped = groupSubmittedReports(submittedReports);
-
   const setCount = (id, n) => {
     const el = document.getElementById(id);
     if (el) el.textContent = n;
   };
-  setCount("sentCountWeek", grouped.filter((g) => inSentPeriod(g, "week")).length);
-  setCount("sentCountMonth", grouped.filter((g) => inSentPeriod(g, "month")).length);
-  setCount("sentCountAll", grouped.length);
+  const counts = {
+    week: grouped.filter((g) => inSentPeriod(g, "week")).length,
+    month: grouped.filter((g) => inSentPeriod(g, "month")).length,
+    all: grouped.length,
+  };
+  setCount("sentCountWeek", counts[sentPeriod]);
+  setCount("sentCountMonth", counts.month);
+  setCount("sentCountAll", counts.all);
 
   const q = (document.getElementById("sentSearch")?.value || "").trim().toLowerCase();
   const filtered = grouped.filter((g) => {
     if (!inSentPeriod(g, sentPeriod)) return false;
     if (!q) return true;
-    const hay = [shopsMap[g.shop_id], g.note, ...g.products.map((p) => productsMap[p.product_id])]
-      .join(" ")
-      .toLowerCase();
+    const hay = [shopsMap[g.shop_id], g.note, ...g.products.map((p) => productsMap[p.product_id])].join(" ").toLowerCase();
     return hay.includes(q);
   });
 
@@ -1010,45 +1523,32 @@ async function renderSubmittedTable() {
           : "ไม่มีรายงานในช่วงนี้";
     list.innerHTML = `<div class="rp-empty"><span class="material-symbols-outlined">description</span>${msg}</div>`;
     if (moreBtn) moreBtn.hidden = true;
+    refreshFormStatus();
     return;
   }
 
   const shown = filtered.slice(0, sentLimit);
-  let html = "";
-  for (const g of shown) {
-    const shopName = shopsMap[g.shop_id] || "—";
-    const prodNames = g.products.map((p) => productsMap[p.product_id] || "—");
-    const prodDisplay = prodNames.length
-      ? prodNames.length === 1
-        ? prodNames[0]
-        : `${prodNames[0]} +${prodNames.length - 1}`
-      : "ไม่มีสินค้า";
-    const unreadCount = g.ids.reduce((sum, id) => sum + (unreadCommentCountsMap[id] || 0), 0);
-    const d = new Date(String(g.report_date || g.submitted_at || "").length <= 10 ? g.report_date + "T00:00:00" : g.report_date || g.submitted_at);
-    const day = isNaN(d) ? "—" : d.getDate();
-    const mon = isNaN(d) ? "" : d.toLocaleDateString("th-TH", { month: "short" });
-
-    html += `
-      <button type="button" class="rp-item" onclick="handleView('${g.id}')" data-report-id="${g.id}">
-        <span class="rp-item-date"><b>${day}</b><small>${mon}</small></span>
-        <span class="rp-item-body">
-          <span class="rp-item-title">${escapeHtml(shopName)}</span>
-          <span class="rp-item-sub">${escapeHtml(prodDisplay)}</span>
-          ${g.note ? `<span class="rp-item-note1">${escapeHtml(g.note)}</span>` : ""}
+  list.innerHTML = shown
+    .map((g) => {
+      const shopName = shopsMap[g.shop_id] || "—";
+      const n = g.products.length;
+      const unread = g.ids.reduce((sum, id) => sum + (unreadCommentCountsMap[id] || 0), 0);
+      return `<button type="button" class="vr-sent" onclick="handleView('${g.id}')" data-report-id="${g.id}">
+        <span class="vr-sent-t">
+          <b>${escapeHtml(shopName)}</b>
+          <small>${escapeHtml(formatDateShort(g.report_date || g.submitted_at))} · ${n ? `${n} สินค้า` : "ไม่มีสินค้าเรา"}${g.note ? ` · ${escapeHtml(truncate(g.note, 40))}` : ""}</small>
         </span>
-        <span class="rp-item-meta">
-          ${unreadCount > 0 ? `<span class="rp-badge is-new" title="${unreadCount} ความคิดเห็นใหม่"><span class="material-symbols-outlined">chat</span>${unreadCount}</span>` : ""}
-          ${g.manager_acknowledged ? `<span class="rp-badge is-ok">อ่านแล้ว</span>` : `<span class="rp-badge">ส่งแล้ว</span>`}
-        </span>
-        <span class="material-symbols-outlined rp-item-go">chevron_right</span>
+        ${unread > 0 ? `<span class="vr-tag is-new comment-notify-badge">หัวหน้าตอบ ${unread}</span>` : g.manager_acknowledged ? `<span class="vr-tag is-ok">หัวหน้าอ่านแล้ว</span>` : ""}
       </button>`;
-  }
-  list.innerHTML = html;
+    })
+    .join("");
   if (moreBtn) {
     moreBtn.hidden = filtered.length <= sentLimit;
     moreBtn.textContent = `แสดงเพิ่ม (อีก ${filtered.length - shown.length})`;
   }
+  refreshFormStatus();
 }
+
 
 // =====================================================
 // VIEW SUBMITTED — + mark as read
@@ -1488,11 +1988,9 @@ function collectFormData() {
     province: document.getElementById("provinceSelect")?.value || null,
     shop_id: document.getElementById("shopSelect")?.value || null,
     status_visit: document.getElementById("status")?.value || null,
-    note: document.getElementById("note")?.value || null,
-    product_interest: document.getElementById("productInterest")?.value || null,
-
+    note: document.getElementById("note")?.value.trim() || null,
+    product_interest: document.getElementById("productInterest")?.value.trim() || null,
     no_product: document.getElementById("noProductFlag")?.checked || false,
-
     products: selectedProducts.map((p) => ({
       product_id: p.product_id,
       attributes: p.attributes || {},
@@ -1500,192 +1998,132 @@ function collectFormData() {
   };
 }
 
+// ล้างฟอร์มสำหรับร้านถัดไป — คงวันที่และจังหวัดไว้ (ส่วนใหญ่ทริปเดียวกัน)
 function clearForm() {
-  document.getElementById("reportDate").valueAsDate = new Date();
-
-  const provSel = document.getElementById("provinceSelect");
-  if (provSel) provSel.value = "";
-
-  const shopSel = document.getElementById("shopSelect");
-  if (shopSel) {
-    shopSel.innerHTML = `<option value="">-- เลือกจังหวัดก่อน --</option>`;
-    shopSel.disabled = true;
-  }
-
+  setShopValue("");
+  showFieldError(false);
+  setStatusVisit("เข้าพบลูกค้า");
   const noProd = document.getElementById("noProductFlag");
   if (noProd) {
     noProd.checked = false;
-    noProd.dispatchEvent(new Event("change")); // ให้ UI update ตาม
+    applyNoProductUI();
   }
-
-  ["status"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.selectedIndex = 0;
-  });
   document.getElementById("note").value = "";
   document.getElementById("productInterest").value = "";
-
-  const catSel = document.getElementById("pickerCategory");
-  const prodSel = document.getElementById("pickerProduct");
-  const attrBox = document.getElementById("pickerAttributes");
-  if (catSel) catSel.value = "";
-  if (prodSel)
-    prodSel.innerHTML = `<option value="">-- เลือกสินค้า --</option>`;
-  if (attrBox) attrBox.innerHTML = "";
-
+  syncQuickChips();
   selectedProducts = [];
+  activeCatId = null;
+  const chips = document.getElementById("prodChips");
+  if (chips) chips.hidden = true;
+  document.querySelector(".vr-sec-products")?.classList.remove("has-error");
   renderSelectedProducts();
 }
 
-async function preselectShop(shopId) {
-  try {
-    const { data: shop } = await supabaseClient
-      .from("shops")
-      .select("id,shop_name,province")
-      .eq("id", shopId)
-      .single();
-    if (!shop?.province) return;
-    const provSel = document.getElementById("provinceSelect");
-    if (!provSel) return;
-    if (![...provSel.options].some((o) => o.value === shop.province)) {
-      provSel.add(new Option(shop.province, shop.province));
-    }
-    provSel.value = shop.province;
-    await loadShopsByProvince(shop.province);
-    const shopSel = document.getElementById("shopSelect");
-    if (shopSel && [...shopSel.options].some((o) => String(o.value) === String(shop.id))) {
-      shopSel.value = shop.id;
-      showToast(`เลือกร้าน “${shop.shop_name}” ให้แล้ว`);
-    }
-  } catch (e) {
-    console.warn("preselectShop", e);
-  }
-}
-
-function setDefaultDate() {
-  const d = document.getElementById("reportDate");
-  if (d) d.valueAsDate = new Date();
-}
-
-// =====================================================
-// PROVINCES / SHOPS
-// =====================================================
-async function loadProvinces() {
-  try {
-    const { data } = await supabaseClient
-      .from("shops")
-      .select("province")
-      .eq("status", "Active")
-      .not("province", "is", null);
-    const sel = document.getElementById("provinceSelect");
-    if (!sel) return;
-    const provinces = [
-      ...new Set((data || []).map((s) => s.province).filter(Boolean)),
-    ].sort();
-    sel.innerHTML = `<option value="">-- เลือกจังหวัด --</option>`;
-    provinces.forEach((p) => {
-      const o = document.createElement("option");
-      o.value = p;
-      o.textContent = p;
-      sel.appendChild(o);
-    });
-  } catch (e) {
-    console.error("loadProvinces", e);
-  }
-}
-
-async function loadShopsByProvince(province) {
-  const sel = document.getElementById("shopSelect");
-  if (!sel) return;
-  sel.innerHTML = `<option value="">-- เลือกร้านค้า --</option>`;
-  sel.disabled = true;
-  if (!province) return;
-  try {
-    const { data } = await supabaseClient
-      .from("shops")
-      .select("id,shop_name")
-      .eq("status", "Active")
-      .eq("province", province)
-      .order("shop_name");
-    data?.forEach((s) => {
-      shopsMap[s.id] = s.shop_name;
-      const o = document.createElement("option");
-      o.value = s.id;
-      o.textContent = s.shop_name;
-      sel.appendChild(o);
-    });
-    sel.disabled = false;
-  } catch (e) {
-    console.error("loadShopsByProvince", e);
-  }
+function applyNoProductUI() {
+  const on = !!document.getElementById("noProductFlag")?.checked;
+  if (on) selectedProducts = [];
+  document.getElementById("productPicker")?.classList.toggle("disabled", on);
+  document.getElementById("noProductMsg").hidden = !on;
+  document.querySelector(".vr-toggle")?.classList.toggle("active", on);
+  if (on) document.querySelector(".vr-sec-products")?.classList.remove("has-error");
+  renderSelectedProducts();
 }
 
 // =====================================================
 // EVENT LISTENERS
 // =====================================================
 function setupEventListeners() {
-  const prov = document.getElementById("provinceSelect");
-  if (prov)
-    prov.addEventListener("change", (e) => loadShopsByProvince(e.target.value));
+  // วันที่
+  document.querySelectorAll("#dateSeg button").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.date === "today") setReportDate(todayStr());
+      else if (b.dataset.date === "yesterday") setReportDate(yesterdayStr());
+      else openDatePicker();
+    }),
+  );
+  document.getElementById("reportDate")?.addEventListener("change", (e) => {
+    e.target.style.pointerEvents = "";
+    setReportDate(e.target.value);
+  });
 
-  const pickerCat = document.getElementById("pickerCategory");
-  if (pickerCat)
-    pickerCat.addEventListener("change", (e) =>
-      onPickerCategoryChange(e.target.value),
-    );
+  // ผลการเยี่ยม
+  document.querySelectorAll("#statusSeg button").forEach((b) => b.addEventListener("click", () => setStatusVisit(b.dataset.value)));
 
-  const pickerProd = document.getElementById("pickerProduct");
-  if (pickerProd)
-    pickerProd.addEventListener("change", (e) =>
-      onPickerProductChange(e.target.value),
-    );
+  // จังหวัด → จำไว้
+  document.getElementById("provinceSelect")?.addEventListener("change", async (e) => {
+    if (e.target.value) localStorage.setItem(LAST_PROVINCE_KEY, e.target.value);
+    await loadShopsByProvince(e.target.value);
+    if (provinceShops.length) openShopDropdown();
+  });
 
-  const addBtn = document.getElementById("addProductBtn");
-  if (addBtn) addBtn.addEventListener("click", addSelectedProduct);
+  // ร้านค้า
+  document.getElementById("shopBtn")?.addEventListener("click", () => {
+    const dd = document.getElementById("shopDd");
+    if (dd && !dd.hidden) closeShopDropdown();
+    else openShopDropdown();
+  });
+  document.getElementById("shopSearch")?.addEventListener("input", renderShopList);
+  document.getElementById("shopList")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".vr-dd-i");
+    if (b) selectShop(b.dataset.shopId);
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".vr-picker")) closeShopDropdown();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeShopDropdown();
+  });
 
-  const closeBtn = document.getElementById("closeModalBtn");
-  if (closeBtn) closeBtn.addEventListener("click", closeModal);
+  // สินค้า
+  document.getElementById("catTiles")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".vr-cat");
+    if (!b) return;
+    if (String(activeCatId) === String(b.dataset.catId)) {
+      activeCatId = null;
+      document.getElementById("prodChips").hidden = true;
+      renderCategoryTiles();
+    } else openCategory(b.dataset.catId);
+  });
+  document.getElementById("prodChips")?.addEventListener("click", (e) => {
+    const b = e.target.closest(".vr-pchip");
+    if (b) toggleProduct(b.dataset.productId);
+  });
+  const list = document.getElementById("selectedProductList");
+  list?.addEventListener("change", (e) => {
+    const f = e.target.closest("[data-attr-id]");
+    if (f && (f.tagName === "SELECT" || f.tagName === "INPUT")) setPickedAttr(f.dataset.uid, f.dataset.attrId, f.value.trim());
+  });
+  list?.addEventListener("input", (e) => {
+    const f = e.target;
+    if (f.tagName === "INPUT" && f.dataset.attrId) setPickedAttr(f.dataset.uid, f.dataset.attrId, f.value.trim());
+  });
+  document.getElementById("reuseBtn")?.addEventListener("click", applyLastProducts);
+  document.getElementById("noProductFlag")?.addEventListener("change", applyNoProductUI);
+
+  // หมายเหตุ + ข้อความสำเร็จรูป
+  document.querySelectorAll(".vr-qchips").forEach((box) =>
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest(".vr-qc");
+      if (b) toggleQuickPhrase(box.dataset.target, b.dataset.phrase);
+      refreshFormStatus();
+    }),
+  );
+  ["note", "productInterest"].forEach((id) =>
+    document.getElementById(id)?.addEventListener("input", () => {
+      syncQuickChips();
+      refreshFormStatus();
+    }),
+  );
+
+  // แถบล่าง
+  document.getElementById("readyBox")?.addEventListener("click", scrollToIssue);
+
+  // modal
+  document.getElementById("closeModalBtn")?.addEventListener("click", closeModal);
   const modal = document.getElementById("reportModal");
-  if (modal)
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeModal();
-    });
-
-  const noProduct = document.getElementById("noProductFlag");
-  const label = document.querySelector(".toggle-label");
-
-  if (noProduct) {
-    noProduct.addEventListener("change", (e) => {
-      const isChecked = e.target.checked;
-
-      if (isChecked) {
-        selectedProducts = [];
-        document.getElementById("pickerCategory").value = "";
-        document.getElementById("pickerProduct").innerHTML =
-          `<option value="">-- เลือกสินค้า --</option>`;
-        document.getElementById("pickerAttributes").innerHTML = "";
-      }
-
-      document
-        .querySelector(".product-picker")
-        .classList.toggle("disabled", isChecked);
-      renderSelectedProducts();
-      if (isChecked) document.querySelector(".rp-sec-products")?.classList.remove("has-error");
-
-      if (label) {
-        label.textContent = isChecked
-          ? "ร้านนี้ยังไม่มีสินค้าของเรา (บันทึกได้เลย)"
-          : "ร้านนี้ยังไม่มีสินค้าของเรา";
-      }
-    });
-
-    const card = document.querySelector(".product-status-card");
-    if (card) {
-      noProduct.addEventListener("change", (e) => {
-        card.classList.toggle("active", e.target.checked);
-      });
-    }
-  }
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeModal();
+  });
 }
 
 // =====================================================
@@ -1986,3 +2424,4 @@ async function saveEdit() {
   await renderSubmittedTable();
 }
 window.saveEdit = saveEdit;
+

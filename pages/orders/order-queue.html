@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>คิวใบสั่งซื้อ · EABaseHub</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/base/layout.css" />
+    <link rel="stylesheet" href="/css/base/role-colors.css" />
+    <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <link rel="stylesheet" href="/css/pages/orders/orders.css" />
+  </head>
+
+  <body class="role-coordinator">
+    <header class="app-header ui-role-bar">
+      <div class="logo">
+        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
+        <h2>EABaseHub</h2>
+      </div>
+      <div class="user-box">
+        <a class="so-bell" href="/pages/components/notifications.html" title="แจ้งเตือน">
+          🔔<span class="so-bell-badge" id="bellBadge" hidden>0</span>
+        </a>
+        <div class="user-avatar">👤</div>
+        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
+        <button id="logoutBtn" class="logout-btn">ออกจากระบบ</button>
+      </div>
+    </header>
+
+    <nav class="app-nav">
+      <a href="/pages/orders/order-queue.html" class="active">คิวใบสั่งซื้อ</a>
+    </nav>
+
+    <div class="so-container wide">
+      <div class="so-page-head">
+        <div>
+          <h1>คิวใบสั่งซื้อ</h1>
+          <p>ใบที่เซลส่งมา เรียงจากที่ส่งก่อน กดที่ใบเพื่อดูรายการและคัดลอกรหัสไปวางใน Express</p>
+        </div>
+        <button class="so-btn ghost" id="refreshBtn" type="button">รีเฟรช</button>
+      </div>
+
+      <div class="so-tabs" id="statusTabs">
+        <button class="so-tab active" data-status="submitted">รอคีย์ <span class="cnt" data-cnt="submitted">0</span></button>
+        <button class="so-tab" data-status="processing">กำลังคีย์ <span class="cnt" data-cnt="processing">0</span></button>
+        <button class="so-tab" data-status="returned">ตีกลับ <span class="cnt" data-cnt="returned">0</span></button>
+        <button class="so-tab" data-status="keyed">คีย์แล้ว <span class="cnt" data-cnt="keyed">0</span></button>
+      </div>
+
+      <div class="so-toolbar">
+        <input id="searchInput" class="so-input" placeholder="ค้นหาเลขที่ใบ หรือชื่อร้าน..." />
+        <select id="saleFilter" class="so-input"><option value="">เซลทุกคน</option></select>
+        <select id="provinceFilter" class="so-input"><option value="">ทุกจังหวัด</option></select>
+        <label class="so-inline">ส่งตั้งแต่ <input id="dateFrom" type="date" class="so-input" /></label>
+        <label class="so-inline">ถึง <input id="dateTo" type="date" class="so-input" /></label>
+        <label class="so-inline so-check"><input id="mineOnly" type="checkbox" /> เฉพาะที่ฉันรับ</label>
+      </div>
+
+      <div class="so-panel">
+        <div class="so-table-wrap">
+          <table class="so-table">
+            <thead>
+              <tr>
+                <th>เลขที่ใบ</th>
+                <th>ส่งเมื่อ</th>
+                <th>ร้านค้า</th>
+                <th>จังหวัด</th>
+                <th>เซล</th>
+                <th class="num">รายการ</th>
+                <th>สถานะ</th>
+                <th>ผู้รับงาน</th>
+              </tr>
+            </thead>
+            <tbody id="queueBody">
+              <tr><td colspan="8" class="so-empty">กำลังโหลด...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- รายละเอียดใบ -->
+    <div class="so-drawer-backdrop" id="drawerBackdrop" hidden></div>
+    <aside class="so-drawer" id="drawer" hidden>
+      <div class="so-drawer-head">
+        <div>
+          <h2 id="dTitle">-</h2>
+          <div id="dStatus"></div>
+        </div>
+        <button class="so-icon-btn" id="drawerClose" type="button" title="ปิด">✕</button>
+      </div>
+
+      <div class="so-drawer-body">
+        <dl class="so-info" id="dInfo"></dl>
+
+        <div class="so-section-head">
+          <h3 class="so-section-title">รายการสินค้า</h3>
+          <div class="so-copy-group">
+            <button class="so-btn small" id="copyAllBtn" type="button">คัดลอกรหัส + จำนวน ทั้งใบ</button>
+            <button class="so-btn small ghost" id="copyCodesBtn" type="button">คัดลอกเฉพาะรหัส</button>
+          </div>
+        </div>
+        <p class="so-muted" id="missingNote" hidden></p>
+
+        <div class="so-table-wrap">
+          <table class="so-table so-lines">
+            <thead>
+              <tr>
+                <th style="width:32px">#</th>
+                <th>รหัส Express</th>
+                <th>สินค้า</th>
+                <th class="num">จำนวน</th>
+                <th>หน่วย</th>
+                <th>หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody id="dLines"></tbody>
+          </table>
+        </div>
+
+        <h3 class="so-section-title">ข้อความและประวัติ</h3>
+        <div id="dChatter"></div>
+      </div>
+
+      <div class="so-drawer-foot" id="dActions"></div>
+    </aside>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/order-queue.js"></script>
+  </body>
+</html>

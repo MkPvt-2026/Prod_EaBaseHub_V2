@@ -10,12 +10,12 @@
 //    - Admin เปิดได้ทุกหน้าเสมอ (ไม่ต้องใส่) แต่เมนูของ Admin แสดงเฉพาะงาน Admin (nav-admin.html)
 //    - หน้าที่ "ไม่อยู่ในรายการ" และไม่ใช่หน้าสาธารณะ = Admin เท่านั้น (กันหน้าใหม่ที่ลืมกำหนดสิทธิ์)
 //
-// ⚠️ role ต้องตรงกับ profiles.role: admin, adminQc, manager, executive, sales, marketing, accounting, user
+// ⚠️ role ต้องตรงกับ profiles.role: admin, adminQc, manager, executive, sales, salesCoordinator, marketing, accounting, user
 //    (สะกดต่างกัน เช่น sale / adminqc ระบบปรับให้เอง)
 // ⚠️ นี่คือการกันบนหน้าเว็บ — ข้อมูลจริงต้องกันด้วย RLS ของ Supabase ด้วย
 // ======================================================
 
-const ROLES_ALL = ["admin", "adminQc", "manager", "executive", "sales", "marketing", "accounting", "user"];
+const ROLES_ALL = ["admin", "adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user"];
 
 // หน้าแรกของแต่ละ role (ต้องเป็นหน้าที่ role นั้นเข้าได้)
 const ROLE_HOME = {
@@ -24,6 +24,7 @@ const ROLE_HOME = {
   manager: "/pages/marketing/marketingHome.html",
   executive: "/pages/executive/executive-Hub.html",
   sales: "/index.html",
+  salesCoordinator: "/pages/orders/order-queue.html",
   marketing: "/pages/marketing/marketingHome.html",
   accounting: "/pages/Accounting/credit-limit-finance.html",
   user: "/index.html",
@@ -44,6 +45,9 @@ const PUBLIC_PREFIX = ["/pages/components/nav-"]; // ชิ้นส่วนเ
 
 // หน้า → role ที่เข้าได้ (นอกจาก Admin)
 const PAGE_ACCESS = {
+  // ---------- หน้า "แอปทั้งหมด" (ทุกตำแหน่ง · แต่ละคนเห็นเฉพาะแอปที่ตัวเองเข้าได้) ----------
+  "/pages/apps/apps.html":                      ["adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user"],
+
   // ---------- เซลล์ ----------
   "/index.html":                                ["sales", "manager", "user"],
   "/pages/reports/report.html":                 ["sales", "manager"],
@@ -53,7 +57,9 @@ const PAGE_ACCESS = {
   "/pages/forms/formActual.html":               ["sales", "manager"],
   "/pages/forms/shopUser.html":                 ["sales", "manager"],
   "/pages/forms/shopDetail.html":               ["sales", "manager"],
-  "/pages/components/notifications.html":       ["sales", "manager"],
+  "/pages/components/notifications.html":       ["sales", "manager", "salesCoordinator"],
+  "/pages/orders/my-orders.html":               ["sales", "manager"], // ใบสั่งซื้อของเซล
+  "/pages/orders/order-form.html":              ["sales", "manager"],
   "/pages/dashboard/messages-New.html":         ["sales", "manager", "marketing", "executive", "adminQc", "accounting"],
 
   // ---------- ราคาพิเศษ (ผู้ขอ → Manager → ผู้บริหาร) ----------
@@ -81,6 +87,9 @@ const PAGE_ACCESS = {
   "/pages/forms/Special-Price.html":            ["sales", "marketing", "manager", "executive"],
   "/pages/forms/credit-limit-approval.html":    ["manager", "executive"],
   "/pages/Accounting/credit-limit-finance.html":["accounting"],
+
+  // ---------- ประสานงานขาย (รับใบสั่งซื้อไปคีย์เข้า Express) ----------
+  "/pages/orders/order-queue.html":             ["salesCoordinator"],
 
   // ---------- Manager / การตลาด ----------
   "/pages/marketing/marketingHome.html":        ["manager", "marketing"],
@@ -171,5 +180,20 @@ const ROLE_CONFIG = Object.fromEntries(ROLES_ALL.map((r) => [r, {
   allowedPages: r === "admin" ? Object.keys(PAGE_ACCESS) : Object.keys(PAGE_ACCESS).filter((p) => PAGE_ACCESS[p].includes(r)),
 }]));
 function getRoleConfig(role) { return ROLE_CONFIG[normalizeRole(role)] || null; }
+
+// หน้านี้อยู่ในรายการ PAGE_ACCESS ไหม (หน้า "แอปทั้งหมด" ใช้ซ่อนแอปของระบบที่ยังไม่ได้ติดตั้ง)
+function isRegisteredPage(path) {
+  return Object.prototype.hasOwnProperty.call(_ACCESS, normalizePath(path));
+}
+
+// ปุ่ม "แอปทั้งหมด" ในเมนูซ้ายของทุกหน้า (js/components/apps-link.js)
+(function loadAppsLink() {
+  if (typeof document === "undefined" || window.__eaAppsLink) return;
+  window.__eaAppsLink = true;
+  const s = document.createElement("script");
+  s.src = "/js/components/apps-link.js";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();
 
 console.log("✅ roleConfig.js v2 loaded");

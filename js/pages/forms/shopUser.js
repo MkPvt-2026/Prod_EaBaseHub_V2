@@ -3,8 +3,10 @@
 //
 // ซ้าย  : รายชื่อร้าน + ค้นหา + เรียง (ชื่อ / ไม่ได้เยี่ยมนานสุด) + กรองจังหวัด
 //         แต่ละร้านบอก "เยี่ยมล่าสุดเมื่อไร" (สีเขียว/เหลือง/แดง)
-// ขวา   : รายละเอียดร้านที่เลือก — ติดต่อ ที่อยู่ การขนส่ง หมายเหตุ
-//         + การเยี่ยมล่าสุด 5 ครั้ง + ปุ่มลัด เขียนรายงาน / แจ้งเคลม / แก้ไขข้อมูลร้าน
+// ขวา   : รายละเอียดร้านที่เลือก
+//         ปุ่มลัด: เขียนรายงาน / สั่งซื้อ / แจ้งเคลม / แก้ไขข้อมูลร้าน
+//         ปุ่มสรุป 4 ช่อง (แบบ smart buttons): ภาพรวม · การเยี่ยม · ใบสั่งซื้อ · เคลม
+//         ภาพรวม = ข้อมูลติดต่อ (+ ประวัติการแก้ไข) คู่กับ 6 เรื่องล่าสุดของร้าน
 // จอแคบ : แสดงรายชื่ออย่างเดียว แตะร้าน → รายละเอียดเต็มจอ (มีปุ่มย้อนกลับ)
 // =====================================================
 
@@ -195,6 +197,128 @@ function renderList() {
 }
 
 // ---------- detail ----------
+// ขวา: หัวร้าน → ปุ่มลัด 3 ปุ่ม → ปุ่มสรุป 4 ช่อง (ภาพรวม / เยี่ยม / ออเดอร์ / เคลม)
+// แตะปุ่มสรุป → เปลี่ยนเนื้อหาด้านล่าง (แบบ smart buttons) ไม่ต้องออกจากหน้า
+
+const SU_ORDER_STATUS = {
+  draft:      { label: "ร่าง",              cls: "st-draft" },
+  submitted:  { label: "ส่งแล้ว รอคีย์",     cls: "st-wait" },
+  processing: { label: "กำลังคีย์",          cls: "st-wait" },
+  returned:   { label: "ตีกลับให้แก้",       cls: "st-warn" },
+  keyed:      { label: "คีย์เข้า Express แล้ว", cls: "st-ok" },
+  cancelled:  { label: "ยกเลิก",            cls: "st-bad" },
+};
+const SU_ORDER_OPEN = ["draft", "submitted", "processing", "returned"];
+
+const SU_CLAIM_STATUS = {
+  draft:         { label: "ร่าง",          cls: "st-draft" },
+  pending:       { label: "รอ QC รับเรื่อง", cls: "st-wait" },
+  checking:      { label: "QC กำลังตรวจ",  cls: "st-wait" },
+  waiting_ceo:   { label: "รอผู้บริหาร",    cls: "st-wait" },
+  approved:      { label: "อนุมัติแล้ว",    cls: "st-ok" },
+  exec_approved: { label: "อนุมัติแล้ว",    cls: "st-ok" },
+  rejected:      { label: "ไม่อนุมัติ",     cls: "st-bad" },
+  exec_rejected: { label: "ไม่อนุมัติ",     cls: "st-bad" },
+};
+
+function claimStatusKey(c) {
+  if (c.status === "draft") return "draft";
+  if (c.exec_status === "approved") return "exec_approved";
+  if (c.exec_status === "rejected") return "exec_rejected";
+  if (c.qc_status) return c.qc_status;
+  if (c.picked_at) return "checking";
+  return "pending";
+}
+function claimIsOpen(c) {
+  return ["pending", "checking", "waiting_ceo"].includes(claimStatusKey(c));
+}
+function suBadge(map, key) {
+  const s = map[key] || { label: key || "—", cls: "st-draft" };
+  return `<span class="su-badge ${s.cls}">${suEsc(s.label)}</span>`;
+}
+
+// ข้อมูลประวัติของร้านที่เปิดอยู่ (โหลดใหม่ทุกครั้งที่เปลี่ยนร้าน)
+SU.tab = "overview";
+SU.hist = { shopId: null, orders: null, claims: null, edits: null };
+
+async function loadShopOrders(shop) {
+  try {
+    let { data, error } = await supabaseClient
+      .from("sales_orders")
+      .select("id, order_no, order_date, status, note, express_doc_no, return_reason, sales_order_lines(count)")
+      .eq("shop_id", String(shop.id))
+      .eq("sale_id", SU.user.id)
+      .order("order_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data || [];
+  } catch (e) {
+    // ยังไม่ได้ติดตั้งระบบใบสั่งซื้อ หรือไม่มีสิทธิ์ → ซ่อนเงียบ ๆ
+    console.warn("loadShopOrders:", e);
+    return [];
+  }
+}
+
+async function loadShopClaims(shop) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("claims")
+      .select("*")
+      .eq("customer", shop.shop_name)
+      .eq("user_id", SU.user.id)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data || [];
+  } catch (e) {
+    console.warn("loadShopClaims:", e);
+    return [];
+  }
+}
+
+// ประวัติการแก้ไขข้อมูลร้าน (ตาราง shop_details_history — ยังไม่รัน SQL ก็ไม่ error แค่ไม่แสดง)
+async function loadShopHistory(shop) {
+  try {
+    const { data, error } = await supabaseClient
+      .from("shop_details_history")
+      .select("changed_at, changed_by_name, changes")
+      .eq("shop_id", String(shop.id))
+      .order("changed_at", { ascending: false })
+      .limit(20);
+    if (error) throw error;
+    return data || [];
+  } catch (e) {
+    console.warn("loadShopHistory:", e);
+    return [];
+  }
+}
+
+const SU_FIELD_LABEL = {
+  address: "ที่อยู่", maps_url: "แผนที่", phone: "เบอร์โทร", contact_name: "ผู้ติดต่อ",
+  line_id: "LINE", shipping: "ขนส่ง", note: "หมายเหตุ",
+};
+function histVal(v) {
+  if (v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length)) return "ว่าง";
+  return Array.isArray(v) ? v.join(", ") : String(v);
+}
+function historyBlock(list) {
+  if (!list || !list.length) return "";
+  const first = list[0];
+  return `
+    <details class="su-hist">
+      <summary>แก้ไขล่าสุด ${thDate(parseDay(first.changed_at))}${first.changed_by_name ? ` โดย ${suEsc(first.changed_by_name)}` : ""} · ดูประวัติ ${list.length} ครั้ง</summary>
+      <ul>
+        ${list.map((h) => `
+          <li>
+            <span class="su-hist-when">${thDate(parseDay(h.changed_at))}${h.changed_by_name ? ` · ${suEsc(h.changed_by_name)}` : ""}</span>
+            ${Object.entries(h.changes || {}).map(([k, c]) => `
+              <span class="su-hist-change"><b>${SU_FIELD_LABEL[k] || suEsc(k)}</b> ${suEsc(histVal(c.old))} → ${suEsc(histVal(c.new))}</span>`).join("")}
+          </li>`).join("")}
+      </ul>
+    </details>`;
+}
+
 async function selectShop(id, { push = true } = {}) {
   SU.selectedId = id;
   document.querySelectorAll(".su-item").forEach((el) => {
@@ -212,47 +336,224 @@ async function selectShop(id, { push = true } = {}) {
   }
   document.getElementById("shopApp")?.classList.add("show-detail");
 
-  renderDetail(shop, null, true);
-  let detail = null;
-  try {
-    detail = typeof loadShopDetail === "function" ? await loadShopDetail(shop.id) : null;
-  } catch (e) {
-    console.warn("loadShopDetail:", e);
+  if (SU.hist.shopId !== String(shop.id)) {
+    SU.hist = { shopId: String(shop.id), orders: null, claims: null, edits: null };
+    SU.tab = "overview";
   }
-  if (String(SU.selectedId) === String(shop.id)) renderDetail(shop, detail, false);
+  SU.detail = null;
+  renderDetail(shop, true);
+
+  const [detail, orders, claims, edits] = await Promise.all([
+    typeof loadShopDetail === "function" ? loadShopDetail(shop.id).catch((e) => { console.warn("loadShopDetail:", e); return null; }) : null,
+    loadShopOrders(shop),
+    loadShopClaims(shop),
+    loadShopHistory(shop),
+  ]);
+  if (String(SU.selectedId) !== String(shop.id)) return;
+  SU.detail = detail;
+  SU.hist.orders = orders;
+  SU.hist.claims = claims;
+  SU.hist.edits = edits;
+  renderDetail(shop, false);
 }
 
 function closeDetail() {
   document.getElementById("shopApp")?.classList.remove("show-detail");
 }
 
+function setTab(tab) {
+  SU.tab = tab;
+  const shop = SU.shops.find((s) => String(s.id) === String(SU.selectedId));
+  if (shop) renderDetail(shop, !SU.hist.orders);
+}
+
 function infoRow(icon, label, valueHtml) {
   return `<div class="su-info-row"><span class="material-symbols-outlined">${icon}</span><span class="su-info-label">${label}</span><span class="su-info-value">${valueHtml}</span></div>`;
 }
 
-function renderDetail(shop, detail, loading) {
+// ---------- ส่วนประกอบ ----------
+function tileHtml(key, icon, label, value, sub) {
+  const on = SU.tab === key;
+  return `
+    <button type="button" class="su-tile${on ? " is-on" : ""}" data-tab="${key}" aria-pressed="${on}">
+      <span class="material-symbols-outlined">${icon}</span>
+      <span class="su-tile-body">
+        <span class="su-tile-label">${label}</span>
+        <b>${value}</b>
+        <small>${sub}</small>
+      </span>
+    </button>`;
+}
+
+function contactCard(shop, d, loading) {
+  const empty = `<span class="su-muted">ยังไม่ได้กรอก</span>`;
+  const phone = d.phone ? `<a href="tel:${suEsc(String(d.phone).replace(/[^0-9+]/g, ""))}">${suEsc(d.phone)}</a>` : empty;
+  const maps = d.maps_url ? `<a href="${suEsc(d.maps_url)}" target="_blank" rel="noopener">เปิดแผนที่</a>` : "";
+  const shipping = (d.shipping || []).length ? d.shipping.map((x) => `<span class="su-chip">${suEsc(x)}</span>`).join("") : empty;
+  const filled = [d.phone, d.contact_name, d.address, d.line_id].filter(Boolean).length;
+  const editUrl = `/pages/forms/shopDetail.html?id=${encodeURIComponent(shop.id)}`;
+  return `
+    <section class="su-card">
+      <h3><span class="material-symbols-outlined">contact_phone</span>ข้อมูลติดต่อ
+        ${loading ? `<span class="su-loading">กำลังโหลด...</span>` : filled < 2 ? `<a class="su-fill" href="${editUrl}">กรอกข้อมูลเพิ่ม</a>` : ""}</h3>
+      ${infoRow("call", "โทร", phone)}
+      ${infoRow("person", "ผู้ติดต่อ", d.contact_name ? suEsc(d.contact_name) : empty)}
+      ${infoRow("chat", "LINE", d.line_id ? suEsc(d.line_id) : empty)}
+      ${infoRow("home_pin", "ที่อยู่", d.address ? `${suEsc(d.address)} ${maps}` : (maps || empty))}
+      ${infoRow("local_shipping", "ขนส่ง", `<span class="su-chips">${shipping}</span>`)}
+      ${d.note ? infoRow("sticky_note_2", "หมายเหตุ", suEsc(d.note)) : ""}
+      ${historyBlock(SU.hist.edits)}
+    </section>`;
+}
+
+function orderUrl(o) { return `/pages/orders/order-form.html?id=${encodeURIComponent(o.id)}`; }
+function reorderUrl(o) { return `/pages/orders/order-form.html?reorder=${encodeURIComponent(o.id)}`; }
+function claimTitle(c) { return `${c.product || "สินค้า"}${c.qty ? ` · ${c.qty}` : ""}`; }
+
+// ไทม์ไลน์รวม: เยี่ยม + ออเดอร์ + เคลม เรียงใหม่→เก่า
+function timelineItems(visits, orders, claims) {
+  const items = [];
+  visits.forEach((v) => items.push({
+    date: v.date, icon: "storefront", type: "เยี่ยมร้าน",
+    title: v.status || "เข้าพบลูกค้า", sub: v.note || "", badge: "",
+  }));
+  orders.forEach((o) => items.push({
+    date: parseDay(o.order_date), icon: "receipt_long", type: "ใบสั่งซื้อ",
+    title: `${o.order_no || "ใบสั่งซื้อ"} · ${o.sales_order_lines?.[0]?.count ?? 0} รายการ`,
+    sub: "", badge: suBadge(SU_ORDER_STATUS, o.status), href: orderUrl(o),
+  }));
+  claims.forEach((c) => items.push({
+    date: parseDay(c.claim_date || c.created_at), icon: "report", type: "เคลม",
+    title: claimTitle(c), sub: "", badge: suBadge(SU_CLAIM_STATUS, claimStatusKey(c)),
+  }));
+  return items.sort((a, b) => (b.date || 0) - (a.date || 0));
+}
+
+function rowHtml(it) {
+  const inner = `
+    <span class="su-row-date">${thDate(it.date)}</span>
+    <span class="su-row-icon material-symbols-outlined" title="${suEsc(it.type)}">${it.icon}</span>
+    <span class="su-row-body">
+      <b>${suEsc(it.title)}</b>
+      ${it.sub ? `<small>${suEsc(it.sub)}</small>` : ""}
+    </span>
+    ${it.badge || ""}`;
+  return it.href
+    ? `<li><a class="su-row is-link" href="${it.href}">${inner}</a></li>`
+    : `<li><div class="su-row">${inner}</div></li>`;
+}
+
+function emptyBox(icon, text, actionHtml = "") {
+  return `<div class="su-empty is-small"><span class="material-symbols-outlined">${icon}</span>${text}${actionHtml}</div>`;
+}
+
+function loadingBox() {
+  return `<div class="su-empty is-small"><span class="su-loading">กำลังโหลดประวัติ...</span></div>`;
+}
+
+// ---------- แต่ละแท็บ ----------
+function tabOverview(shop, d, visits, orders, claims, loading) {
+  const items = timelineItems(visits, orders || [], claims || []).slice(0, 6);
+  const total = visits.length + (orders || []).length + (claims || []).length;
+  return `
+    <div class="su-grid">
+      ${contactCard(shop, d, loading)}
+      <section class="su-card">
+        <h3><span class="material-symbols-outlined">history</span>ล่าสุดของร้านนี้
+          ${total > 6 ? `<span class="su-h3-note">6 จาก ${total} รายการ</span>` : ""}</h3>
+        ${loading && !orders ? loadingBox()
+          : items.length ? `<ul class="su-rows is-compact">${items.map(rowHtml).join("")}</ul>`
+          : emptyBox("history", "ยังไม่มีประวัติกับร้านนี้")}
+      </section>
+    </div>`;
+}
+
+function tabVisits(shop, visits) {
+  const reportUrl = `/pages/reports/report.html?shop=${encodeURIComponent(shop.id)}`;
+  if (!visits.length) return emptyBox("storefront", "ยังไม่มีรายงานการเยี่ยมร้านนี้", `<a class="su-empty-btn" href="${reportUrl}">เขียนรายงานเยี่ยมร้าน</a>`);
+  const items = visits.map((v) => ({ date: v.date, icon: "storefront", type: "เยี่ยมร้าน", title: v.status || "เข้าพบลูกค้า", sub: v.note || "" }));
+  return `<section class="su-card is-list"><ul class="su-rows">${items.map(rowHtml).join("")}</ul></section>`;
+}
+
+function tabOrders(shop, orders, loading) {
+  const newUrl = `/pages/orders/order-form.html?shop=${encodeURIComponent(shop.id)}`;
+  if (loading && !orders) return loadingBox();
+  if (!orders.length) return emptyBox("receipt_long", "ยังไม่มีใบสั่งซื้อของร้านนี้", `<a class="su-empty-btn" href="${newUrl}">สร้างใบสั่งซื้อ</a>`);
+  return `
+    <section class="su-card is-list">
+      <ul class="su-rows">
+        ${orders.map((o) => `
+          <li>
+            <div class="su-row">
+              <span class="su-row-date">${thDate(parseDay(o.order_date))}</span>
+              <a class="su-row-body is-link" href="${orderUrl(o)}">
+                <b>${suEsc(o.order_no || "ใบสั่งซื้อ")}</b>
+                <small>${o.sales_order_lines?.[0]?.count ?? 0} รายการ${o.express_doc_no ? ` · Express ${suEsc(o.express_doc_no)}` : ""}${o.status === "returned" && o.return_reason ? ` · ${suEsc(o.return_reason)}` : ""}</small>
+              </a>
+              ${suBadge(SU_ORDER_STATUS, o.status)}
+              ${!["draft", "returned"].includes(o.status) ? `<a class="su-mini-btn" href="${reorderUrl(o)}"><span class="material-symbols-outlined">replay</span>สั่งซ้ำ</a>` : `<a class="su-mini-btn" href="${orderUrl(o)}"><span class="material-symbols-outlined">edit</span>แก้ไข</a>`}
+            </div>
+          </li>`).join("")}
+      </ul>
+    </section>`;
+}
+
+function tabClaims(shop, claims, loading) {
+  const claimUrl = `/pages/forms/formClaim.html?shop=${encodeURIComponent(shop.shop_name || "")}`;
+  if (loading && !claims) return loadingBox();
+  if (!claims.length) return emptyBox("report", "ยังไม่มีการแจ้งเคลมของร้านนี้", `<a class="su-empty-btn" href="${claimUrl}">แจ้งเคลมสินค้า</a>`);
+  return `
+    <section class="su-card is-list">
+      <ul class="su-rows">
+        ${claims.map((c) => {
+          const types = (c.claim_types || []).join(", ");
+          const sub = [types, c.detail].filter(Boolean).join(" · ");
+          return `
+          <li>
+            <div class="su-row">
+              <span class="su-row-date">${thDate(parseDay(c.claim_date || c.created_at))}</span>
+              <span class="su-row-body">
+                <b>${suEsc(claimTitle(c))}</b>
+                ${sub ? `<small>${suEsc(sub)}</small>` : ""}
+              </span>
+              ${suBadge(SU_CLAIM_STATUS, claimStatusKey(c))}
+            </div>
+          </li>`;
+        }).join("")}
+      </ul>
+    </section>`;
+}
+
+// ---------- รวมทั้งหน้า ----------
+function renderDetail(shop, loading) {
   const ph = document.getElementById("detailPlaceholder");
   const body = document.getElementById("detailBody");
   if (!body) return;
   if (ph) ph.hidden = true;
   body.hidden = false;
 
+  const d = SU.detail || {};
   const visits = SU.visits[shop.id] || [];
+  const orders = SU.hist.orders;
+  const claims = SU.hist.claims;
+
   const days = daysSince(visits[0]?.date || null);
   const lv = visitLevel(days);
-  const now = new Date();
-  const thisMonth = visits.filter((v) => v.date && v.date.getMonth() === now.getMonth() && v.date.getFullYear() === now.getFullYear()).length;
-
-  const d = detail || {};
-  const empty = `<span class="su-muted">ยังไม่ได้กรอก</span>`;
-  const phone = d.phone ? `<a href="tel:${suEsc(String(d.phone).replace(/[^0-9+]/g, ""))}">${suEsc(d.phone)}</a>` : empty;
-  const maps = d.maps_url ? `<a href="${suEsc(d.maps_url)}" target="_blank" rel="noopener">เปิดแผนที่</a>` : "";
-  const shipping = (d.shipping || []).length ? d.shipping.map((x) => `<span class="su-chip">${suEsc(x)}</span>`).join("") : empty;
   const filled = [d.phone, d.contact_name, d.address, d.line_id].filter(Boolean).length;
+  const openOrders = (orders || []).filter((o) => SU_ORDER_OPEN.includes(o.status)).length;
+  const openClaims = (claims || []).filter(claimIsOpen).length;
+  const dash = `<span class="su-muted">…</span>`;
 
   const editUrl = `/pages/forms/shopDetail.html?id=${encodeURIComponent(shop.id)}`;
   const reportUrl = `/pages/reports/report.html?shop=${encodeURIComponent(shop.id)}`;
+  const orderNewUrl = `/pages/orders/order-form.html?shop=${encodeURIComponent(shop.id)}`;
   const claimUrl = `/pages/forms/formClaim.html?shop=${encodeURIComponent(shop.shop_name || "")}`;
+
+  let content = "";
+  if (SU.tab === "visits") content = tabVisits(shop, visits);
+  else if (SU.tab === "orders") content = tabOrders(shop, orders, loading);
+  else if (SU.tab === "claims") content = tabClaims(shop, claims, loading);
+  else content = tabOverview(shop, d, visits, orders, claims, loading);
 
   body.innerHTML = `
     <div class="su-detail-head">
@@ -264,56 +565,38 @@ function renderDetail(shop, detail, loading) {
         <div class="su-detail-sub">
           ${shop.shop_code ? `<span class="su-code">${suEsc(shop.shop_code)}</span>` : ""}
           <span><span class="material-symbols-outlined">location_on</span>${suEsc(shop.province || "ไม่ระบุจังหวัด")}</span>
+          <span class="lv-text-${lv}"><span class="material-symbols-outlined">schedule</span>${visitText(days)}</span>
         </div>
       </div>
       <a class="su-btn-ghost" href="${editUrl}"><span class="material-symbols-outlined">edit</span>แก้ไขข้อมูลร้าน</a>
     </div>
 
-    <div class="su-actions">
+    <div class="su-actions is-three">
       <a class="su-action is-primary" href="${reportUrl}">
         <span class="material-symbols-outlined">edit_document</span>
-        <span><b>เขียนรายงานเยี่ยมร้าน</b><small>เลือกร้านนี้ไว้ให้แล้ว</small></span>
+        <span><b>เขียนรายงาน</b><small>เยี่ยมร้านนี้</small></span>
+      </a>
+      <a class="su-action" href="${orderNewUrl}">
+        <span class="material-symbols-outlined">shopping_cart</span>
+        <span><b>สั่งซื้อ</b><small>ใบใหม่ของร้านนี้</small></span>
       </a>
       <a class="su-action" href="${claimUrl}">
         <span class="material-symbols-outlined">report</span>
-        <span><b>แจ้งเคลมสินค้า</b><small>ของร้านนี้</small></span>
+        <span><b>แจ้งเคลม</b><small>สินค้าของร้านนี้</small></span>
       </a>
     </div>
 
-    <div class="su-stats">
-      <div class="su-stat"><span class="su-stat-label">เยี่ยมล่าสุด</span><b class="lv-text-${lv}">${visitText(days)}</b><small>${visits[0] ? thDate(visits[0].date) : "—"}</small></div>
-      <div class="su-stat"><span class="su-stat-label">เยี่ยมเดือนนี้</span><b>${thisMonth}</b><small>ครั้ง</small></div>
-      <div class="su-stat"><span class="su-stat-label">เยี่ยมทั้งหมด</span><b>${visits.length}</b><small>ครั้ง</small></div>
+    <div class="su-tiles" role="tablist" aria-label="ประวัติร้าน">
+      ${tileHtml("overview", "dashboard", "ภาพรวม", `${filled}/4`, "ข้อมูลติดต่อที่กรอก")}
+      ${tileHtml("visits", "storefront", "การเยี่ยม", `${visits.length} <i>ครั้ง</i>`, visits[0] ? `ล่าสุด ${thDate(visits[0].date)}` : "ยังไม่เคยเยี่ยม")}
+      ${tileHtml("orders", "receipt_long", "ใบสั่งซื้อ", orders ? `${orders.length} <i>ใบ</i>` : dash, orders ? (openOrders ? `กำลังดำเนินการ ${openOrders} ใบ` : "ไม่มีใบค้าง") : "กำลังโหลด")}
+      ${tileHtml("claims", "report", "เคลม", claims ? `${claims.length} <i>รายการ</i>` : dash, claims ? (openClaims ? `รอผล ${openClaims} รายการ` : "ไม่มีเรื่องค้าง") : "กำลังโหลด")}
     </div>
 
-    <div class="su-grid">
-      <section class="su-card">
-        <h3><span class="material-symbols-outlined">contact_phone</span>ข้อมูลติดต่อ
-          ${loading ? `<span class="su-loading">กำลังโหลด...</span>` : filled < 2 ? `<a class="su-fill" href="${editUrl}">กรอกข้อมูลเพิ่ม</a>` : ""}</h3>
-        ${infoRow("call", "โทร", phone)}
-        ${infoRow("person", "ผู้ติดต่อ", d.contact_name ? suEsc(d.contact_name) : empty)}
-        ${infoRow("chat", "LINE", d.line_id ? suEsc(d.line_id) : empty)}
-        ${infoRow("home_pin", "ที่อยู่", d.address ? `${suEsc(d.address)} ${maps}` : (maps || empty))}
-        ${infoRow("local_shipping", "ขนส่ง", `<span class="su-chips">${shipping}</span>`)}
-        ${d.note ? infoRow("sticky_note_2", "หมายเหตุ", suEsc(d.note)) : ""}
-      </section>
-
-      <section class="su-card">
-        <h3><span class="material-symbols-outlined">history</span>การเยี่ยมล่าสุด</h3>
-        ${visits.length
-          ? `<ul class="su-visits">${visits.slice(0, 5).map((v) => `
-              <li>
-                <span class="su-visit-date">${thDate(v.date)}</span>
-                <span class="su-visit-body">
-                  <b>${suEsc(v.status || "เข้าพบลูกค้า")}</b>
-                  ${v.note ? `<small>${suEsc(v.note)}</small>` : ""}
-                </span>
-              </li>`).join("")}</ul>`
-          : `<div class="su-empty is-small">ยังไม่มีรายงานการเยี่ยมร้านนี้</div>`}
-      </section>
-    </div>
+    <div class="su-tab-body">${content}</div>
   `;
-  body.scrollTop = 0;
+
+  body.querySelectorAll(".su-tile").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
 }
 
 // ---------- events ----------

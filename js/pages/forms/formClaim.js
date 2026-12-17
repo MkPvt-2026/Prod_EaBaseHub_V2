@@ -1,70 +1,119 @@
 // =====================================================
-// formClaim.js (Updated - Better Icons + Custom "อื่นๆ")
+// formClaim.js — แจ้งเคลมสินค้า (v2 ธ.ค. 2569)
+// - เลือกร้านครั้งเดียว แล้วเพิ่มสินค้าได้หลายรายการ
+// - แต่ละรายการ = เคลม 1 แถวในตาราง claims (ฝั่ง QC ใช้งานได้เหมือนเดิม)
+// - รายการที่แจ้งพร้อมกันผูกกันด้วยคอลัมน์ claim_group_id
+//   (ถ้ายังไม่ได้รัน SQL เพิ่มคอลัมน์ หน้าเว็บยังใช้งานได้ แค่ร่างจะแสดงแยกรายการ)
 // =====================================================
 import { sendLineNotify } from "/js/services/lineNotify.js";
 
-async function waitForSupabase(maxMs = 5000) {
-  const start = Date.now();
-  while (typeof supabaseClient === "undefined") {
-    if (Date.now() - start > maxMs) return false;
-    await delay(100);
-  }
-  return true;
-}
-
-async function waitForUserService(maxMs = 5000) {
-  const start = Date.now();
-  while (!window.currentUser?.id) {
-    if (Date.now() - start > maxMs) return false;
-    await delay(100);
-  }
-  return true;
-}
-
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function showToast(msg, type = "success") {
-  const existing = document.querySelector(".toast-msg");
-  if (existing) existing.remove();
+const CLAIM_TYPES = [
+  "ชำรุดจากขนส่ง",
+  "ฉีกขาด สภาพไม่สมบูรณ์",
+  "ซีลไม่ติด",
+  "อุปกรณ์ไม่ครบ",
+  "สภาพสินค้า",
+  "อื่นๆ",
+];
 
-  const toast = document.createElement("div");
-  toast.className = "toast-msg";
+const CATEGORY_ICON_MAP = {
+  "ถุงอเนกประสงค์":      { icon: "shopping_bag", color: "#f59e0b" },
+  "ถุง":                 { icon: "shopping_bag", color: "#f59e0b" },
+  "ถุงขยะ":              { icon: "delete",       color: "#6b7280" },
+  "ถุงเพาะชำ":           { icon: "potted_plant", color: "#22c55e" },
+  "ท่อ PE":              { icon: "plumbing",     color: "#3b82f6" },
+  "ท่อพีอี":             { icon: "plumbing",     color: "#3b82f6" },
+  "ตาข่ายกรองแสง":       { icon: "grid_on",      color: "#8b5cf6" },
+  "พลาสติก PE":          { icon: "layers",       color: "#0d9488" },
+  "พลาสติกโรงเรือน":     { icon: "home",         color: "#0d9488" },
+  "พลาสติกปูบ่อ":        { icon: "water",        color: "#06b6d4" },
+  "พลาสติกคลุมดิน":      { icon: "grass",        color: "#84cc16" },
+  "เทปน้ำพุ่ง":          { icon: "water_drop",   color: "#0ea5e9" },
+  "สินค้า ซื้อมา-ขายไป": { icon: "inventory_2",  color: "#ec4899" },
+  "อื่นๆ":               { icon: "edit_note",    color: "#9ca3af", isCustom: true },
+};
+const DEFAULT_ICON = { icon: "category", color: "#6b7280" };
+
+// ---------- สถานะของฟอร์ม ----------
+let items = [];            // รายการสินค้าที่กำลังกรอก
+let openUid = null;        // รายการที่เปิดกรอกอยู่
+let editing = null;        // { key, groupId, customer } เมื่อเปิดร่างมาแก้
+let removedRowIds = [];    // แถวร่างเดิมที่ผู้ใช้กดลบรายการออก
+let categories = [];       // หมวดสินค้า (โหลดครั้งเดียว)
+let categoriesState = "loading";
+let groupColOk = true;     // false = ฐานข้อมูลยังไม่มีคอลัมน์ claim_group_id
+
+let _uidSeq = 0;
+const uid = () => `it${Date.now().toString(36)}${(_uidSeq++).toString(36)}`;
+
+function newGroupId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+function newItem() {
+  return { uid: uid(), rowId: null, product: "", qty: "", buyDate: "", mfgDate: "", types: [], detail: "", files: [], savedMedia: [] };
+}
+
+const findItem = (u) => items.find((it) => it.uid === u);
+const mediaCount = (it) => it.files.length + it.savedMedia.length;
+const isBlank = (it) =>
+  !it.product.trim() && !it.qty.trim() && !it.types.length && !it.detail.trim() && !mediaCount(it) && !it.buyDate && !it.mfgDate;
+
+function itemMissing(it) {
+  const m = [];
+  if (!it.product.trim()) m.push("ชื่อสินค้า");
+  if (!it.qty.trim()) m.push("จำนวน");
+  if (!it.types.length) m.push("ปัญหาที่พบ");
+  if (it.types.includes("อื่นๆ") && !it.detail.trim()) m.push("รายละเอียดปัญหา");
+  if (!mediaCount(it)) m.push("รูป/วิดีโอ");
+  return m;
+}
+
+// =====================================================
+// เครื่องมือทั่วไป
+// =====================================================
+function esc(t) {
+  return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function isVideoUrl(url) { return /\.(mp4|mov|avi|webm|m4v|3gp)(\?|$)/i.test(url || ""); }
+function formatDate(s) {
+  if (!s) return "-";
+  const [y, m, d] = String(s).slice(0, 10).split("-");
+  return `${d}/${m}/${Number(y) + 543}`;
+}
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function showToast(msg, type = "success") {
+  document.querySelector(".toast-msg")?.remove();
   const colors = {
-    success: { bg: "#0d9488", icon: "✅" },
-    error:   { bg: "#ef4444", icon: "❌" },
-    warning: { bg: "#f59e0b", icon: "⚠️" },
-    info:    { bg: "#3b82f6", icon: "ℹ️" },
+    success: { bg: "#15803d", icon: "✅" },
+    error:   { bg: "#dc2626", icon: "❌" },
+    warning: { bg: "#d97706", icon: "⚠️" },
+    info:    { bg: "#2563eb", icon: "ℹ️" },
   };
   const c = colors[type] || colors.success;
-
+  const toast = document.createElement("div");
+  toast.className = "toast-msg";
   Object.assign(toast.style, {
-    position:     "fixed",
-    bottom:       "104px",
-    left:         "50%",
-    transform:    "translateX(-50%) translateY(80px)",
-    background:   c.bg,
-    color:        "#fff",
-    padding:      "14px 24px",
-    borderRadius: "12px",
-    fontFamily:   "Kanit, sans-serif",
-    fontSize:     "15px",
-    fontWeight:   "600",
-    boxShadow:    "0 8px 32px rgba(0,0,0,0.25)",
-    zIndex:       "99999",
-    transition:   "transform 0.35s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s",
-    opacity:      "0",
-    maxWidth:     "90vw",
-    textAlign:    "center",
-    whiteSpace:   "pre-line",
+    position: "fixed", bottom: "104px", left: "50%", transform: "translateX(-50%) translateY(80px)",
+    background: c.bg, color: "#fff", padding: "14px 24px", borderRadius: "14px",
+    fontFamily: "Kanit, sans-serif", fontSize: "15px", fontWeight: "500",
+    boxShadow: "0 8px 32px rgba(0,0,0,0.25)", zIndex: "99999",
+    transition: "transform 0.3s ease, opacity 0.3s", opacity: "0",
+    maxWidth: "90vw", textAlign: "center", whiteSpace: "pre-line",
   });
   toast.textContent = `${c.icon}  ${msg}`;
   document.body.appendChild(toast);
-
-  requestAnimationFrame(() => {
-    toast.style.transform = "translateX(-50%) translateY(0)";
-    toast.style.opacity = "1";
-  });
-
+  requestAnimationFrame(() => { toast.style.transform = "translateX(-50%) translateY(0)"; toast.style.opacity = "1"; });
   setTimeout(() => {
     toast.style.transform = "translateX(-50%) translateY(80px)";
     toast.style.opacity = "0";
@@ -72,699 +121,814 @@ function showToast(msg, type = "success") {
   }, 3500);
 }
 
-function setButtonLoading(btn, loading, originalText) {
+function setButtonLoading(btn, loading, text = "กำลังบันทึก...") {
   if (!btn) return;
   if (loading) {
     btn.disabled = true;
-    btn.dataset.originalText = btn.innerHTML;
-    btn.innerHTML = `<span class="loading-spinner"></span> กำลังดำเนินการ...`;
+    btn.dataset.originalHtml = btn.innerHTML;
+    btn.innerHTML = `<span class="loading-spinner"></span> ${text}`;
   } else {
     btn.disabled = false;
-    btn.innerHTML = originalText || btn.dataset.originalText || btn.innerHTML;
+    if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
   }
 }
 
-function loadUserData() {
-  const user = window.currentUser;
-  if (!user) { console.warn("⚠️ ไม่พบข้อมูล user"); return; }
-
-  const userNameEl   = document.getElementById("userName");
-  const userAvatarEl = document.getElementById("userAvatar");
-  if (userNameEl)   userNameEl.textContent   = user.display_name || user.full_name || "ผู้ใช้";
-  if (userAvatarEl) userAvatarEl.textContent = (user.display_name || user.full_name || "?").charAt(0).toUpperCase();
-
-  document.querySelectorAll("[data-user]").forEach((input) => {
-    const field = input.getAttribute("data-user");
-    const value = user[field];
-    if (value !== undefined && value !== null) input.value = value;
-  });
-
-  console.log("✅ โหลดข้อมูล user สำเร็จ:", user.display_name || user.full_name);
+async function waitFor(check, maxMs) {
+  const start = Date.now();
+  while (!check()) {
+    if (Date.now() - start > maxMs) return false;
+    await delay(100);
+  }
+  return true;
 }
 
+// =====================================================
+// เริ่มต้นหน้า
+// =====================================================
 document.addEventListener("DOMContentLoaded", async () => {
-  console.log("🚀 เริ่มต้นหน้า formClaim...");
-  showSkeletonLoading();
-
+  setBusy(true);
   try {
-    const supabaseReady = await waitForSupabase(5000);
-    if (!supabaseReady) { showFatalError("ไม่สามารถเชื่อมต่อระบบได้ กรุณารีเฟรชหน้าใหม่"); return; }
+    const ok = await waitFor(() => typeof supabaseClient !== "undefined", 5000);
+    if (!ok) { showFatalError("ไม่สามารถเชื่อมต่อระบบได้ กรุณารีเฟรชหน้าใหม่"); return; }
 
     await protectPage();
 
-    let userReady = await waitForUserService(5000);
+    let userReady = await waitFor(() => !!window.currentUser?.id, 5000);
     if (!userReady && typeof initUserService === "function") {
       await initUserService();
-      userReady = await waitForUserService(3000);
+      userReady = await waitFor(() => !!window.currentUser?.id, 3000);
     }
 
     loadUserData();
-    setTodayDate();
-    setupEventListeners();
-    setupMediaUpload();
-    setupClaimTypes();
+    document.getElementById("claimDate").value = todayStr();
+    document.getElementById("logoutBtn")?.addEventListener("click", logout);
+    setupStaticEvents();
     setupModalOverlay();
-    setupChecklist();
-    hideSkeletonLoading();
 
-    await Promise.allSettled([loadCustomerList(), loadDrafts(), loadProductGrid()]);
+    items = [newItem()];
+    openUid = items[0].uid;
+    renderItems();
+    setBusy(false);
+
+    await Promise.allSettled([loadCustomerList(), loadDrafts(), loadCategories(), loadNotifyBadge()]);
+
     // มาจากหน้า "ร้านของฉัน" (?shop=ชื่อร้าน) → เลือกร้านให้อัตโนมัติ
     const shopParam = new URLSearchParams(location.search).get("shop");
-    const custSel = document.getElementById("customer");
-    if (shopParam && custSel) {
-      if (![...custSel.options].some((o) => o.value === shopParam)) custSel.add(new Option(shopParam, shopParam));
-      custSel.value = shopParam;
-      updateChecklist();
-    }
-    console.log("✅ หน้า formClaim พร้อมใช้งาน!");
+    if (shopParam) setCustomerValue(shopParam);
+    updateStatus();
   } catch (error) {
     console.error("❌ Error initializing page:", error);
-    hideSkeletonLoading();
+    setBusy(false);
     showToast("เกิดข้อผิดพลาดในการโหลดหน้า กรุณารีเฟรช", "error");
   }
 });
 
-function showSkeletonLoading() {
-  document.querySelectorAll(".cf-form, .cf-panel").forEach((card) => {
-    card.style.opacity = "0.5"; card.style.pointerEvents = "none";
+function setBusy(on) {
+  document.querySelectorAll(".cv-main, .cv-side").forEach((el) => {
+    el.style.opacity = on ? "0.5" : "";
+    el.style.pointerEvents = on ? "none" : "";
   });
 }
-function hideSkeletonLoading() {
-  document.querySelectorAll(".cf-form, .cf-panel").forEach((card) => {
-    card.style.opacity = ""; card.style.pointerEvents = "";
-  });
-}
+
 function showFatalError(msg) {
-  hideSkeletonLoading();
-  (document.querySelector(".cf") || document.body).insertAdjacentHTML("afterbegin",
-    `<div style="background:#fef2f2;border:2px solid #fca5a5;border-radius:12px;padding:20px;margin-bottom:20px;color:#dc2626;font-size:15px;font-weight:600;text-align:center;">
-      ❌ ${msg}<br>
-      <button onclick="location.reload()" style="margin-top:12px;padding:8px 20px;background:#dc2626;color:white;border:none;border-radius:8px;cursor:pointer;font-family:inherit;font-size:14px;">รีเฟรชหน้า</button>
+  setBusy(false);
+  (document.querySelector(".cv-page") || document.body).insertAdjacentHTML("afterbegin",
+    `<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:14px;padding:18px;margin-bottom:16px;color:#b91c1c;font-size:15px;text-align:center">
+      ❌ ${esc(msg)}<br>
+      <button onclick="location.reload()" style="margin-top:10px;height:44px;padding:0 20px;background:#dc2626;color:#fff;border:0;border-radius:12px;font:inherit;cursor:pointer">รีเฟรชหน้า</button>
     </div>`);
 }
 
-// =====================================================
-// 🛍️ ICON MAP - อัปเดตให้ตรงกับชื่อหมวดจริง + Icon สวยขึ้น
-// =====================================================
-const CATEGORY_ICON_MAP = {
-  // === ถุง ===
-  "ถุงอเนกประสงค์":    { icon: "shopping_bag",    color: "#f59e0b" },
-  "ถุง":               { icon: "shopping_bag",    color: "#f59e0b" },
-  "ถุงขยะ":            { icon: "delete",          color: "#6b7280" },
-  "ถุงเพาะชำ":         { icon: "potted_plant",    color: "#22c55e" },
-  
-  // === ท่อ ===
-  "ท่อ PE":            { icon: "plumbing",        color: "#3b82f6" },
-  "ท่อพีอี":           { icon: "plumbing",        color: "#3b82f6" },
-  
-  // === ตาข่าย ===
-  "ตาข่ายกรองแสง":     { icon: "grid_on",         color: "#8b5cf6" },
-  
-  // === พลาสติก ===
-  "พลาสติก PE":        { icon: "layers",          color: "#0d9488" },
-  "พลาสติกโรงเรือน":   { icon: "home",            color: "#0d9488" },
-  "พลาสติกปูบ่อ":      { icon: "water",           color: "#06b6d4" },
-  "พลาสติกคลุมดิน":    { icon: "grass",           color: "#84cc16" },
-  
-  // === เทป ===
-  "เทปน้ำพุ่ง":        { icon: "water_drop",      color: "#0ea5e9" },
-  
-  // === อื่นๆ ===
-  "สินค้า ซื้อมา-ขายไป": { icon: "inventory_2",   color: "#ec4899" },
-  "อื่นๆ":             { icon: "edit_note",       color: "#9ca3af", isCustom: true },
-};
+function loadUserData() {
+  const user = window.currentUser;
+  if (!user) return;
+  document.querySelectorAll("[data-user]").forEach((el) => {
+    const v = user[el.getAttribute("data-user")] ?? (el.getAttribute("data-user") === "area" ? user.zone : null);
+    if (v === undefined || v === null || v === "") return;
+    if (el.tagName === "INPUT") el.value = v; else el.textContent = v;
+  });
+}
 
-// Default icon สำหรับหมวดที่ไม่มีใน map
-const DEFAULT_ICON = { icon: "category", color: "#6b7280" };
+async function loadNotifyBadge() {
+  try {
+    if (!window.currentUser?.id) return;
+    const { count, error } = await supabaseClient
+      .from("notifications").select("*", { count: "exact", head: true })
+      .eq("user_id", window.currentUser.id).eq("is_read", false);
+    if (error) throw error;
+    const b = document.getElementById("notifyBadge");
+    if (b && count > 0) { b.textContent = count > 99 ? "99+" : count; b.hidden = false; }
+  } catch (e) {
+    console.warn("โหลดจำนวนแจ้งเตือนไม่สำเร็จ:", e?.message);
+  }
+}
 
 // =====================================================
-// 🛍️ OPEN PRODUCT MODAL
+// ร้านค้า
 // =====================================================
-window.openProductModal = async function (categoryId, categoryName) {
-  // ถ้าเป็นหมวด "อื่นๆ" ให้เปิด input พิมพ์เอง
-  const iconInfo = CATEGORY_ICON_MAP[categoryName];
-  if (iconInfo?.isCustom) {
-    openCustomProductInput();
-    return;
+async function loadCustomerList(retryCount = 0) {
+  const sel = document.getElementById("customer");
+  if (!sel) return;
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">⏳ กำลังโหลดร้านค้า...</option>';
+  sel.disabled = true;
+  try {
+    const { data, error } = await supabaseClient.from("shops").select("id, shop_name").order("shop_name");
+    if (error) throw error;
+    sel.innerHTML = '<option value="">-- เลือกร้านค้า / ลูกค้า --</option>';
+    sel.disabled = false;
+    const frag = document.createDocumentFragment();
+    (data || []).forEach((s) => frag.appendChild(new Option(s.shop_name, s.shop_name)));
+    sel.appendChild(frag);
+    if (keep) setCustomerValue(keep);
+  } catch (err) {
+    console.error("❌ Error loading shops:", err);
+    sel.disabled = false;
+    if (retryCount < 2) { await delay(1500); return loadCustomerList(retryCount + 1); }
+    sel.innerHTML = '<option value="">❌ โหลดไม่สำเร็จ - แตะเพื่อลองใหม่</option>';
+    sel.addEventListener("focus", () => loadCustomerList(), { once: true });
+  }
+}
+
+function setCustomerValue(name) {
+  const sel = document.getElementById("customer");
+  if (!sel || !name) return;
+  if (![...sel.options].some((o) => o.value === name)) sel.add(new Option(name, name));
+  sel.value = name;
+}
+
+// =====================================================
+// หมวดสินค้า
+// =====================================================
+async function loadCategories() {
+  try {
+    const { data, error } = await supabaseClient.from("categories").select("id, name").order("name");
+    if (error) throw error;
+    categories = data || [];
+    categoriesState = "ok";
+  } catch (err) {
+    console.error("❌ loadCategories error:", err);
+    categoriesState = "error";
+  }
+  const box = document.querySelector(".cv-item.is-open .cv-cats");
+  if (box) box.innerHTML = categoriesHtml();
+}
+
+function categoriesHtml() {
+  if (categoriesState === "loading") return '<div class="cv-empty">กำลังโหลดหมวดสินค้า...</div>';
+  if (categoriesState === "error" || !categories.length)
+    return '<div class="cv-empty is-error">โหลดหมวดสินค้าไม่สำเร็จ — พิมพ์ชื่อสินค้าเองในช่องด้านล่างได้</div>';
+  return categories.map((c) => {
+    const { icon, color } = CATEGORY_ICON_MAP[c.name] || DEFAULT_ICON;
+    return `<button type="button" class="cv-cat" data-cat-id="${esc(c.id)}" data-cat-name="${esc(c.name)}">
+      <span class="material-symbols-outlined" style="color:${color}">${icon}</span>${esc(c.name)}</button>`;
+  }).join("");
+}
+
+// =====================================================
+// แสดงรายการสินค้า
+// =====================================================
+function renderItems() {
+  const box = document.getElementById("cfItems");
+  if (!box) return;
+  box.innerHTML = items.map((it, i) => (it.uid === openUid ? openItemHtml(it, i) : closedItemHtml(it, i))).join("");
+  updateStatus();
+}
+
+function thumbHtml(it) {
+  const img = it.files.find((f) => f.kind === "image")?.url || it.savedMedia.find((u) => !isVideoUrl(u));
+  const n = mediaCount(it);
+  const inner = img
+    ? `<img src="${esc(img)}" alt="" loading="lazy">`
+    : `<span class="material-symbols-outlined">${n ? "videocam" : "hide_image"}</span>`;
+  return `<div class="cv-thumb">${inner}${n > 1 ? `<i>${n}</i>` : ""}</div>`;
+}
+
+function closedItemHtml(it, i) {
+  const miss = itemMissing(it);
+  const meta = [it.qty && `จำนวน ${esc(it.qty)}`, it.buyDate && `เปิดบิล ${formatDate(it.buyDate)}`].filter(Boolean).join(" · ");
+  return `
+  <div class="cv-item ${miss.length ? "is-warn" : "is-ok"}" data-uid="${it.uid}">
+    <div class="cv-item-sum" data-act="open">
+      <span class="cv-idx">${i + 1}</span>
+      ${thumbHtml(it)}
+      <div class="cv-sum-text">
+        <b>${esc(it.product || "ยังไม่ระบุสินค้า")}</b>
+        <small>${meta || "&nbsp;"}</small>
+        <div class="cv-tags">
+          ${it.types.map((t) => `<span class="cv-tag">${esc(t)}</span>`).join("")}
+          ${miss.length ? `<span class="cv-tag is-warn">ยังขาด: ${miss.join(", ")}</span>` : '<span class="cv-tag is-ok">ครบแล้ว</span>'}
+        </div>
+      </div>
+      <div class="cv-item-acts">
+        <button type="button" class="cv-sbtn" data-act="open"><span class="material-symbols-outlined">edit</span><span class="t">แก้ไข</span></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function openItemHtml(it, i) {
+  const other = it.types.includes("อื่นๆ");
+  return `
+  <div class="cv-item is-open" data-uid="${it.uid}">
+    <div class="cv-item-sum">
+      <span class="cv-idx">${i + 1}</span>
+      <div class="cv-sum-text">
+        <b>รายการที่ ${i + 1} — กำลังกรอก</b>
+        <small>เลือกสินค้า ปัญหา และแนบรูปของสินค้านี้</small>
+      </div>
+      <div class="cv-item-acts">
+        ${items.length > 1 || !isBlank(it) ? `<button type="button" class="cv-sbtn is-danger" data-act="remove"><span class="material-symbols-outlined">delete</span><span class="t">${items.length > 1 ? "ลบรายการ" : "ล้างรายการ"}</span></button>` : ""}
+      </div>
+    </div>
+    <div class="cv-item-body">
+      <div class="cv-sub"><span class="material-symbols-outlined cv-c-green">inventory_2</span>สินค้า <span class="cv-opt">แตะหมวดเพื่อเลือก หรือพิมพ์ชื่อเองในช่องด้านล่าง</span></div>
+      <div class="cv-cats">${categoriesHtml()}</div>
+      <div class="cv-grid4">
+        <div class="cv-field"><label>ชื่อสินค้า <em class="cv-req">*</em></label>
+          <input type="text" data-field="product" value="${esc(it.product)}" placeholder="เลือกจากหมวด หรือพิมพ์เอง"></div>
+        <div class="cv-field"><label>จำนวน (ระบุหน่วย) <em class="cv-req">*</em></label>
+          <input type="text" data-field="qty" value="${esc(it.qty)}" placeholder="เช่น 10 ม้วน"></div>
+        <div class="cv-field"><label>วันที่เปิดบิล <span class="cv-opt">(ถ้ามี)</span></label>
+          <input type="date" data-field="buyDate" value="${esc(it.buyDate)}"></div>
+        <div class="cv-field"><label>วันที่ผลิต <span class="cv-opt">(ถ้ามี)</span></label>
+          <input type="date" data-field="mfgDate" value="${esc(it.mfgDate)}"></div>
+      </div>
+
+      <div class="cv-sub"><span class="material-symbols-outlined" style="color:#dc2626">error</span>ปัญหาที่พบ <em class="cv-req">*</em> <span class="cv-opt">เลือกได้หลายข้อ</span></div>
+      <div class="cv-chips">
+        ${CLAIM_TYPES.map((t) => `<button type="button" class="cv-chip${it.types.includes(t) ? " is-on" : ""}" data-type="${esc(t)}" aria-pressed="${it.types.includes(t)}">${esc(t)}</button>`).join("")}
+      </div>
+      <div class="cv-field cv-detail">
+        <label>รายละเอียดปัญหา <span class="cv-opt${other ? " is-required" : ""}" data-detail-hint>${other ? "(เลือก “อื่นๆ” ต้องกรอก)" : "(ถ้ามี)"}</span></label>
+        <textarea data-field="detail" rows="3" placeholder="เช่น ลักษณะความเสียหาย จุดที่พบปัญหา สภาพการใช้งาน...">${esc(it.detail)}</textarea>
+      </div>
+
+      <div class="cv-sub"><span class="material-symbols-outlined" style="color:#2563eb">photo_camera</span>รูป / วิดีโอของสินค้านี้ <em class="cv-req">*</em></div>
+      <div class="cv-media">
+        ${it.savedMedia.map((u) => `
+          <div class="cv-media-box is-saved">
+            ${isVideoUrl(u) ? `<video src="${esc(u)}" muted playsinline preload="metadata"></video><span class="material-symbols-outlined cv-media-ic">videocam</span>` : `<img src="${esc(u)}" alt="" loading="lazy">`}
+            <button type="button" class="cv-media-del" data-del-saved="${esc(u)}" title="ลบไฟล์นี้">✕</button>
+          </div>`).join("")}
+        ${it.files.map((f, idx) => `
+          <div class="cv-media-box">
+            ${f.kind === "video" ? `<video src="${esc(f.url)}" muted playsinline preload="metadata"></video><span class="material-symbols-outlined cv-media-ic">videocam</span>` : `<img src="${esc(f.url)}" alt="">`}
+            <button type="button" class="cv-media-del" data-del-file="${idx}" title="ลบไฟล์นี้">✕</button>
+          </div>`).join("")}
+        <label class="cv-add" title="ถ่าย/เลือกรูป">
+          <span class="material-symbols-outlined">add_a_photo</span>เพิ่มรูป
+          <input type="file" accept="image/*" multiple hidden data-pick="image">
+        </label>
+        <label class="cv-add" title="ถ่าย/เลือกวิดีโอ">
+          <span class="material-symbols-outlined">videocam</span>เพิ่มวิดีโอ
+          <input type="file" accept="video/*" multiple hidden data-pick="video">
+        </label>
+      </div>
+      <p class="cv-media-note">ถ่ายให้เห็นจุดที่เสียหาย และฉลาก/ล็อตสินค้า อย่างน้อย 1 ไฟล์</p>
+
+      <div class="cv-done-row">
+        <button type="button" class="cv-btn is-primary" data-act="done"><span class="material-symbols-outlined">check</span>เสร็จรายการนี้</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---------- สรุป + แถบล่าง ----------
+function updateStatus() {
+  const customer = document.getElementById("customer")?.value || "";
+  const claimDate = document.getElementById("claimDate")?.value || "";
+  const filled = items.filter((it) => !isBlank(it));
+  const countLabel = `${Math.max(filled.length, 1)} รายการ`;
+
+  const cnt = document.getElementById("cfItemCount");
+  if (cnt) cnt.textContent = `${items.length} รายการ`;
+
+  const shopBox = document.querySelector(".cv-sum-shop");
+  document.getElementById("cfSumShop").textContent = customer || "ยังไม่เลือกร้าน";
+  document.getElementById("cfSumMeta").textContent = `${claimDate ? formatDate(claimDate) : "—"} · ${filled.length} รายการ`;
+  shopBox?.classList.toggle("is-missing", !customer);
+
+  const list = document.getElementById("cfSumList");
+  if (list) {
+    list.innerHTML = items.map((it, i) => {
+      const miss = itemMissing(it);
+      const cur = it.uid === openUid;
+      const cls = cur ? "is-cur" : miss.length ? "is-warn" : "is-ok";
+      const icon = cur ? "edit" : miss.length ? "error" : "check_circle";
+      const note = cur ? "กำลังกรอก" : miss.length ? `ขาด${miss[0]}${miss.length > 1 ? ` +${miss.length - 1}` : ""}` : "";
+      return `<li class="${cls}" data-goto="${it.uid}"><span class="material-symbols-outlined">${icon}</span>
+        <span class="t">${i + 1}. ${esc(it.product || "ยังไม่ระบุสินค้า")}</span>${note ? `<em>${esc(note)}</em>` : ""}</li>`;
+    }).join("");
   }
 
+  // แถบล่าง
+  const problems = [];
+  if (!customer) problems.push("ร้าน");
+  const incomplete = filled.filter((it) => itemMissing(it).length).length;
+  const ready = document.getElementById("cfReady");
+  const text = document.getElementById("cfReadyText");
+  let msg;
+  if (!filled.length) msg = customer ? "เพิ่มสินค้าที่ต้องการเคลมอย่างน้อย 1 รายการ" : "เลือกร้านค้าและเพิ่มสินค้าที่ต้องการเคลม";
+  else if (!customer) msg = "ยังไม่ได้เลือกร้านค้า แตะเพื่อเลือก";
+  else if (incomplete) msg = `อีก ${incomplete} รายการยังไม่ครบ แตะเพื่อดู`;
+  else msg = `ข้อมูลครบ ส่งเคลมได้เลย (${filled.length} รายการ)`;
+  const allOk = !!customer && filled.length > 0 && !incomplete;
+  if (text) text.textContent = msg;
+  ready?.classList.toggle("is-ready", allOk);
+
+  const sub = document.getElementById("cfSubmitLabel");
+  if (sub) sub.textContent = filled.length > 1 ? `ส่งเคลม ${filled.length} รายการ` : "ส่งเคลม";
+  void countLabel;
+}
+
+// ---------- เปิด / ปิด / ลบรายการ ----------
+function openItem(u, scroll = true) {
+  openUid = u;
+  renderItems();
+  if (scroll) {
+    const el = document.querySelector(`.cv-item[data-uid="${u}"]`);
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function flashItem(u) {
+  const el = document.querySelector(`.cv-item[data-uid="${u}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("cf-flash"); void el.offsetWidth; el.classList.add("cf-flash");
+}
+
+function flashSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("cf-flash"); void el.offsetWidth; el.classList.add("cf-flash");
+}
+
+function revokeFiles(it) { it.files.forEach((f) => { try { URL.revokeObjectURL(f.url); } catch (_) {} }); }
+
+function removeItem(u) {
+  const it = findItem(u);
+  if (!it) return;
+  if (!isBlank(it) && !confirm(`ลบรายการ “${it.product || "สินค้านี้"}” ออกจากการเคลม?`)) return;
+  if (it.rowId) removedRowIds.push(it.rowId);
+  revokeFiles(it);
+  if (items.length === 1) {
+    items = [newItem()];
+    openUid = items[0].uid;
+  } else {
+    const idx = items.indexOf(it);
+    items.splice(idx, 1);
+    if (openUid === u) openUid = null;
+  }
+  renderItems();
+}
+
+function addItem() {
+  const cur = findItem(openUid);
+  if (cur && isBlank(cur)) { flashItem(cur.uid); showToast("กรอกรายการนี้ก่อน แล้วค่อยเพิ่มรายการใหม่", "info"); return; }
+  const it = newItem();
+  items.push(it);
+  openItem(it.uid);
+}
+
+// =====================================================
+// Event ต่างๆ
+// =====================================================
+function setupStaticEvents() {
+  const box = document.getElementById("cfItems");
+
+  box.addEventListener("click", (e) => {
+    const itemEl = e.target.closest(".cv-item");
+    if (!itemEl) return;
+    const u = itemEl.dataset.uid;
+    const it = findItem(u);
+    if (!it) return;
+
+    const delSaved = e.target.closest("[data-del-saved]");
+    if (delSaved) {
+      e.preventDefault();
+      if (!confirm("ลบไฟล์ที่แนบไว้แล้วนี้ออก?")) return;
+      it.savedMedia = it.savedMedia.filter((x) => x !== delSaved.dataset.delSaved);
+      renderItems();
+      return;
+    }
+    const delFile = e.target.closest("[data-del-file]");
+    if (delFile) {
+      e.preventDefault();
+      const [f] = it.files.splice(Number(delFile.dataset.delFile), 1);
+      if (f) URL.revokeObjectURL(f.url);
+      renderItems();
+      return;
+    }
+    const chip = e.target.closest(".cv-chip");
+    if (chip) {
+      const t = chip.dataset.type;
+      it.types = it.types.includes(t) ? it.types.filter((x) => x !== t) : [...it.types, t];
+      chip.classList.toggle("is-on", it.types.includes(t));
+      chip.setAttribute("aria-pressed", it.types.includes(t));
+      const hint = itemEl.querySelector("[data-detail-hint]");
+      if (hint) {
+        const other = it.types.includes("อื่นๆ");
+        hint.textContent = other ? "(เลือก “อื่นๆ” ต้องกรอก)" : "(ถ้ามี)";
+        hint.classList.toggle("is-required", other);
+      }
+      updateStatus();
+      return;
+    }
+    const cat = e.target.closest(".cv-cat");
+    if (cat) { openProductModal(cat.dataset.catId, cat.dataset.catName); return; }
+
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "open" && openUid !== u) openItem(u);
+    else if (act === "remove") removeItem(u);
+    else if (act === "done") {
+      const miss = itemMissing(it);
+      openUid = null;
+      renderItems();
+      if (miss.length && !isBlank(it)) showToast(`บันทึกรายการไว้แล้ว แต่ยังขาด: ${miss.join(", ")}`, "warning");
+      document.getElementById("cfAddItem")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  });
+
+  box.addEventListener("input", (e) => {
+    const f = e.target.dataset?.field;
+    if (!f) return;
+    const it = findItem(e.target.closest(".cv-item")?.dataset.uid);
+    if (it) { it[f] = e.target.value; updateStatus(); }
+  });
+
+  box.addEventListener("change", (e) => {
+    const kind = e.target.dataset?.pick;
+    if (!kind) return;
+    const it = findItem(e.target.closest(".cv-item")?.dataset.uid);
+    if (!it) return;
+    const picked = Array.from(e.target.files || []).filter((file) => file.type.startsWith(kind + "/") || (!file.type && kind === "image"));
+    picked.forEach((file) => it.files.push({ file, kind, url: URL.createObjectURL(file) }));
+    e.target.value = "";
+    if (picked.length) renderItems();
+  });
+
+  document.getElementById("cfAddItem")?.addEventListener("click", addItem);
+
+  ["customer", "claimDate"].forEach((id) => {
+    const el = document.getElementById(id);
+    el?.addEventListener("change", updateStatus);
+    el?.addEventListener("input", updateStatus);
+  });
+
+  document.getElementById("cfSumList")?.addEventListener("click", (e) => {
+    const li = e.target.closest("[data-goto]");
+    if (!li) return;
+    if (openUid !== li.dataset.goto) openItem(li.dataset.goto);
+    else flashItem(li.dataset.goto);
+  });
+  document.querySelector(".cv-sum-shop")?.addEventListener("click", () => flashSection("cfSecCustomer"));
+
+  document.getElementById("cfReady")?.addEventListener("click", () => {
+    if (!document.getElementById("customer").value) { flashSection("cfSecCustomer"); return; }
+    const bad = items.find((it) => !isBlank(it) && itemMissing(it).length) || items.find(isBlank);
+    if (bad) { if (openUid !== bad.uid) openItem(bad.uid, false); flashItem(bad.uid); }
+  });
+}
+
+// =====================================================
+// หน้าต่างเลือกสินค้า (ใส่ชื่อลงรายการที่เปิดอยู่)
+// =====================================================
+function setOpenProduct(name) {
+  const it = findItem(openUid);
+  if (!it) return;
+  it.product = name;
+  const input = document.querySelector(`.cv-item[data-uid="${it.uid}"] [data-field="product"]`);
+  if (input) input.value = name;
+  updateStatus();
+}
+
+window.openProductModal = async function (categoryId, categoryName) {
+  if (CATEGORY_ICON_MAP[categoryName]?.isCustom) { openCustomProductInput(); return; }
   const modal = document.getElementById("productModal");
   if (!modal) return;
   modal.style.display = "flex";
   modal._currentCategoryId = categoryId;
-  modal._currentCategoryName = categoryName;
   modal._readyToClose = false;
   setTimeout(() => { modal._readyToClose = true; }, 150);
   await showProductList(categoryId);
 };
 
-// =====================================================
-// ✏️ CUSTOM PRODUCT INPUT (สำหรับหมวด "อื่นๆ")
-// =====================================================
 function openCustomProductInput() {
   const modal = document.getElementById("productModal");
   if (!modal) return;
-  
   modal.style.display = "flex";
   modal._readyToClose = false;
   setTimeout(() => { modal._readyToClose = true; }, 150);
-
-  const modalBody = document.getElementById("modalBody");
-  modalBody.innerHTML = `
+  document.getElementById("modalBody").innerHTML = `
     <div class="custom-product-container">
       <p class="modal-step-label">✏️ กรอกชื่อสินค้าเอง</p>
-      <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 16px;">
-        สำหรับสินค้าที่ไม่อยู่ในหมวดหมู่อื่น
-      </p>
-      
-      <div class="form-group" style="margin-bottom: 20px;">
-        <label for="customProductName">ชื่อสินค้า <span style="color:#ef4444">*</span></label>
-        <input 
-          type="text" 
-          id="customProductName" 
-          placeholder="พิมพ์ชื่อสินค้าที่ต้องการเคลม..."
-          style="font-size: 16px;"
-          autofocus
-        >
+      <div class="form-group">
+        <label for="customProductName">ชื่อสินค้า <span style="color:#dc2626">*</span></label>
+        <input type="text" id="customProductName" placeholder="พิมพ์ชื่อสินค้าที่ต้องการเคลม...">
       </div>
-      
-      <div class="form-group" style="margin-bottom: 20px;">
+      <div class="form-group">
         <label for="customProductSpec">รายละเอียด/สเปค (ถ้ามี)</label>
-        <input 
-          type="text" 
-          id="customProductSpec" 
-          placeholder="เช่น ขนาด, สี, รุ่น..."
-        >
+        <input type="text" id="customProductSpec" placeholder="เช่น ขนาด, สี, รุ่น...">
       </div>
-      
-      <button class="modal-confirm-btn" onclick="confirmCustomProduct()">
-        ✅ ยืนยันเลือกสินค้านี้
-      </button>
-    </div>
-  `;
-
-  // Focus input
-  setTimeout(() => {
-    document.getElementById("customProductName")?.focus();
-  }, 100);
-
-  // Enter key to confirm
+      <button type="button" class="modal-confirm-btn" onclick="confirmCustomProduct()">✅ ยืนยันเลือกสินค้านี้</button>
+    </div>`;
   const nameInput = document.getElementById("customProductName");
-  nameInput?.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") {
-      confirmCustomProduct();
-    }
-  });
+  setTimeout(() => nameInput?.focus(), 100);
+  nameInput?.addEventListener("keypress", (e) => { if (e.key === "Enter") window.confirmCustomProduct(); });
 }
 
-window.confirmCustomProduct = function() {
-  const nameInput = document.getElementById("customProductName");
-  const specInput = document.getElementById("customProductSpec");
-  
-  const productName = nameInput?.value?.trim();
-  const productSpec = specInput?.value?.trim();
-  
-  if (!productName) {
-    showToast("กรุณากรอกชื่อสินค้า", "warning");
-    nameInput?.focus();
-    return;
-  }
-  
-  // รวมชื่อ + สเปค
-  const fullProductName = productSpec 
-    ? `${productName} (${productSpec})`
-    : productName;
-  
-  document.getElementById("product").value = fullProductName;
-  closeProductModal();
-  showToast(`เลือกสินค้า: ${fullProductName}`);
+window.confirmCustomProduct = function () {
+  const name = document.getElementById("customProductName")?.value?.trim();
+  const spec = document.getElementById("customProductSpec")?.value?.trim();
+  if (!name) { showToast("กรุณากรอกชื่อสินค้า", "warning"); document.getElementById("customProductName")?.focus(); return; }
+  const full = spec ? `${name} (${spec})` : name;
+  setOpenProduct(full);
+  window.closeProductModal();
+  showToast(`เลือกสินค้า: ${full}`);
 };
 
-// =====================================================
-// 📋 STEP 1: แสดงรายการสินค้าในหมวด
-// =====================================================
 async function showProductList(categoryId) {
-  const modalBody = document.getElementById("modalBody");
-  modalBody.innerHTML = '<p class="modal-loading">⏳ กำลังโหลดสินค้า...</p>';
-
+  const body = document.getElementById("modalBody");
+  body.innerHTML = '<p class="modal-loading">⏳ กำลังโหลดสินค้า...</p>';
   try {
-    const { data, error } = await supabaseClient
-      .from("products").select("id, name")
-      .eq("category_id", categoryId).order("name");
+    const { data, error } = await supabaseClient.from("products").select("id, name").eq("category_id", categoryId).order("name");
     if (error) throw error;
-
-    if (!data || data.length === 0) {
-      modalBody.innerHTML = '<p class="modal-empty">📭 ไม่มีสินค้าในหมวดนี้</p>';
-      return;
-    }
-
-    modalBody.innerHTML = `
-      <p class="modal-step-label">📦 เลือกสินค้าที่ต้องการเคลม</p>
-      <div class="modal-list" id="productListContainer"></div>`;
-
+    if (!data?.length) { body.innerHTML = '<p class="modal-empty">📭 ไม่มีสินค้าในหมวดนี้</p>'; return; }
+    body.innerHTML = '<p class="modal-step-label">📦 เลือกสินค้าที่ต้องการเคลม</p><div class="modal-list" id="productListContainer"></div>';
     const container = document.getElementById("productListContainer");
-    data.forEach((product) => {
+    data.forEach((p) => {
       const item = document.createElement("div");
       item.className = "modal-list-item";
-      item.innerHTML = `<span>${product.name}</span><span class="modal-arrow">›</span>`;
-      item.addEventListener("click", (e) => {
-        e.stopPropagation();
-        showAttributeSelectors(product.id, product.name);
-      });
+      item.innerHTML = `<span>${esc(p.name)}</span><span class="modal-arrow">›</span>`;
+      item.addEventListener("click", (e) => { e.stopPropagation(); showAttributeSelectors(p.id, p.name); });
       container.appendChild(item);
     });
   } catch (err) {
     console.error("❌ Error loading products:", err);
-    modalBody.innerHTML = `
-      <p class="modal-error">❌ โหลดสินค้าไม่สำเร็จ: ${err.message}</p>
-      <button onclick="showProductList('${categoryId}')" style="margin:20px auto;display:block;padding:10px 20px;background:#0d9488;color:white;border:none;border-radius:8px;cursor:pointer;font-family:inherit;">ลองใหม่</button>`;
+    body.innerHTML = `<p class="modal-error">❌ โหลดสินค้าไม่สำเร็จ: ${esc(err.message)}</p>
+      <button type="button" class="modal-confirm-btn" id="cvRetryProducts">ลองใหม่</button>`;
+    document.getElementById("cvRetryProducts")?.addEventListener("click", () => showProductList(categoryId));
   }
 }
 
-// =====================================================
-// 📦 STEP 2: แสดง Attributes
-// =====================================================
 async function showAttributeSelectors(productId, productName) {
-  const modalBody = document.getElementById("modalBody");
-  const modal     = document.getElementById("productModal");
-
-  modalBody.innerHTML = '<p class="modal-loading">⏳ กำลังโหลดข้อมูลสินค้า...</p>';
-  modal._currentProductId   = productId;
-  modal._currentProductName = productName;
-  modal._selectedAttrs      = {};
-
+  const body = document.getElementById("modalBody");
+  const modal = document.getElementById("productModal");
+  body.innerHTML = '<p class="modal-loading">⏳ กำลังโหลดข้อมูลสินค้า...</p>';
+  const selected = {};
+  const compose = () => {
+    const parts = Object.values(selected).filter(Boolean);
+    return parts.length ? `${productName} ${parts.join(" ")}` : productName;
+  };
   try {
-    const { data: attrs, error: attrErr } = await supabaseClient
-      .from("attributes")
-      .select("id, name, input_type, order_no")
-      .eq("product_id", productId)
-      .order("order_no");
-
-    if (attrErr) throw attrErr;
-
-    // ไม่มี attribute → ใช้ชื่อสินค้าตรง
-    if (!attrs || attrs.length === 0) {
-      document.getElementById("product").value = productName;
-      closeProductModal();
+    const { data: attrs, error } = await supabaseClient
+      .from("attributes").select("id, name, input_type, order_no").eq("product_id", productId).order("order_no");
+    if (error) throw error;
+    if (!attrs?.length) {
+      setOpenProduct(productName);
+      window.closeProductModal();
       showToast(`เลือกสินค้า: ${productName}`);
       return;
     }
-
-    // โหลด options ทุก attribute พร้อมกัน
     const optionResults = await Promise.all(
-      attrs.map((attr) =>
-        supabaseClient.from("attribute_options")
-          .select("id, value")
-          .eq("attribute_id", attr.id)
-          .order("value")
-      )
+      attrs.map((a) => supabaseClient.from("attribute_options").select("id, value").eq("attribute_id", a.id).order("value"))
     );
+    body.innerHTML = "";
 
-    // Build UI
-    modalBody.innerHTML = "";
-
-    const backBtn = document.createElement("button");
-    backBtn.className = "modal-back-btn";
-    backBtn.innerHTML = "‹ ย้อนกลับ";
-    backBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showProductList(modal._currentCategoryId);
-    });
-    modalBody.appendChild(backBtn);
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "modal-back-btn";
+    back.textContent = "‹ ย้อนกลับ";
+    back.addEventListener("click", (e) => { e.stopPropagation(); showProductList(modal._currentCategoryId); });
+    body.appendChild(back);
 
     const label = document.createElement("p");
     label.className = "modal-step-label";
-    label.innerHTML = `🔧 เลือกสเปคของ: <strong>${productName}</strong>`;
-    modalBody.appendChild(label);
+    label.innerHTML = `🔧 เลือกสเปคของ: <strong>${esc(productName)}</strong>`;
+    body.appendChild(label);
 
-    const attrContainer = document.createElement("div");
-    attrContainer.className = "modal-attr-selectors";
-    modalBody.appendChild(attrContainer);
-
-    function updateProductInput() {
-      const parts = Object.values(modal._selectedAttrs).filter(Boolean);
-      document.getElementById("product").value =
-        parts.length > 0 ? `${productName} ${parts.join(" ")}` : productName;
-    }
+    const wrap = document.createElement("div");
+    wrap.className = "modal-attr-selectors";
+    body.appendChild(wrap);
 
     attrs.forEach((attr, idx) => {
       const options = optionResults[idx].data || [];
-
       const group = document.createElement("div");
       group.className = "modal-attr-group";
-
-      const attrLabel = document.createElement("p");
-      attrLabel.className = "modal-attr-label";
-      attrLabel.textContent = `🔹 ${attr.name}`;
-      group.appendChild(attrLabel);
-
-      if (options.length === 0) {
+      const l = document.createElement("p");
+      l.className = "modal-attr-label";
+      l.textContent = `🔹 ${attr.name}`;
+      group.appendChild(l);
+      if (!options.length) {
         const input = document.createElement("input");
         input.type = "text";
         input.className = "modal-attr-input";
         input.placeholder = `ระบุ${attr.name}`;
-        input.addEventListener("input", (e) => {
-          e.stopPropagation();
-          modal._selectedAttrs[attr.name] = e.target.value;
-          updateProductInput();
-        });
+        input.addEventListener("input", (e) => { selected[attr.name] = e.target.value; });
         group.appendChild(input);
       } else {
-        const chipWrap = document.createElement("div");
-        chipWrap.className = "modal-chip-wrap";
+        const chips = document.createElement("div");
+        chips.className = "modal-chip-wrap";
         options.forEach((opt) => {
           const chip = document.createElement("div");
           chip.className = "modal-chip";
           chip.textContent = opt.value;
           chip.addEventListener("click", (e) => {
             e.stopPropagation();
-            chipWrap.querySelectorAll(".modal-chip").forEach((c) => c.classList.remove("selected"));
+            chips.querySelectorAll(".modal-chip").forEach((c) => c.classList.remove("selected"));
             chip.classList.add("selected");
-            modal._selectedAttrs[attr.name] = opt.value;
-            updateProductInput();
+            selected[attr.name] = opt.value;
           });
-          chipWrap.appendChild(chip);
+          chips.appendChild(chip);
         });
-        group.appendChild(chipWrap);
+        group.appendChild(chips);
       }
-
-      attrContainer.appendChild(group);
+      wrap.appendChild(group);
     });
 
-    const confirmBtn = document.createElement("button");
-    confirmBtn.className = "modal-confirm-btn";
-    confirmBtn.innerHTML = "✅ ยืนยันเลือกสินค้านี้";
-    confirmBtn.addEventListener("click", (e) => {
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "modal-confirm-btn";
+    ok.textContent = "✅ ยืนยันเลือกสินค้านี้";
+    ok.addEventListener("click", (e) => {
       e.stopPropagation();
-      const productVal = document.getElementById("product").value;
-      showToast(`เลือกสินค้า: ${productVal}`);
-      closeProductModal();
+      const v = compose();
+      setOpenProduct(v);
+      showToast(`เลือกสินค้า: ${v}`);
+      window.closeProductModal();
     });
-    modalBody.appendChild(confirmBtn);
-
-    document.getElementById("product").value = productName;
+    body.appendChild(ok);
   } catch (err) {
     console.error("❌ Error loading attributes:", err);
-    modalBody.innerHTML = `
-      <p class="modal-error">❌ โหลดข้อมูลไม่สำเร็จ: ${err.message}</p>
-      <button onclick="closeProductModal()" style="margin:20px auto;display:block;padding:10px 20px;background:#6b7280;color:white;border:none;border-radius:8px;cursor:pointer;font-family:inherit;">ปิด</button>`;
+    body.innerHTML = `<p class="modal-error">❌ โหลดข้อมูลไม่สำเร็จ: ${esc(err.message)}</p>`;
   }
 }
 
-// =====================================================
-// ❌ CLOSE MODAL
-// =====================================================
 window.closeProductModal = function () {
   const modal = document.getElementById("productModal");
   if (modal) { modal.style.display = "none"; modal._readyToClose = false; }
-  updateChecklist();
+  updateStatus();
 };
 
 function setupModalOverlay() {
   const modal = document.getElementById("productModal");
-  if (!modal) return;
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal && modal._readyToClose) closeProductModal();
-  });
+  modal?.addEventListener("click", (e) => { if (e.target === modal && modal._readyToClose) window.closeProductModal(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal?.style.display === "flex") window.closeProductModal(); });
 }
 
-function setTodayDate() {
-  const today = new Date().toISOString().split("T")[0];
-  const claimDateInput = document.getElementById("claimDate");
-  if (claimDateInput) claimDateInput.value = today;
+// =====================================================
+// ตรวจข้อมูล
+// =====================================================
+function validate(full) {
+  if (!document.getElementById("claimDate").value) { showToast("กรุณาเลือกวันที่แจ้งเคลม", "warning"); flashSection("cfSecCustomer"); return null; }
+  if (!document.getElementById("customer").value) { showToast("กรุณาเลือกร้านค้า / ลูกค้า", "warning"); flashSection("cfSecCustomer"); return null; }
+  const list = items.filter((it) => !isBlank(it));
+  if (!list.length) {
+    showToast("กรุณาเพิ่มสินค้าที่ต้องการเคลมอย่างน้อย 1 รายการ", "warning");
+    if (items[0]) { if (openUid !== items[0].uid) openItem(items[0].uid, false); flashItem(items[0].uid); }
+    return null;
+  }
+  for (const it of list) {
+    const miss = full ? itemMissing(it) : itemMissing(it).filter((m) => m === "ชื่อสินค้า" || m === "จำนวน");
+    if (miss.length) {
+      const n = items.indexOf(it) + 1;
+      showToast(`รายการที่ ${n} ยังขาด: ${miss.join(", ")}`, "warning");
+      if (openUid !== it.uid) openItem(it.uid, false);
+      flashItem(it.uid);
+      return null;
+    }
+  }
+  if (!window.currentUser?.id) { showToast("ไม่พบข้อมูลผู้ใช้ กรุณาล็อกอินใหม่", "error"); return null; }
+  return list;
 }
 
-function setupEventListeners() {
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) logoutBtn.addEventListener("click", logout);
+// =====================================================
+// บันทึกลงฐานข้อมูล
+// =====================================================
+const isGroupColError = (err) => /claim_group_id/i.test(`${err?.message || ""} ${err?.details || ""} ${err?.hint || ""}`);
+
+// insert/update 1 แถว — ถ้ายังไม่มีคอลัมน์ claim_group_id จะลองใหม่โดยไม่ส่งคอลัมน์นี้
+async function writeRow(row, rowId) {
+  const payload = { ...row };
+  if (!groupColOk) delete payload.claim_group_id;
+  const run = () => rowId
+    ? supabaseClient.from("claims").update(payload).eq("id", rowId).select("id").single()
+    : supabaseClient.from("claims").insert([payload]).select("id").single();
+  let { data, error } = await run();
+  if (error && groupColOk && isGroupColError(error)) {
+    console.warn("⚠️ ยังไม่มีคอลัมน์ claim_group_id ในตาราง claims — บันทึกแบบไม่ผูกกลุ่ม (รัน SQL ในวิธีติดตั้งเพื่อเปิดใช้)");
+    groupColOk = false;
+    delete payload.claim_group_id;
+    ({ data, error } = await run());
+  }
+  if (error) throw error;
+  return data.id;
 }
 
-function setupMediaUpload() {
-  document.getElementById("imageInput")?.addEventListener("change", handleImageUpload);
-  document.getElementById("videoInput")?.addEventListener("change", handleVideoUpload);
-}
-
-function setupClaimTypes() {
-  document.querySelectorAll(".claim-item").forEach((item) => {
-    item.addEventListener("click", function () {
-      this.classList.toggle("selected");
-      this.setAttribute("aria-pressed", this.classList.contains("selected"));
-      updateChecklist();
-    });
-    item.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); this.click(); }
-    });
-  });
-}
-
-async function loadCustomerList(retryCount = 0) {
-  const selectEl = document.getElementById("customer");
-  if (!selectEl) return;
-  selectEl.innerHTML = '<option value="">⏳ กำลังโหลดร้านค้า...</option>';
-  selectEl.disabled = true;
-  try {
-    const { data, error } = await supabaseClient.from("shops").select("id, shop_name").order("shop_name");
+async function uploadFiles(claimId, files) {
+  const results = await Promise.allSettled(files.map(async (f, i) => {
+    const ext = (f.file.name.split(".").pop() || (f.kind === "video" ? "mp4" : "jpg")).toLowerCase();
+    const folder = f.kind === "video" ? "videos" : "images";
+    const path = `${folder}/${claimId}_${i}_${Date.now()}.${ext}`;
+    const { error } = await supabaseClient.storage.from("claim-media")
+      .upload(path, f.file, { upsert: true, contentType: f.file.type || (f.kind === "video" ? "video/mp4" : "image/jpeg") });
     if (error) throw error;
-    selectEl.innerHTML = '<option value="">-- เลือกร้านค้า / ลูกค้า --</option>';
-    selectEl.disabled = false;
-    if (!data || data.length === 0) {
-      selectEl.innerHTML += '<option value="" disabled>ไม่มีข้อมูลร้านค้า</option>';
-      return;
-    }
-    const fragment = document.createDocumentFragment();
-    data.forEach((shop) => {
-      const option = document.createElement("option");
-      option.value = shop.shop_name; option.textContent = shop.shop_name;
-      fragment.appendChild(option);
-    });
-    selectEl.appendChild(fragment);
-    console.log(`✅ โหลดร้านค้า: ${data.length} ร้าน`);
-  } catch (err) {
-    console.error("❌ Error loading shops:", err);
-    selectEl.disabled = false;
-    if (retryCount < 2) {
-      console.log(`🔄 Retry ${retryCount + 1}/2...`);
-      await delay(1500);
-      return loadCustomerList(retryCount + 1);
-    }
-    selectEl.innerHTML = `<option value="">❌ โหลดไม่สำเร็จ - แตะเพื่อลองใหม่</option>`;
-    selectEl.addEventListener("focus", () => loadCustomerList(), { once: true });
-  }
-}
-
-function handleImageUpload(e) {
-  const files = Array.from(e.target.files);
-  const imageGrid = document.getElementById("imageGrid");
-  files.forEach((file) => {
-    if (!file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const previewBox = document.createElement("div");
-      previewBox.className = "upload-box preview";
-      previewBox._file = file;
-      const img = document.createElement("img");
-      img.src = event.target.result; img.alt = file.name;
-      const removeBtn = createRemoveBtn(() => { previewBox.remove(); showToast("ลบรูปแล้ว", "info"); updateChecklist(); });
-      previewBox.appendChild(img); previewBox.appendChild(removeBtn);
-      const uploadLabel = imageGrid.querySelector("label.upload-box");
-      imageGrid.insertBefore(previewBox, uploadLabel);
-      updateChecklist();
-    };
-    reader.readAsDataURL(file);
-  });
-  e.target.value = "";
-}
-
-function handleVideoUpload(e) {
-  const files = Array.from(e.target.files);
-  const videoGrid = document.getElementById("videoGrid");
-  files.forEach((file) => {
-    if (!file.type.startsWith("video/")) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const previewBox = document.createElement("div");
-      previewBox.className = "upload-box preview";
-      previewBox._file = file;
-      const video = document.createElement("video");
-      video.src = event.target.result; video.controls = true; video.muted = true; video.playsInline = true;
-      const removeBtn = createRemoveBtn(() => { previewBox.remove(); showToast("ลบวิดีโอแล้ว", "info"); updateChecklist(); });
-      previewBox.appendChild(video); previewBox.appendChild(removeBtn);
-      const uploadLabel = videoGrid.querySelector("label.upload-box");
-      videoGrid.insertBefore(previewBox, uploadLabel);
-      updateChecklist();
-    };
-    reader.readAsDataURL(file);
-  });
-  e.target.value = "";
-}
-
-function createRemoveBtn(onClick) {
-  const btn = document.createElement("button");
-  btn.className = "remove-btn"; btn.innerHTML = "✕"; btn.title = "ลบไฟล์นี้";
-  btn.style.minHeight = "unset"; btn.style.flex = "none"; btn.style.width = "30px"; btn.style.padding = "0";
-  btn.onclick = (e) => { e.stopPropagation(); onClick(); };
-  return btn;
-}
-
-function getSelectedClaimTypes() {
-  return Array.from(document.querySelectorAll(".claim-item.selected")).map((item) => item.textContent.trim());
-}
-
-// ----- สถานะความครบของฟอร์ม (ใช้ทั้ง checklist และตอนตรวจก่อนส่ง) -----
-function countMedia() {
-  const fresh = document.querySelectorAll("#imageGrid .preview, #videoGrid .preview").length;
-  return fresh + (window.currentDraftMedia?.length || 0);
-}
-
-function getFormStatus() {
-  const v = (id) => document.getElementById(id)?.value?.trim();
-  return {
-    customer: !!v("customer"),
-    product: !!v("product"),
-    qty: !!v("qty"),
-    types: getSelectedClaimTypes().length > 0,
-    media: countMedia() > 0,
-  };
-}
-
-function updateChecklist() {
-  const st = getFormStatus();
-  const keys = Object.keys(st);
-  const missing = keys.filter((k) => !st[k]).length;
-  document.querySelectorAll("#cfChecklist li").forEach((li) => {
-    li.classList.toggle("is-done", !!st[li.dataset.key]);
-  });
-  const ready = document.getElementById("cfReady");
-  const text = document.getElementById("cfReadyText");
-  if (ready) ready.classList.toggle("is-ready", missing === 0);
-  if (text) text.textContent = missing === 0 ? "ข้อมูลครบ ส่งเคลมได้เลย" : `ยังขาดอีก ${missing} อย่างก่อนส่งเคลม`;
-  const otherSelected = getSelectedClaimTypes().includes("อื่นๆ");
-  document.getElementById("cfDetailHint")?.classList.toggle("is-required", otherSelected);
-}
-
-function setupChecklist() {
-  ["customer", "product", "qty", "detail", "claimDate"].forEach((id) => {
-    const el = document.getElementById(id);
-    el?.addEventListener("input", updateChecklist);
-    el?.addEventListener("change", updateChecklist);
-  });
-  // แตะรายการใน checklist → เลื่อนไปที่ส่วนนั้น
-  document.querySelectorAll("#cfChecklist li").forEach((li) => {
-    li.addEventListener("click", () => focusSection(li.dataset.target));
-  });
-  // แตะข้อความ "ยังขาดอีก n อย่าง" ที่แถบล่าง → ไปที่ส่วนแรกที่ยังไม่ครบ
-  document.getElementById("cfReady")?.addEventListener("click", () => {
-    const st = getFormStatus();
-    const first = [...document.querySelectorAll("#cfChecklist li")].find((li) => !st[li.dataset.key]);
-    if (first) focusSection(first.dataset.target);
-  });
-  updateChecklist();
-}
-
-function focusSection(id) {
-  const sec = document.getElementById(id);
-  if (!sec) return;
-  sec.scrollIntoView({ behavior: "smooth", block: "center" });
-  sec.classList.remove("cf-flash");
-  void sec.offsetWidth;
-  sec.classList.add("cf-flash");
-}
-
-const FIELD_SECTION = { claimDate: "cfSecCustomer", customer: "cfSecCustomer", product: "cfSecProduct", qty: "cfSecProduct" };
-
-function validateForm(requireMedia = false) {
-  const fields = [
-    { id: "claimDate", label: "วันที่แจ้งเคลม" },
-    { id: "customer",  label: "ร้านค้า / ลูกค้า" },
-    { id: "product",   label: "ชื่อสินค้า" },
-    { id: "qty",       label: "จำนวน" },
-  ];
-  for (const { id, label } of fields) {
-    const el = document.getElementById(id);
-    if (!el?.value?.trim()) {
-      showToast(`กรุณากรอก: ${label}`, "warning");
-      focusSection(FIELD_SECTION[id]);
-      setTimeout(() => el?.focus({ preventScroll: true }), 300);
-      return false;
-    }
-  }
-  if (requireMedia) {
-    if (getSelectedClaimTypes().length === 0) { showToast("กรุณาเลือกปัญหาที่พบอย่างน้อย 1 ข้อ", "warning"); focusSection("cfSecTypes"); return false; }
-    if (getSelectedClaimTypes().includes("อื่นๆ") && !document.getElementById("detail").value.trim()) {
-      showToast("เลือก “อื่นๆ” แล้ว กรุณาอธิบายรายละเอียดปัญหา", "warning"); focusSection("cfSecTypes"); return false;
-    }
-    if (countMedia() === 0) { showToast("กรุณาแนบรูปภาพหรือวิดีโออย่างน้อย 1 ไฟล์", "warning"); focusSection("cfSecMedia"); return false; }
-  }
-  if (!window.currentUser?.id) { showToast("ไม่พบข้อมูลผู้ใช้ กรุณาล็อกอินใหม่", "error"); return false; }
-  return true;
-}
-
-async function uploadMediaFiles(claimId) {
+    return supabaseClient.storage.from("claim-media").getPublicUrl(path).data.publicUrl;
+  }));
   const urls = [];
-  const imagePreviews = document.querySelectorAll("#imageGrid .preview");
-  const videoPreviews = document.querySelectorAll("#videoGrid .preview");
-  const uploadFile = async (file, folder, index) => {
-    if (!file) return null;
-    const ext = file.name.split(".").pop();
-    const filePath = `${folder}/${claimId}_${index}_${Date.now()}.${ext}`;
-    const { error } = await supabaseClient.storage.from("claim-media").upload(filePath, file, { upsert: true, contentType: file.type || "image/jpeg" });
-    if (error) { console.error(`❌ Upload ${folder} error:`, error); return null; }
-    const { data: urlData } = supabaseClient.storage.from("claim-media").getPublicUrl(filePath);
-    return urlData.publicUrl;
+  let failed = 0;
+  results.forEach((r) => { if (r.status === "fulfilled" && r.value) urls.push(r.value); else { failed++; console.error("❌ Upload error:", r.reason); } });
+  return { urls, failed };
+}
+
+async function persist(list, status) {
+  const user = window.currentUser;
+  const isDraft = status === "draft";
+  const groupId = editing?.groupId || newGroupId();
+  if (editing) editing.groupId = groupId;
+  const shared = {
+    user_id: user.id,
+    emp_name: user.display_name || user.full_name,
+    area: user.area || user.zone,
+    claim_date: document.getElementById("claimDate").value,
+    customer: document.getElementById("customer").value,
+    status: isDraft ? "draft" : "submitted",
+    qc_status: isDraft ? "draft" : "pending",
+    picked_at: null,
+    claim_group_id: groupId,
   };
-  const imageUploads = Array.from(imagePreviews).map((p, i) => uploadFile(p._file, "images", i));
-  const videoUploads = Array.from(videoPreviews).map((p, i) => uploadFile(p._file, "videos", i));
-  const results = await Promise.allSettled([...imageUploads, ...videoUploads]);
-  results.forEach((r) => { if (r.status === "fulfilled" && r.value) urls.push(r.value); });
-  console.log(`✅ อัปโหลด ${urls.length} ไฟล์`);
-  return urls;
+  let uploadFailed = 0;
+
+  for (const it of list) {
+    const row = {
+      ...shared,
+      product: it.product.trim(),
+      qty: it.qty.trim(),
+      buy_date: it.buyDate || null,
+      mfg_date: it.mfgDate || null,
+      claim_types: it.types,
+      detail: it.detail.trim(),
+      media_urls: it.savedMedia,
+    };
+    if (it.rowId) row.updated_at = new Date().toISOString();
+    else row.created_at = new Date().toISOString();
+
+    it.rowId = await writeRow(row, it.rowId);
+
+    if (it.files.length) {
+      const { urls, failed } = await uploadFiles(it.rowId, it.files);
+      uploadFailed += failed;
+      if (urls.length) {
+        const merged = [...it.savedMedia, ...urls];
+        const { error } = await supabaseClient.from("claims").update({ media_urls: merged }).eq("id", it.rowId);
+        if (error) throw error;
+        revokeFiles(it);
+        it.savedMedia = merged;
+        it.files = [];
+      }
+    }
+  }
+
+  // ร่างเดิมที่ถูกลบรายการออก
+  if (removedRowIds.length) {
+    const { error } = await supabaseClient.from("claims").delete().in("id", removedRowIds).eq("status", "draft");
+    if (error) console.warn("⚠️ ลบรายการร่างเดิมไม่สำเร็จ:", error.message);
+    else removedRowIds = [];
+  }
+  return { groupId, uploadFailed };
+}
+
+function notifyLine(rows, customer) {
+  if (!rows.length) return;
+  const multi = rows.length > 1;
+  const payload = {
+    claimId: rows[0].id,
+    shop: customer,
+    product: multi ? rows.map((r, i) => `${i + 1}) ${r.product} (${r.qty})`).join("\n") : rows[0].product,
+    qty: multi ? `${rows.length} รายการ` : rows[0].qty,
+    claimTypes: [...new Set(rows.flatMap((r) => r.claim_types || []))],
+    detail: multi ? rows.filter((r) => r.detail).map((r) => `${r.product}: ${r.detail}`).join("\n") : rows[0].detail || "",
+    mediaUrls: rows.flatMap((r) => r.media_urls || []),
+    sales: window.currentUser?.display_name || window.currentUser?.full_name,
+  };
+  sendLineNotify(payload).catch((e) => console.warn("⚠️ Line Notify:", e));
 }
 
 window.saveDraft = async function () {
-  if (!validateForm(false)) return;
+  const list = validate(false);
+  if (!list) return;
   const btn = document.querySelector(".btn-draft");
   setButtonLoading(btn, true);
   try {
-    let claimId;
-    if (window.currentDraftId) {
-      const updateData = {
-  ...buildClaimData("draft"),
-  status: "draft",
-  qc_status: "draft",
-  picked_at: null,
-  updated_at: new Date().toISOString(),
-};
-      delete updateData.created_at;
-      const { error } = await supabaseClient.from("claims").update(updateData).eq("id", window.currentDraftId);
-      if (error) throw error;
-      claimId = window.currentDraftId;
-      showToast("บันทึกการแก้ไขร่างแล้ว");
-    } else {
-      const draftData = {
-  ...buildClaimData("draft"),
-  status: "draft",
-  qc_status: "draft",
-  picked_at: null,
-};
-
-const { data, error } = await supabaseClient
-  .from("claims")
-  .insert([draftData])
-  .select()
-  .single();
-      if (error) throw error;
-      claimId = data.id;
-      showToast("บันทึกร่างแล้ว");
-    }
-    const mediaUrls = await uploadMediaFiles(claimId);
-    if (mediaUrls.length > 0) {
-      const { data: existing } = await supabaseClient.from("claims").select("media_urls").eq("id", claimId).single();
-      const merged = [...(existing?.media_urls || []), ...mediaUrls];
-      await supabaseClient.from("claims").update({ media_urls: merged }).eq("id", claimId);
-    }
-    window.currentDraftId = null;
-    await loadDrafts();
+    const { uploadFailed } = await persist(list, "draft");
+    showToast(uploadFailed
+      ? `บันทึกร่างแล้ว แต่อัปโหลดไฟล์ไม่สำเร็จ ${uploadFailed} ไฟล์`
+      : editing ? "บันทึกการแก้ไขร่างแล้ว" : `บันทึกร่างแล้ว (${list.length} รายการ)`, uploadFailed ? "warning" : "success");
     clearForm();
+    await loadDrafts();
   } catch (err) {
     console.error("❌ Error saving draft:", err);
     showToast("บันทึกไม่สำเร็จ: " + err.message, "error");
@@ -773,121 +937,150 @@ const { data, error } = await supabaseClient
   }
 };
 
-function isVideoUrl(url) { return /\.(mp4|mov|avi|webm|m4v)(\?|$)/i.test(url || ""); }
+window.submitClaim = async function (draftKey = null) {
+  if (draftKey && editing && draftKey === editing.key) draftKey = null;
+  if (draftKey) return submitDraftGroup(draftKey);
+
+  const list = validate(true);
+  if (!list) return;
+  const customer = document.getElementById("customer").value;
+  if (!confirm(`ยืนยันส่งเคลม ${list.length} รายการ ของ ${customer}?\n\nส่งแล้วจะแก้ไขไม่ได้`)) return;
+  const btn = document.querySelector(".btn-submit");
+  setButtonLoading(btn, true, "กำลังส่ง...");
+  try {
+    const { uploadFailed } = await persist(list, "submitted");
+    const rows = list.map((it) => ({ id: it.rowId, product: it.product, qty: it.qty, claim_types: it.types, detail: it.detail, media_urls: it.savedMedia }));
+    notifyLine(rows, customer);
+    showToast(uploadFailed
+      ? `ส่งเคลมแล้ว แต่อัปโหลดไฟล์ไม่สำเร็จ ${uploadFailed} ไฟล์`
+      : `ส่งเคลมสำเร็จ ${list.length} รายการ — ฝ่าย QC จะตรวจสอบต่อ`, uploadFailed ? "warning" : "success");
+    clearForm();
+    await loadDrafts();
+  } catch (err) {
+    console.error("❌ Error submitting claim:", err);
+    showToast("ส่งเคลมไม่สำเร็จ: " + err.message + "\nรายการที่บันทึกไปแล้วจะไม่ซ้ำ กดส่งอีกครั้งได้", "error");
+  } finally {
+    setButtonLoading(btn, false);
+  }
+};
+
+// =====================================================
+// ร่างที่บันทึกไว้ (รวมเป็นกลุ่มตาม claim_group_id)
+// =====================================================
+const draftKeyOf = (r) => r.claim_group_id || r.id;
+
+function groupDrafts(rows) {
+  const map = new Map();
+  rows.forEach((r) => {
+    const k = draftKeyOf(r);
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(r);
+  });
+  return [...map.entries()].map(([key, list]) => {
+    list.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    return { key, rows: list };
+  });
+}
 
 async function loadDrafts() {
-  const list = document.getElementById("draftBody");
+  const box = document.getElementById("draftBody");
   const countEl = document.getElementById("cfDraftCount");
-  if (!list) return;
-  if (!window.currentUser?.id) {
-    list.innerHTML = '<div class="cf-empty">กรุณาล็อกอินเพื่อดูร่าง</div>';
-    return;
-  }
-  list.innerHTML = '<div class="cf-empty">กำลังโหลด...</div>';
+  if (!box) return;
+  if (!window.currentUser?.id) { box.innerHTML = '<div class="cv-empty">กรุณาล็อกอินเพื่อดูร่าง</div>'; return; }
   try {
     const { data, error } = await supabaseClient.from("claims").select("*")
       .eq("user_id", window.currentUser.id).eq("status", "draft")
       .order("created_at", { ascending: false });
     if (error) throw error;
     window._claimDrafts = data || [];
-    if (countEl) countEl.textContent = window._claimDrafts.length;
-    if (!window._claimDrafts.length) {
-      list.innerHTML = '<div class="cf-empty"><span class="material-symbols-outlined">inbox</span>ยังไม่มีร่าง</div>';
+    const groups = groupDrafts(window._claimDrafts);
+    if (countEl) countEl.textContent = groups.length;
+    if (!groups.length) {
+      box.innerHTML = '<div class="cv-empty"><span class="material-symbols-outlined">inbox</span>ยังไม่มีร่าง</div>';
       return;
     }
-    list.innerHTML = window._claimDrafts.map((d) => {
-      const media = d.media_urls || [];
-      const firstImg = media.find((u) => !isVideoUrl(u));
-      const thumb = firstImg
-        ? `<img src="${esc(firstImg)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'material-symbols-outlined',textContent:'image'}))">`
+    box.innerHTML = groups.map(({ key, rows }) => {
+      const first = rows[0];
+      const media = rows.flatMap((r) => r.media_urls || []);
+      const img = media.find((u) => !isVideoUrl(u));
+      const thumb = img
+        ? `<img src="${esc(img)}" alt="" loading="lazy">`
         : `<span class="material-symbols-outlined">${media.length ? "videocam" : "hide_image"}</span>`;
-      const types = d.claim_types || [];
-      const missing = [];
-      if (!types.length) missing.push("ปัญหาที่พบ");
-      if (!media.length) missing.push("รูป/วิดีโอ");
+      const incomplete = rows.filter((r) => !(r.claim_types || []).length || !(r.media_urls || []).length).length;
+      const names = rows.map((r) => r.product).filter(Boolean).join(", ");
       return `
-      <div class="cf-draft${window.currentDraftId === d.id ? " is-editing" : ""}${missing.length ? " is-incomplete" : ""}" data-id="${d.id}">
-        <div class="cf-draft-main">
-          <div class="cf-draft-thumb">${thumb}${media.length > 1 ? `<i>${media.length}</i>` : ""}</div>
-          <div class="cf-draft-text">
-            <div class="cf-draft-title">${esc(d.product || "ยังไม่ระบุสินค้า")}</div>
-            <div class="cf-draft-sub"><span>${esc(d.customer || "—")}</span><span>${formatDate(d.claim_date)}</span>${d.qty ? `<span>${esc(d.qty)}</span>` : ""}</div>
-            <div class="cf-draft-tags">
-              ${types.map((t) => `<span class="cf-tag">${esc(t)}</span>`).join("")}
-              ${missing.length ? `<span class="cf-tag is-warn">ยังขาด: ${missing.join(", ")}</span>` : ""}
-            </div>
+      <div class="cv-draft${editing?.key === key ? " is-editing" : ""}" data-key="${esc(key)}">
+        <div class="cv-draft-main">
+          <div class="cv-thumb">${thumb}</div>
+          <div class="cv-draft-text">
+            <b>${esc(first.customer || "ยังไม่ระบุร้าน")}</b>
+            <small>${rows.length} รายการ · ${formatDate(first.claim_date)}${incomplete ? ` · <span style="color:#b45309">ยังไม่ครบ ${incomplete}</span>` : ""}</small>
+            <small>${esc(names)}</small>
           </div>
         </div>
-        <div class="cf-draft-actions">
-          <button type="button" class="cf-icon-btn" onclick="editDraft('${d.id}')"><span class="material-symbols-outlined">edit</span>แก้ไข</button>
-          <button type="button" class="cf-icon-btn is-danger" onclick="deleteDraft('${d.id}')"><span class="material-symbols-outlined">delete</span>ลบ</button>
-          <button type="button" class="cf-icon-btn is-primary" data-submit="${d.id}" onclick="submitClaim('${d.id}')"><span class="material-symbols-outlined">send</span>ส่งเคลม</button>
+        <div class="cv-draft-acts">
+          <button type="button" class="cv-sbtn" onclick="editDraft('${esc(key)}')"><span class="material-symbols-outlined">edit</span>เปิด</button>
+          <button type="button" class="cv-sbtn is-danger" onclick="deleteDraft('${esc(key)}')"><span class="material-symbols-outlined">delete</span>ลบ</button>
+          <button type="button" class="cv-sbtn is-primary" data-submit="${esc(key)}" onclick="submitClaim('${esc(key)}')"><span class="material-symbols-outlined">send</span>ส่ง</button>
         </div>
       </div>`;
     }).join("");
   } catch (err) {
     console.error("❌ Error loading drafts:", err);
-    list.innerHTML = `<div class="cf-empty is-error">โหลดร่างไม่สำเร็จ <button type="button" class="cf-link-btn" onclick="loadDrafts()">ลองใหม่</button></div>`;
+    box.innerHTML = '<div class="cv-empty is-error">โหลดร่างไม่สำเร็จ <button type="button" class="cv-link" onclick="loadDrafts()">ลองใหม่</button></div>';
   }
 }
 window.loadDrafts = loadDrafts;
 
-function esc(t) {
-  return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function fetchDraftRows(key) {
+  const cached = (window._claimDrafts || []).filter((r) => draftKeyOf(r) === key);
+  const ids = cached.length ? cached.map((r) => r.id) : [key];
+  const { data, error } = await supabaseClient.from("claims").select("*").in("id", ids).eq("status", "draft");
+  if (error) throw error;
+  return (data || []).sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
 }
 
-// แสดงไฟล์ที่แนบไว้แล้วของร่างที่กำลังแก้ไข
-function renderExistingMedia() {
-  const box = document.getElementById("cfExistingMedia");
-  if (!box) return;
-  const media = window.currentDraftMedia || [];
-  box.hidden = media.length === 0;
-  box.innerHTML = media.length
-    ? `<div class="cf-existing-head">ไฟล์ที่แนบไว้แล้ว ${media.length} ไฟล์ (เพิ่มรูปใหม่ได้ด้านล่าง)</div>
-       <div class="cf-existing-grid">${media.map((u) => isVideoUrl(u)
-         ? `<a class="cf-existing-item" href="${esc(u)}" target="_blank" rel="noopener"><span class="material-symbols-outlined">videocam</span></a>`
-         : `<a class="cf-existing-item" href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy"></a>`).join("")}</div>`
-    : "";
-}
-
-window.editDraft = async function (draftId) {
+window.editDraft = async function (key) {
+  const hasWork = items.some((it) => !isBlank(it)) && (!editing || editing.key !== key);
+  if (hasWork && !confirm("ข้อมูลที่กรอกค้างในฟอร์มตอนนี้จะหายไป เปิดร่างนี้แทนเลยไหม?\n\n(ถ้าต้องการเก็บไว้ ให้กด “ยกเลิก” แล้วบันทึกร่างก่อน)")) return;
   try {
-    const { data, error } = await supabaseClient.from("claims").select("*").eq("id", draftId).single();
-    if (error) throw error;
-    document.getElementById("claimDate").value = data.claim_date || "";
-    document.getElementById("customer").value  = data.customer   || "";
-    document.getElementById("buyDate").value   = data.buy_date   || "";
-    document.getElementById("mfgDate").value   = data.mfg_date   || "";
-    document.getElementById("product").value   = data.product    || "";
-    document.getElementById("qty").value       = data.qty        || "";
-    document.getElementById("detail").value    = data.detail     || "";
-    if (Array.isArray(data.claim_types)) {
-      document.querySelectorAll(".claim-item").forEach((item) => {
-        item.classList.toggle("selected", data.claim_types.includes(item.textContent.trim()));
-      });
-    }
-    // ไฟล์ใหม่ที่ค้างอยู่ในฟอร์ม (ของงานก่อนหน้า) ไม่ให้ติดไปกับร่างนี้
-    document.querySelectorAll("#imageGrid .preview, #videoGrid .preview").forEach((el) => el.remove());
-    window.currentDraftId = draftId;
-    window.currentDraftMedia = data.media_urls || [];
-    renderExistingMedia();
-    showDraftEditBanner(draftId, data.product);
-    updateChecklist();
+    const rows = await fetchDraftRows(key);
+    if (!rows.length) { showToast("ไม่พบร่างนี้แล้ว", "warning"); await loadDrafts(); return; }
+    items.forEach(revokeFiles);
+    removedRowIds = [];
+    const first = rows[0];
+    document.getElementById("claimDate").value = first.claim_date || todayStr();
+    setCustomerValue(first.customer || "");
+    items = rows.map((r) => ({
+      uid: uid(), rowId: r.id,
+      product: r.product || "", qty: r.qty || "",
+      buyDate: r.buy_date || "", mfgDate: r.mfg_date || "",
+      types: Array.isArray(r.claim_types) ? r.claim_types : [],
+      detail: r.detail || "", files: [], savedMedia: r.media_urls || [],
+    }));
+    editing = { key, groupId: first.claim_group_id || null, customer: first.customer };
+    const firstBad = items.find((it) => itemMissing(it).length);
+    openUid = firstBad ? firstBad.uid : null;
+    renderItems();
+    showEditBanner(first.customer);
     document.getElementById("claimForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
     showToast("เปิดร่างขึ้นฟอร์มแล้ว — แก้ไขแล้วกดบันทึกร่าง หรือส่งเคลม", "info");
   } catch (err) {
     console.error("❌ Error editing draft:", err);
-    showToast("โหลด Draft ไม่สำเร็จ: " + err.message, "error");
+    showToast("เปิดร่างไม่สำเร็จ: " + err.message, "error");
   }
 };
 
-window.deleteDraft = async function (draftId) {
-  if (!confirm("ลบร่างเคลมนี้?\n\nลบแล้วกู้คืนไม่ได้")) return;
+window.deleteDraft = async function (key) {
+  const rows = (window._claimDrafts || []).filter((r) => draftKeyOf(r) === key);
+  const n = rows.length || 1;
+  if (!confirm(`ลบร่างเคลม${rows[0]?.customer ? ` ของ ${rows[0].customer}` : ""} (${n} รายการ)?\n\nลบแล้วกู้คืนไม่ได้`)) return;
   try {
-    const { error } = await supabaseClient.from("claims").delete().eq("id", draftId);
+    const ids = rows.length ? rows.map((r) => r.id) : [key];
+    const { error } = await supabaseClient.from("claims").delete().in("id", ids).eq("status", "draft");
     if (error) throw error;
     showToast("ลบร่างแล้ว");
-    if (window.currentDraftId === draftId) clearForm();
+    if (editing?.key === key) clearForm();
     await loadDrafts();
   } catch (err) {
     console.error("❌ Error deleting draft:", err);
@@ -895,163 +1088,71 @@ window.deleteDraft = async function (draftId) {
   }
 };
 
-window.submitEdit = async function () {
-  if (!window.currentDraftId) { showToast("กรุณาเลือก Draft ที่ต้องการแก้ไขก่อน (กดปุ่ม ✏️ แก้ไข)", "warning"); return; }
-  await window.saveDraft();
-};
-
-window.submitClaim = async function (draftId = null) {
-  // ร่างที่เปิดแก้อยู่ในฟอร์ม → ส่งจากฟอร์ม (รวมการแก้ไขล่าสุด)
-  if (draftId && draftId === window.currentDraftId) draftId = null;
-  if (draftId) {
-    const cached = (window._claimDrafts || []).find((d) => d.id === draftId);
-    if (cached) {
-      const missing = [];
-      if (!cached.claim_types?.length) missing.push("ปัญหาที่พบ");
-      if (!cached.media_urls?.length) missing.push("รูป/วิดีโอหลักฐาน");
-      if (missing.length) {
-        if (confirm(`ร่างนี้ยังขาด: ${missing.join(" และ ")}\n\nเปิดร่างขึ้นฟอร์มเพื่อเพิ่มข้อมูลเลยไหม?`)) window.editDraft(draftId);
-        return;
-      }
-    }
-    if (!confirm("ยืนยันส่งเคลมรายการนี้?\n\nส่งแล้วจะแก้ไขไม่ได้")) return;
-    const rowBtn = document.querySelector(`button[data-submit="${draftId}"]`);
-    if (rowBtn) { rowBtn.disabled = true; rowBtn.textContent = "กำลังส่ง..."; }
-    try {
-      const { data: draft, error: fetchErr } = await supabaseClient.from("claims").select("*").eq("id", draftId).single();
-      if (fetchErr) throw fetchErr;
-      const newMediaUrls = [];
-      const allMediaUrls = [...(draft.media_urls ?? []), ...newMediaUrls];
-      const { error } = await supabaseClient
-  .from("claims")
-  .update({
-    status: "submitted",
-    qc_status: "pending",
-    picked_at: null,
-    media_urls: allMediaUrls,
-    updated_at: new Date().toISOString(),
-  })
-  .eq("id", draftId);
-      if (error) throw error;
-      showToast(`ส่งเคลมสำเร็จ! 🎉\n${draft.product}`);
-      await loadDrafts();
-      sendLineNotify({ claimId: draftId, shop: draft.customer, product: draft.product, qty: draft.qty, claimTypes: draft.claim_types ?? [], detail: draft.detail ?? "", mediaUrls: allMediaUrls, sales: window.currentUser.display_name || window.currentUser.full_name }).catch((e) => console.warn("⚠️ Line Notify:", e));
-    } catch (err) {
-      console.error("❌ Error submitting draft claim:", err);
-      showToast("ส่งเคลมไม่สำเร็จ: " + err.message, "error");
-      if (rowBtn) { rowBtn.disabled = false; rowBtn.textContent = "ส่งเคลม"; }
-    }
+async function submitDraftGroup(key) {
+  let rows;
+  try { rows = await fetchDraftRows(key); } catch (err) { showToast("โหลดร่างไม่สำเร็จ: " + err.message, "error"); return; }
+  if (!rows.length) { showToast("ไม่พบร่างนี้แล้ว", "warning"); await loadDrafts(); return; }
+  const bad = rows.filter((r) => !(r.claim_types || []).length || !(r.media_urls || []).length
+    || ((r.claim_types || []).includes("อื่นๆ") && !String(r.detail || "").trim()));
+  if (bad.length) {
+    if (confirm(`ร่างนี้ยังมี ${bad.length} รายการที่ข้อมูลไม่ครบ (ปัญหาที่พบ / รูปหลักฐาน)\n\nเปิดร่างขึ้นฟอร์มเพื่อเพิ่มข้อมูลเลยไหม?`)) window.editDraft(key);
     return;
   }
-  if (!validateForm(true)) return;
-  if (!confirm("ยืนยันส่งเคลม?\n\nส่งแล้วจะแก้ไขไม่ได้")) return;
-  const btn = document.querySelector(".btn-submit");
-  setButtonLoading(btn, true);
-  const notifyPayload = { shop: document.getElementById("customer").value, product: document.getElementById("product").value, qty: document.getElementById("qty").value, sales: window.currentUser.display_name || window.currentUser.full_name };
+  if (!confirm(`ยืนยันส่งเคลม ${rows.length} รายการ ของ ${rows[0].customer || "-"}?\n\nส่งแล้วจะแก้ไขไม่ได้`)) return;
+  const btn = document.querySelector(`button[data-submit="${CSS.escape(key)}"]`);
+  setButtonLoading(btn, true, "กำลังส่ง...");
   try {
-    let claimId;
-    if (window.currentDraftId) {
-      const updateData = { ...buildClaimData("submitted"), updated_at: new Date().toISOString() };
-      delete updateData.created_at;
-      const { error } = await supabaseClient.from("claims").update(updateData).eq("id", window.currentDraftId);
-      if (error) throw error;
-      claimId = window.currentDraftId;
-    } else {
-      const { data, error } = await supabaseClient.from("claims").insert([buildClaimData("submitted")]).select().single();
-      if (error) throw error;
-      claimId = data.id;
-    }
-    const mediaUrls = await uploadMediaFiles(claimId);
-    if (mediaUrls.length > 0) {
-      const { data: existing } = await supabaseClient.from("claims").select("media_urls").eq("id", claimId).single();
-      const merged = [...(existing?.media_urls || []), ...mediaUrls];
-      await supabaseClient.from("claims").update({ media_urls: merged }).eq("id", claimId);
-    }
-    notifyPayload.claimId = claimId; notifyPayload.mediaUrls = mediaUrls;
-    notifyPayload.claimTypes = getSelectedClaimTypes();
-    notifyPayload.detail = document.getElementById("detail").value ?? "";
-    sendLineNotify(notifyPayload).catch((e) => console.warn("⚠️ Line Notify:", e));
-    window.currentDraftId = null;
-    showToast("ส่งเคลมสำเร็จ — ฝ่าย QC จะตรวจสอบต่อ");
-    clearForm();
+    const { error } = await supabaseClient.from("claims")
+      .update({ status: "submitted", qc_status: "pending", picked_at: null, updated_at: new Date().toISOString() })
+      .in("id", rows.map((r) => r.id)).eq("status", "draft");
+    if (error) throw error;
+    notifyLine(rows, rows[0].customer);
+    showToast(`ส่งเคลมสำเร็จ ${rows.length} รายการ 🎉`);
     await loadDrafts();
   } catch (err) {
-    console.error("❌ Error submitting claim:", err);
+    console.error("❌ Error submitting draft:", err);
     showToast("ส่งเคลมไม่สำเร็จ: " + err.message, "error");
-  } finally {
     setButtonLoading(btn, false);
   }
-};
-
-function buildClaimData(status) {
-  const user = window.currentUser;
-
-  const isDraft = status === "draft";
-
-  return {
-    user_id: user.id,
-    emp_name: user.display_name || user.full_name,
-    area: user.area || user.zone,
-    claim_date: document.getElementById("claimDate").value,
-    customer: document.getElementById("customer").value,
-    buy_date: document.getElementById("buyDate").value || null,
-    mfg_date: document.getElementById("mfgDate").value || null,
-    product: document.getElementById("product").value,
-    qty: document.getElementById("qty").value,
-    claim_types: getSelectedClaimTypes(),
-    detail: document.getElementById("detail").value || "",
-
-    status: isDraft ? "draft" : "submitted",
-    qc_status: isDraft ? "draft" : "pending",
-    picked_at: null,
-
-    created_at: new Date().toISOString(),
-  };
 }
 
+// =====================================================
+// ล้างฟอร์ม / แถบแก้ไขร่าง
+// =====================================================
 function clearForm() {
-  document.getElementById("claimDate").value = new Date().toISOString().split("T")[0];
-  ["customer", "buyDate", "mfgDate", "product", "qty", "detail"].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ""; });
-  document.querySelectorAll(".claim-item.selected").forEach((el) => el.classList.remove("selected"));
-  document.querySelectorAll("#imageGrid .preview, #videoGrid .preview").forEach((el) => el.remove());
-  window.currentDraftId = null;
-  window.currentDraftMedia = [];
-  renderExistingMedia();
-  hideDraftEditBanner();
-  updateChecklist();
+  items.forEach(revokeFiles);
+  items = [newItem()];
+  openUid = items[0].uid;
+  editing = null;
+  removedRowIds = [];
+  document.getElementById("claimDate").value = todayStr();
+  const sel = document.getElementById("customer");
+  if (sel) sel.value = "";
+  hideEditBanner();
+  renderItems();
 }
 
 window.confirmClearClaim = function () {
-  const st = getFormStatus();
-  const hasData = st.customer || st.product || st.qty || st.types || st.media || document.getElementById("detail").value.trim();
-  if (hasData && !confirm("ล้างข้อมูลที่กรอกไว้ในฟอร์ม?")) return;
+  const hasData = items.some((it) => !isBlank(it)) || document.getElementById("customer").value;
+  if (hasData && !confirm("ล้างข้อมูลที่กรอกไว้ในฟอร์มทั้งหมด?" + (editing ? "\n\n(ร่างที่บันทึกไว้ยังอยู่)" : ""))) return;
   clearForm();
 };
 
-function formatDate(dateString) {
-  if (!dateString) return "-";
-  const [y, m, d] = dateString.split("-");
-  return `${d}/${m}/${y}`;
-}
-
-function showDraftEditBanner(draftId, productName) {
+function showEditBanner(customer) {
   const banner = document.getElementById("cfEditBanner");
-  const name = document.getElementById("cfEditName");
-  if (name) name.textContent = productName || "";
+  document.getElementById("cfEditName").textContent = customer || "";
   if (banner) banner.hidden = false;
-  document.getElementById("claimForm")?.classList.add("is-editing");
   const lbl = document.getElementById("cfDraftLabel");
   if (lbl) lbl.textContent = "บันทึกการแก้ไข";
-  document.querySelectorAll(".cf-draft").forEach((el) => el.classList.toggle("is-editing", el.dataset.id === draftId));
+  document.querySelectorAll(".cv-draft").forEach((el) => el.classList.toggle("is-editing", el.dataset.key === editing?.key));
 }
 
-function hideDraftEditBanner() {
+function hideEditBanner() {
   const banner = document.getElementById("cfEditBanner");
   if (banner) banner.hidden = true;
-  document.getElementById("claimForm")?.classList.remove("is-editing");
   const lbl = document.getElementById("cfDraftLabel");
   if (lbl) lbl.textContent = "บันทึกร่าง";
-  document.querySelectorAll(".cf-draft.is-editing").forEach((el) => el.classList.remove("is-editing"));
+  document.querySelectorAll(".cv-draft.is-editing").forEach((el) => el.classList.remove("is-editing"));
 }
 
 window.cancelDraftEdit = function () {
@@ -1070,60 +1171,3 @@ async function logout() {
     showToast("ออกจากระบบไม่สำเร็จ", "error");
   }
 }
-
-
-// =====================================================
-// 🛍️ LOAD PRODUCT GRID (หมวดสินค้าหน้าหลัก)
-// พร้อม Icon สีสันและรองรับ "อื่นๆ" พิมพ์เอง
-// =====================================================
-async function loadProductGrid() {
-  const grid = document.querySelector(".product-grid");
-  if (!grid) return;
-
-  try {
-    const { data, error } = await supabaseClient
-      .from("categories")
-      .select("id, name")
-      .order("name");
-
-    if (error) throw error;
-
-    grid.innerHTML = "";
-    
-    data.forEach((cat) => {
-      // ดึง icon และ color จาก map
-      const iconInfo = CATEGORY_ICON_MAP[cat.name] || DEFAULT_ICON;
-      const { icon, color, isCustom } = iconInfo;
-
-      const item = document.createElement("div");
-      item.className = "product-item";
-      item.dataset.categoryId = cat.id;
-      item.dataset.categoryName = cat.name;
-      
-      // ถ้าเป็น "อื่นๆ" ให้มี style พิเศษ
-      if (isCustom) {
-        item.classList.add("product-item-custom");
-      }
-
-      item.innerHTML = `
-        <div class="product-icon">
-          <span class="material-symbols-outlined" style="color: ${color}">${icon}</span>
-        </div>
-        <span class="product-name">${cat.name}</span>
-      `;
-      
-      item.setAttribute("role", "button");
-      item.tabIndex = 0;
-      item.addEventListener("click", () => openProductModal(cat.id, cat.name));
-      item.addEventListener("keydown", (e) => { if (e.key === "Enter") openProductModal(cat.id, cat.name); });
-      grid.appendChild(item);
-    });
-
-    console.log(`✅ โหลด ${data.length} หมวดสินค้า`);
-  } catch (err) {
-    console.error("❌ loadProductGrid error:", err);
-    grid.innerHTML = '<div class="cf-empty is-error">โหลดหมวดสินค้าไม่สำเร็จ — พิมพ์ชื่อสินค้าเองในช่องด้านล่างได้</div>';
-  }
-}
-
-console.log("✅ formClaim.js (Updated with better icons + custom product) loaded");

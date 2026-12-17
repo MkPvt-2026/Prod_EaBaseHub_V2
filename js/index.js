@@ -232,7 +232,7 @@ function renderCalendar() {
     "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
   ];
 
-  title.textContent = `${monthNames[month]} ${year}`;
+  title.textContent = `${monthNames[month]} ${year + 543}`;
 
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -461,7 +461,8 @@ function renderHomeStatus(role) {
     else if (d < today) { st = "missed"; missed++; }
     else if (d.getTime() === today.getTime()) st = "today";
     const tip = { done: "ส่งแล้ว", missed: "ไม่ได้ส่ง", today: "วันนี้", future: "ยังไม่ถึง" }[st];
-    return `<i class="wd ${st}" title="${n} ${d.getDate()}/${d.getMonth() + 1} · ${tip}">${n}</i>`;
+    const mark = { done: "✓", missed: "✕", today: "วันนี้", future: "–" }[st];
+    return `<span class="nd ${st}" title="${n} ${d.getDate()}/${d.getMonth() + 1} · ${tip}"><i>${mark}</i>${n}.</span>`;
   }).join("");
 
   const weekDaysEl = document.getElementById("weekDays");
@@ -469,32 +470,51 @@ function renderHomeStatus(role) {
   const dotsEl = document.getElementById("weekDots");
   if (dotsEl) dotsEl.innerHTML = dots;
 
-  // ข้อความสถานะ + ปุ่มหลัก
-  const statusEl = document.getElementById("homeStatus");
-  const cta = document.getElementById("homeCta");
-  if (!statusEl) return;
+  // กล่อง "ขั้นต่อไป" (ด้านขวา ใต้โปรไฟล์) — แสดงเฉพาะพนักงานขาย
+  const card = document.getElementById("nextCard");
+  if (!card) return;
 
   const key = String(role || "").toLowerCase();
   const isFieldUser = ["sales", "sale", "user", ""].includes(key);
-  if (!isFieldUser) {
-    statusEl.className = "subtext home-status info";
-    statusEl.innerHTML = `<span class="material-symbols-outlined">info</span> เลือกงานด้านล่าง หรือเข้าระบบของฝ่ายคุณทางขวา`;
-    return;
-  }
+  card.hidden = !isFieldUser;
+  if (!isFieldUser) return;
 
   const todayShops = shopsByDay[localDayKey(today)]?.size || 0;
   const isSunday = today.getDay() === 0;
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  const tagIcon = card.querySelector(".next-tag .material-symbols-outlined");
+
   if (todayShops > 0) {
-    statusEl.className = "subtext home-status ok";
-    statusEl.innerHTML = `<span class="material-symbols-outlined">check_circle</span> วันนี้ส่งรายงานแล้ว ${todayShops} ร้าน`;
-    if (cta) cta.lastChild.textContent = " เพิ่มรายงานร้านถัดไป";
+    card.className = "next-card is-done";
+    if (tagIcon) tagIcon.textContent = "check_circle";
+    set("nextTagText", "ส่งรายงานวันนี้แล้ว");
+    set("nextTitle", `วันนี้เยี่ยมไปแล้ว ${todayShops} ร้าน`);
+    set("nextSub", "ไปร้านเพิ่ม กดปุ่มด้านล่างได้เลย");
+    set("homeCtaIcon", "add");
+    set("homeCtaText", "เขียนรายงานร้านต่อไป");
   } else if (isSunday) {
-    statusEl.className = "subtext home-status info";
-    statusEl.innerHTML = `<span class="material-symbols-outlined">weekend</span> วันนี้วันอาทิตย์ — ไม่ต้องส่งรายงาน`;
+    card.className = "next-card is-info";
+    if (tagIcon) tagIcon.textContent = "weekend";
+    set("nextTagText", "วันหยุด");
+    set("nextTitle", "วันนี้วันอาทิตย์ ไม่ต้องส่งรายงาน");
+    set("nextSub", "ถ้าไปเยี่ยมร้านมา ก็บันทึกได้ตามปกติ");
+    set("homeCtaIcon", "edit_document");
+    set("homeCtaText", "เขียนรายงาน");
   } else {
-    statusEl.className = "subtext home-status warn";
-    statusEl.innerHTML = `<span class="material-symbols-outlined">schedule</span> วันนี้ยังไม่ได้ส่งรายงาน` +
-      (missed ? ` · สัปดาห์นี้ขาดไปแล้ว ${missed} วัน` : "");
+    card.className = "next-card is-todo";
+    if (tagIcon) tagIcon.textContent = "flag";
+    set("nextTagText", "ขั้นต่อไปของคุณ");
+    set("nextTitle", "วันนี้ยังไม่ได้ส่งรายงานเยี่ยมร้าน");
+    set(
+      "nextSub",
+      "เยี่ยมร้านเสร็จแล้ว กดปุ่มด้านล่างเพื่อบันทึกได้เลย" +
+        (missed ? ` (สัปดาห์นี้ขาดไปแล้ว ${missed} วัน)` : "")
+    );
+    set("homeCtaIcon", "edit_document");
+    set("homeCtaText", "เริ่มเขียนรายงาน");
   }
 }
 
@@ -847,30 +867,115 @@ function showToast(message) {
 ================================================= */
 
 function updateNotificationUI(count) {
+  const text = count > 99 ? "99+" : String(count);
+
+  // จุดแดงบนปุ่มกระดิ่ง (มุมขวาบน)
   const badge = document.getElementById("notifyBadge");
-  const number = document.getElementById("notificationCount");
-  const card = document.querySelector(".mini-card.claim");
-
-  if (number) number.textContent = count;
-
   if (badge) {
-    if (count > 0) {
-      badge.style.display = "inline-flex";
-      badge.textContent = count > 99 ? "99+" : count;
-    } else {
-      badge.style.display = "none";
-    }
+    badge.textContent = text;
+    badge.style.display = count > 0 ? "inline-flex" : "none";
   }
 
-  if (card) {
-    if (count > 0) {
-      card.classList.add("has-unread");
-    } else {
-      card.classList.remove("has-unread");
-    }
-  }
+  // ป้าย "x ใหม่" บนปุ่มแจ้งเตือน
+  const number = document.getElementById("notificationCount");
+  if (number) number.textContent = text;
+  const tileBadge = document.getElementById("notifyTileBadge");
+  if (tileBadge) tileBadge.style.display = count > 0 ? "inline-flex" : "none";
 
   updateDocumentTitle(count);
+  loadFollowUps();
+}
+
+/* =================================================
+   📌 งานที่รอคุณทำต่อ — แจ้งเตือนที่ยังไม่อ่าน (ล่าสุด 4 รายการ)
+================================================= */
+
+const FOLLOW_ICONS = {
+  sales_order: ["shopping_cart", "t-blue"],
+  comment: ["forum", "t-blue"],
+  reply: ["forum", "t-blue"],
+  mention: ["alternate_email", "t-blue"],
+  approval: ["description", "t-amber"],
+  approval_new: ["inbox", "t-amber"],
+  approval_ok: ["check_circle", "t-green"],
+  approval_bad: ["block", "t-red"],
+  approval_info: ["edit_note", "t-amber"],
+  unread_report: ["edit_document", "t-green"],
+  weekly_reminder: ["schedule", "t-amber"],
+};
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+function followLink(item) {
+  if (item.link) return item.link;
+  if (item.post_id) {
+    const base = `/pages/reports/report.html?id=${encodeURIComponent(item.post_id)}`;
+    return item.comment_id ? `${base}#comment-${encodeURIComponent(item.comment_id)}` : base;
+  }
+  return "/pages/components/notifications.html";
+}
+
+let followLoading = null;
+function loadFollowUps() {
+  if (followLoading) return followLoading;
+  followLoading = (async () => {
+    const list = document.getElementById("followList");
+    const countEl = document.getElementById("followCount");
+    if (!list) return;
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      if (!user) return;
+      const { data, error } = await supabaseClient
+        .from("notifications")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("is_read", false)
+        .order("created_at", { ascending: false })
+        .limit(4);
+      if (error) throw error;
+
+      const items = data || [];
+      if (countEl) countEl.textContent = items.length ? `(${items.length}${items.length === 4 ? "+" : ""})` : "";
+
+      if (!items.length) {
+        list.innerHTML = `<p class="follow-empty"><span class="material-symbols-outlined">task_alt</span> ไม่มีงานค้าง เยี่ยมมาก!</p>`;
+        return;
+      }
+
+      list.innerHTML = items.map((n) => {
+        const [icon, tone] = FOLLOW_ICONS[n.type] || ["notifications", "t-violet"];
+        return `
+          <a class="follow-item" href="${escapeHtml(followLink(n))}" data-id="${escapeHtml(n.id)}">
+            <span class="fi-icon ${tone}"><span class="material-symbols-outlined">${icon}</span></span>
+            <span class="fi-text">
+              <b>${escapeHtml(n.title || "แจ้งเตือน")}</b>
+              <small>${escapeHtml(n.message || "")}</small>
+            </span>
+            <span class="fi-btn">เปิดดู</span>
+          </a>`;
+      }).join("");
+
+      // กดแล้วถือว่าอ่านแล้ว
+      list.querySelectorAll(".follow-item").forEach((a) => {
+        a.addEventListener("click", async (e) => {
+          e.preventDefault();
+          const href = a.getAttribute("href");
+          try {
+            await supabaseClient.from("notifications").update({ is_read: true }).eq("id", a.dataset.id);
+          } catch (err) { /* ไม่เป็นไร ไปต่อ */ }
+          window.location.href = href;
+        });
+      });
+    } catch (err) {
+      console.error("โหลดงานที่รอทำต่อไม่สำเร็จ:", err);
+      list.innerHTML = `<p class="follow-empty">โหลดไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง</p>`;
+    }
+  })().finally(() => { followLoading = null; });
+  return followLoading;
 }
 
 /* =================================================
