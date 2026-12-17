@@ -934,6 +934,7 @@ function updateNotificationUI(count) {
 
   updateDocumentTitle(count);
   loadFollowUps();
+  if (typeof refreshHomeAppBadges === "function") refreshHomeAppBadges();
 }
 
 /* =================================================

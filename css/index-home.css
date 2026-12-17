@@ -616,3 +616,129 @@ a.home-iconbtn { text-decoration: none; }
   }
   .sidebar .menu-item.active::before { top: 14px; bottom: 14px; }
 }
+
+/* เมนูซ้ายตอนย่อ: ไอคอนอย่างเดียว (ชื่อเต็มแสดงตอนขยาย) */
+@media (min-width: 768px) {
+  .sidebar:not(.expanded),
+  .sidebar.collapsed:not(.expanded) { width: 84px !important; }
+  .sidebar:not(.expanded) .menu-item::after { display: none !important; }
+  .sidebar:not(.expanded) .menu-item,
+  .sidebar.collapsed:not(.expanded) .menu-item {
+    min-height: 52px !important;
+    height: 52px;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  .sidebar:not(.expanded) .menu-item .menu-icon { font-size: 26px !important; }
+  .sidebar:not(.expanded) .logo-circle { width: 60px !important; height: 60px !important; }
+  .sidebar:not(.expanded) .logo-circle img { width: 44px !important; }
+}
+
+/* =====================================================
+   แอปของฉัน (แบบ Odoo สีอ่อน) — แทนเมนู 6 ปุ่มเดิม
+   แถวบน = แอปใช้บ่อย ไอคอนใหญ่ · ล่าง = แอปที่เหลือแยกกลุ่ม
+   ===================================================== */
+.home-apps-grid { margin: 0 0 16px; }
+.ha-feat {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.ha-big,
+.ha-sm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text-primary, #1f2937);
+  -webkit-tap-highlight-color: transparent;
+}
+.ha-big {
+  justify-content: center;
+  gap: 10px;
+  height: 132px;
+  padding: 10px;
+  border-radius: 18px;
+  background: var(--bg-surface, #fff);
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: box-shadow 0.15s, border-color 0.15s, transform 0.15s;
+}
+.ha-big:hover { border-color: #cbd5e1; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); }
+.ha-big:active, .ha-sm:active { transform: scale(0.97); }
+.ha-ic { display: grid; place-items: center; }
+.ha-ic .material-symbols-outlined { color: inherit !important; }
+.ha-big .ha-ic { width: 60px; height: 60px; border-radius: 16px; }
+.ha-big .ha-ic .material-symbols-outlined { font-size: 30px; }
+.ha-big .ha-name { font-size: 15.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ha-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.ha-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 6px;
+  padding: 12px 14px 10px;
+  border-radius: 18px;
+  background: var(--bg-surface, #fff);
+  border: 1px solid #e5e7eb;
+}
+.ha-more[hidden] { display: none; }
+.ha-grp { flex: var(--n) 1 auto; min-width: 0; }
+.ha-grp + .ha-grp { border-left: 1px solid #f1f5f9; padding-left: 10px; }
+.ha-gt { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 12.5px; font-weight: 600; color: #6b7280; }
+.ha-gt i { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+.ha-row { display: flex; justify-content: space-around; gap: 4px; }
+.ha-sm { width: 78px; gap: 6px; padding: 2px 0; }
+.ha-sm .ha-ic { width: 48px; height: 48px; border-radius: 14px; }
+.ha-sm .ha-ic .material-symbols-outlined { font-size: 26px; }
+.ha-sm .ha-name { font-size: 12px; line-height: 1.25; color: #374151; }
+.ha-sm .ha-badge { top: -6px; right: 6px; font-size: 10.5px; padding: 0 6px; }
+
+/* หน้าแรกมีแอปครบแล้ว → ไม่ต้องมีปุ่ม "แอปทั้งหมด" ในเมนูซ้ายของหน้านี้ */
+#sidebarMenu [data-apps-link] { display: none !important; }
+
+@media (max-width: 1023px) {
+  .home-apps-grid { grid-area: tiles; margin: 0; }
+}
+@media (max-width: 767px) {
+  .ha-feat { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ha-big { height: 118px; }
+  .ha-grp + .ha-grp { border-left: 0; padding-left: 0; }
+  .ha-grp { flex-basis: 100%; }
+  .ha-row { justify-content: flex-start; flex-wrap: wrap; }
+}
+
+/* กล่องรายงานวันนี้แบบเรียบ ใช้ทุกขนาดจอ (แนวตั้งด้วย) */
+.next-card .next-btns,
+.next-card .next-tag,
+.next-card .next-sub { display: none !important; }
+.next-card,
+.next-card.is-todo,
+.next-card.is-done,
+.next-card.is-info { background: var(--bg-surface, #fff); border: 1px solid #e5e7eb; box-shadow: none; }
+.next-card h3 { font-size: 15px; font-weight: 500; color: #374151; display: flex; align-items: center; gap: 6px; }
+.next-card h3::before { font-family: "Material Symbols Outlined"; font-weight: normal; font-size: 18px; line-height: 1; color: #f59e0b; }
+.next-card.is-todo h3::before { content: "flag"; }
+.next-card.is-done h3::before { content: "check_circle"; color: #16a34a; }
+.next-card.is-info h3::before { content: "weekend"; color: var(--role-color, #15803d); }
+.next-card .nd.done i { background: #dcfce7; color: #15803d; }
+
+@media (max-width: 1023px) {
+  .ha-grp + .ha-grp { border-left: 0; padding-left: 0; }
+  .ha-more { gap: 12px 16px; }
+}

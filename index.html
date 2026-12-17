@@ -110,11 +110,7 @@
                 <h2>สวัสดี <span id="userName">กำลังโหลด...</span></h2>
               </div>
               <div class="home-top-right">
-                <!-- ปุ่มเปิดหน้า "แอปทั้งหมด" (แบบ Odoo) -->
-                <a class="home-iconbtn home-apps" href="/pages/apps/apps.html" title="แอปทั้งหมด" aria-label="แอปทั้งหมด">
-                  <span class="material-symbols-outlined">apps</span>
-                  <span class="apps-text">แอปทั้งหมด</span>
-                </a>
+                <!-- (ปุ่ม "แอปทั้งหมด" ไม่ต้องมีที่หน้าแรกแล้ว — แอปทั้งหมดอยู่ในหน้านี้) -->
                 <button class="home-iconbtn" onclick="goToNotifications()" title="แจ้งเตือน" aria-label="แจ้งเตือน">
                   <span class="material-symbols-outlined">notifications</span>
                   <span id="notifyBadge" class="home-dot" style="display: none">0</span>
@@ -126,35 +122,11 @@
               </div>
             </header>
 
-            <!-- เมนูหลัก 6 ปุ่ม (ขนาดเท่ากัน) -->
-            <nav class="home-tiles" aria-label="เมนูหลัก">
-              <a href="/pages/reports/report.html" class="home-tile t-green">
-                <span class="ht-icon"><span class="material-symbols-outlined">edit_document</span></span>
-                <span class="ht-name">เขียนรายงานเยี่ยมร้าน</span>
-              </a>
-              <a href="/pages/orders/my-orders.html" class="home-tile t-blue">
-                <span class="ht-icon"><span class="material-symbols-outlined">shopping_cart</span></span>
-                <span class="ht-name">สั่งซื้อสินค้า</span>
-                <span class="ht-badge">ใหม่</span>
-              </a>
-              <a href="/pages/forms/formClaim.html" class="home-tile t-red">
-                <span class="ht-icon"><span class="material-symbols-outlined">assignment_late</span></span>
-                <span class="ht-name">แจ้งเคลมสินค้า</span>
-              </a>
-              <a href="/pages/forms/formHub.html" class="home-tile t-amber">
-                <span class="ht-icon"><span class="material-symbols-outlined">receipt_long</span></span>
-                <span class="ht-name">เบิกเงิน / แบบฟอร์ม</span>
-              </a>
-              <a href="/pages/forms/shopUser.html" class="home-tile t-teal">
-                <span class="ht-icon"><span class="material-symbols-outlined">storefront</span></span>
-                <span class="ht-name">ร้านค้าของฉัน</span>
-                <span class="ht-badge teal"><span id="storeCount">0</span> ร้าน</span>
-              </a>
-              <a href="/pages/components/notifications.html" class="home-tile t-violet">
-                <span class="ht-icon"><span class="material-symbols-outlined">notifications</span></span>
-                <span class="ht-name">แจ้งเตือน</span>
-                <span class="ht-badge" id="notifyTileBadge" style="display: none"><span id="notificationCount">0</span> ใหม่</span>
-              </a>
+            <!-- แอปของฉัน (แบบ Odoo): แถวบน = แอปใช้บ่อย ไอคอนใหญ่ · ล่าง = แอปที่เหลือแยกกลุ่ม
+                 สร้างจาก js/core/appsCatalog.js ตามสิทธิ์ของตำแหน่ง (js/pages/home/home-apps.js) -->
+            <nav class="home-apps-grid" id="homeApps" aria-label="แอปของฉัน">
+              <div class="ha-feat" id="homeAppsFeat"></div>
+              <div class="ha-more" id="homeAppsMore" hidden></div>
             </nav>
 
             <!-- งานที่รอคุณทำต่อ (แจ้งเตือนที่ยังไม่อ่าน ล่าสุด) -->
@@ -481,6 +453,8 @@
 
     <script src="/js/pages/admin/Announcements.js"></script>
     <script src="/js/index.js"></script>
+    <script src="/js/core/appsCatalog.js"></script>
+    <script src="/js/pages/home/home-apps.js"></script>
     <script src="/js/core/splash.js"></script>
     <script src="/js/core/loadingSplash.js"></script>
 
