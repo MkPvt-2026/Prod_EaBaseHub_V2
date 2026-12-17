@@ -391,7 +391,7 @@ a.home-iconbtn { text-decoration: none; }
 }
 
 /* แถบไอคอน (768–1199) บนจอเตี้ย ≤ 760px — ขนาดที่ HONOR Pad 10 แนวนอนใช้ */
-@media (min-width: 768px) and (max-width: 1199px) and (max-height: 760px) {
+@media (min-width: 768px) and (max-height: 760px) {
   .sidebar,
   .sidebar.collapsed { padding: 10px 6px !important; }
   .sidebar .logo { margin-bottom: 8px !important; }
@@ -407,21 +407,14 @@ a.home-iconbtn { text-decoration: none; }
   .sidebar .menu-item .menu-icon { font-size: 24px !important; }
   .sidebar .menu-item::after { font-size: 11.5px !important; }
 }
-@media (min-width: 768px) and (max-width: 1199px) and (max-height: 600px) {
+@media (min-width: 768px) and (max-height: 600px) {
   .sidebar .logo-circle { width: 38px !important; height: 38px !important; }
   .sidebar .menu-item,
   .sidebar.collapsed .menu-item { min-height: 52px !important; padding: 4px 2px !important; }
   .sidebar .menu-item .menu-icon { font-size: 22px !important; }
 }
 
-/* เมนูเต็ม (≥1200) บนจอเตี้ย: ย่อโลโก้ ลดช่องไฟ */
-@media (min-width: 1200px) and (max-height: 760px) {
-  .sidebar { padding: 14px 12px 12px !important; }
-  .sidebar .logo { margin-bottom: 12px !important; flex-direction: row !important; gap: 10px !important; }
-  .sidebar .logo-circle { width: 48px !important; height: 48px !important; }
-  .sidebar .logo-circle img { width: 32px !important; }
-  .sidebar .menu-item { padding-top: 9px !important; padding-bottom: 9px !important; }
-}
+
 
 /* =====================================================
    คอลัมน์ขวาแบบกะทัดรัด (จอแนวนอน ≥1024) — ให้เห็นปฏิทินโดยไม่ต้องเลื่อนมาก
@@ -507,4 +500,119 @@ a.home-iconbtn { text-decoration: none; }
   .right-panel .nd i { width: 24px; height: 24px; font-size: 12px; }
   .right-panel .nd.done i { background: #dcfce7; color: #15803d; }
   .right-panel .nd.today i { font-size: 7.5px; letter-spacing: -0.2px; border-width: 1.5px; }
+}
+
+/* =====================================================
+   เมนูซ้ายบนแท็บเล็ต (768–1199) — รอบ 17 ธ.ค. บ่าย
+   - โลโก้ใหญ่ขึ้น, แถบมุมโค้งครึ่งวงกลมบน-ล่าง
+   - ปุ่มวงกลมล่างสุด: ย่อ/ขยายเมนู (เปิดหน้ามาย่อเสมอ — js/index.js)
+   - ขยาย: เมนูชื่อเต็มลอยทับหน้า + พื้นหลังมืด แตะนอกเมนูเพื่อปิด
+   ===================================================== */
+@media (min-width: 768px) {
+  .sidebar:not(.expanded),
+  .sidebar.collapsed:not(.expanded) {
+    border-radius: 48px !important;
+    padding-top: 14px !important;
+    padding-bottom: 14px !important;
+  }
+  .sidebar .logo { margin-bottom: 10px !important; }
+  .sidebar .logo-circle { width: 64px !important; height: 64px !important; }
+  .sidebar .logo-circle img { width: 48px !important; }
+  .sidebar .menu-item { border-radius: 18px !important; }
+
+  .sidebar .toggle-btn {
+    display: flex !important;
+    flex: none;
+    align-items: center;
+    justify-content: center !important;
+    gap: 8px;
+    width: 52px !important;
+    height: 52px !important;
+    margin: 8px auto 6px !important;
+    padding: 0 !important;
+    align-self: center;
+    border: 0;
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #d1fae5 !important;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .sidebar .toggle-btn:hover { background: rgba(255, 255, 255, 0.2) !important; }
+  .sidebar .toggle-btn .menu-text { display: none !important; }
+  .sidebar .toggle-btn .material-symbols-outlined { transform: rotate(180deg); font-size: 24px; color: inherit !important; }
+
+  /* ขยาย: ลอยทับเนื้อหา ไม่บีบหน้า */
+  .sidebar.expanded {
+    position: fixed !important;
+    z-index: 200;
+    top: 0;
+    left: 0;
+    width: 240px !important;
+    border-radius: 24px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35) !important;
+  }
+  .sidebar.expanded .logo { flex-direction: row !important; justify-content: flex-start; gap: 12px !important; padding-left: 6px; }
+  .sidebar.expanded .brand { display: block !important; color: #fff !important; font-size: 19px; }
+  .sidebar.expanded .menu-item {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    min-height: 48px !important;
+    padding: 0 12px !important;
+    text-align: left;
+  }
+  .sidebar.expanded .menu-item::after { display: none; }
+  .sidebar.expanded .menu-text { display: inline !important; font-size: 15px; }
+  .sidebar.expanded .toggle-btn {
+    width: auto !important;
+    align-self: stretch;
+    justify-content: flex-start !important;
+    margin: 8px 0 0 !important;
+    padding: 0 14px !important;
+    border-radius: 14px !important;
+  }
+  .sidebar.expanded .toggle-btn .menu-text { display: inline !important; }
+  .sidebar.expanded .toggle-btn .material-symbols-outlined { transform: none; }
+
+  .ea-dim { position: fixed; inset: 0; z-index: 150; background: rgba(15, 23, 42, 0.35); }
+}
+
+/* กล่องรายงานวันนี้: เอาปุ่ม "เริ่มเขียนรายงาน" ออก (มีปุ่มหลักในเมนู 6 ปุ่มแล้ว) */
+@media (min-width: 1024px) {
+  .right-panel .next-btns { display: none; }
+}
+
+/* โน้ตบุ๊ก / จอใหญ่ (≥1200): ใช้เมนูแบบเดียวกับแท็บเล็ต
+   (index-ux.css ทำแถบไอคอน + ชื่อสั้นไว้เฉพาะ 768–1199 → ทำซ้ำให้จอใหญ่ที่นี่) */
+@media (min-width: 1200px) {
+  .sidebar,
+  .sidebar.collapsed {
+    width: 96px !important;
+    padding: 14px 8px !important;
+    margin: 10px 0 10px 10px !important;
+  }
+  .sidebar .brand { display: none !important; }
+  .sidebar .logo { flex-direction: column !important; }
+  .menu { gap: 4px !important; }
+  .sidebar .menu-item,
+  .sidebar.collapsed .menu-item {
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-height: 66px;
+    padding: 8px 4px !important;
+    text-align: center;
+    white-space: normal;
+  }
+  .sidebar .menu-item .menu-icon { font-size: 26px !important; opacity: 1; }
+  .sidebar .menu-text,
+  .sidebar .menu-soon { display: none !important; }
+  .sidebar .menu-item::after {
+    content: attr(data-short);
+    font-size: 12px;
+    line-height: 1.2;
+    font-weight: 500;
+  }
+  .sidebar .menu-item.active::before { top: 14px; bottom: 14px; }
 }

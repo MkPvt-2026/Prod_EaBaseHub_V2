@@ -289,9 +289,59 @@ function toggleMenu() {
   document.querySelector(".menu")?.classList.toggle("show");
 }
 
-function toggleSidebar() {
-  document.getElementById("sidebar")?.classList.toggle("collapsed");
+/* เมนูซ้าย: เปิดหน้ามาเป็นแบบย่อทุกครั้ง กดปุ่มล่างสุดเพื่อขยาย
+   - แท็บเล็ตและโน้ตบุ๊ก (≥768): ย่อ = แถบไอคอน + ชื่อสั้น, ขยาย = เมนูชื่อเต็มลอยทับหน้า (แตะนอกเมนูเพื่อปิด)
+   - มือถือ (≤767): ใช้ปุ่มเมนูด้านบนแบบเดิม */
+const isRailScreen = () => window.innerWidth >= 768;
+
+function setSidebarLabel(expanded) {
+  const btn = document.querySelector("#sidebar .toggle-btn");
+  if (!btn) return;
+  const text = btn.querySelector(".menu-text");
+  if (text) text.textContent = expanded ? "ย่อเมนู" : "ขยายเมนู";
+  btn.setAttribute("aria-label", expanded ? "ย่อเมนู" : "ขยายเมนู");
+  btn.title = expanded ? "ย่อเมนู" : "ขยายเมนู";
+  btn.setAttribute("aria-expanded", String(expanded));
 }
+
+function closeSidebarOverlay() {
+  document.getElementById("sidebar")?.classList.remove("expanded");
+  document.querySelector(".ea-dim")?.remove();
+  setSidebarLabel(false);
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById("sidebar");
+  if (!sb) return;
+
+  if (isRailScreen()) {
+    if (sb.classList.contains("expanded")) return closeSidebarOverlay();
+    sb.classList.add("expanded");
+    const dim = document.createElement("div");
+    dim.className = "ea-dim";
+    dim.addEventListener("click", closeSidebarOverlay);
+    document.body.appendChild(dim);
+    setSidebarLabel(true);
+    return;
+  }
+
+  const collapsed = sb.classList.toggle("collapsed");
+  setSidebarLabel(!collapsed);
+}
+
+function initSidebarCollapsed() {
+  const sb = document.getElementById("sidebar");
+  if (!sb) return;
+  setSidebarLabel(false);
+}
+
+document.addEventListener("DOMContentLoaded", initSidebarCollapsed);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeSidebarOverlay();
+});
+window.addEventListener("resize", () => {
+  if (!isRailScreen()) closeSidebarOverlay();
+});
 
 async function logout() {
   await supabaseClient.auth.signOut();
