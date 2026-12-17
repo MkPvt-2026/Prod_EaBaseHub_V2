@@ -362,3 +362,149 @@
 a.home-iconbtn { text-decoration: none; }
 .home-apps { color: var(--ap-green, #15803d); font-weight: 500; }
 .home-apps .material-symbols-outlined { font-variation-settings: "FILL" 1, "wght" 500; }
+
+/* =====================================================
+   เมนูซ้ายพอดีจอแท็บเล็ต (HONOR Pad 10 แนวนอน + เคสคีย์บอร์ด)
+   - ใช้ความสูงจอที่มองเห็นจริง (dvh) แทน vh ที่รวมแถบเบราว์เซอร์
+   - จอเตี้ย: ย่อปุ่มเมนูให้พอดี 8 ปุ่ม
+   - ถ้ายังไม่พอ: เลื่อนเฉพาะในเมนู (หน้าไม่ล้น)
+   ===================================================== */
+@media (min-width: 768px) {
+  .sidebar,
+  .sidebar.collapsed {
+    height: calc(100vh - 20px) !important;
+    height: calc(100dvh - 20px) !important;
+    max-height: calc(100dvh - 20px);
+    overflow: hidden !important;
+  }
+  .sidebar .menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  .sidebar .menu::-webkit-scrollbar { display: none; }
+  .sidebar .logo,
+  .sidebar .toggle-btn { flex: none; }
+}
+
+/* แถบไอคอน (768–1199) บนจอเตี้ย ≤ 760px — ขนาดที่ HONOR Pad 10 แนวนอนใช้ */
+@media (min-width: 768px) and (max-width: 1199px) and (max-height: 760px) {
+  .sidebar,
+  .sidebar.collapsed { padding: 10px 6px !important; }
+  .sidebar .logo { margin-bottom: 8px !important; }
+  .sidebar .logo-circle { width: 44px !important; height: 44px !important; }
+  .sidebar .logo-circle img { width: 30px !important; }
+  .sidebar .menu { gap: 2px !important; }
+  .sidebar .menu-item,
+  .sidebar.collapsed .menu-item {
+    min-height: 56px !important;
+    padding: 5px 2px !important;
+    gap: 2px !important;
+  }
+  .sidebar .menu-item .menu-icon { font-size: 24px !important; }
+  .sidebar .menu-item::after { font-size: 11.5px !important; }
+}
+@media (min-width: 768px) and (max-width: 1199px) and (max-height: 600px) {
+  .sidebar .logo-circle { width: 38px !important; height: 38px !important; }
+  .sidebar .menu-item,
+  .sidebar.collapsed .menu-item { min-height: 52px !important; padding: 4px 2px !important; }
+  .sidebar .menu-item .menu-icon { font-size: 22px !important; }
+}
+
+/* เมนูเต็ม (≥1200) บนจอเตี้ย: ย่อโลโก้ ลดช่องไฟ */
+@media (min-width: 1200px) and (max-height: 760px) {
+  .sidebar { padding: 14px 12px 12px !important; }
+  .sidebar .logo { margin-bottom: 12px !important; flex-direction: row !important; gap: 10px !important; }
+  .sidebar .logo-circle { width: 48px !important; height: 48px !important; }
+  .sidebar .logo-circle img { width: 32px !important; }
+  .sidebar .menu-item { padding-top: 9px !important; padding-bottom: 9px !important; }
+}
+
+/* =====================================================
+   คอลัมน์ขวาแบบกะทัดรัด (จอแนวนอน ≥1024) — ให้เห็นปฏิทินโดยไม่ต้องเลื่อนมาก
+   - กล่อง "ขั้นต่อไป": ซ่อนป้ายและคำอธิบาย ปุ่มเตี้ยลง วงกลมวันเล็กลง
+   - จอเตี้ย (≤820): โปรไฟล์เป็นแนวนอน (รูปซ้าย ชื่อขวา)
+   ===================================================== */
+@media (min-width: 1024px) {
+  .right-panel { gap: 12px !important; }
+  .right-panel .next-card { padding: 14px 14px 12px; gap: 8px; }
+  .right-panel .next-card .next-tag,
+  .right-panel .next-card .next-sub { display: none; }
+  .right-panel .next-card h3 { font-size: 16px; display: flex; align-items: center; gap: 6px; }
+  .right-panel .next-card.is-todo h3::before { content: "flag"; }
+  .right-panel .next-card.is-done h3::before { content: "check_circle"; }
+  .right-panel .next-card.is-info h3::before { content: "weekend"; }
+  .right-panel .next-card h3::before {
+    font-family: "Material Symbols Outlined";
+    font-weight: normal;
+    font-size: 20px;
+    line-height: 1;
+    color: #d97706;
+  }
+  .right-panel .next-card.is-done h3::before { color: #16a34a; }
+  .right-panel .next-card.is-info h3::before { color: var(--role-color, #15803d); }
+  .right-panel .next-btn { height: 46px; font-size: 16px; border-radius: 13px; box-shadow: 0 4px 12px rgba(var(--role-rgb, 21, 128, 61), 0.25); }
+  .right-panel .next-btn .material-symbols-outlined { font-size: 21px; }
+  .right-panel .next-week { padding-top: 8px; margin: 0; }
+  .right-panel .next-week p { margin: 0 0 6px; font-size: 13px; }
+  .right-panel .next-week b { font-size: 13.5px; }
+  .right-panel .nd { font-size: 10.5px; gap: 1px; }
+  .right-panel .nd i { width: 26px; height: 26px; font-size: 13px; }
+  .right-panel .nd.today i { font-size: 8px; border-width: 2px; }
+}
+
+@media (min-width: 1024px) and (max-height: 820px) {
+  .right-panel .user-card {
+    flex-direction: row !important;
+    align-items: center !important;
+    text-align: left !important;
+    gap: 12px !important;
+    padding: 12px 14px !important;
+  }
+  .right-panel .user-card .avatar-wrapper { flex: none; width: 60px !important; height: 60px !important; }
+  .right-panel .user-card .avatar-wrapper img { width: 60px !important; height: 60px !important; }
+  .right-panel .user-card .avatar-edit-icon { width: 22px !important; height: 22px !important; right: -2px !important; bottom: -2px !important; }
+  .right-panel .user-card .avatar-edit-icon .material-symbols-outlined { font-size: 13px !important; }
+  .right-panel .user-info { min-width: 0; }
+  .right-panel .user-info h4 { margin: 0 0 1px !important; font-size: 15px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .right-panel .user-info p { margin: 0 0 4px !important; font-size: 12px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .right-panel .user-info > span { font-size: 11.5px !important; padding: 2px 10px !important; }
+  .right-panel .user-info .user-area { justify-content: flex-start !important; margin-top: 4px !important; font-size: 12px !important; }
+  .right-panel .calendar-card { padding: 12px 14px !important; }
+}
+
+/* =====================================================
+   กล่องรายงานวันนี้ "แบบเรียบ" (จอแนวนอน ≥1024)
+   ไม่ให้เด่นกว่าเมนูหลัก 6 ปุ่ม: การ์ดขาวเหมือนกล่องอื่น ปุ่มเขียวอ่อน
+   ===================================================== */
+@media (min-width: 1024px) {
+  .right-panel .next-card,
+  .right-panel .next-card.is-todo,
+  .right-panel .next-card.is-done,
+  .right-panel .next-card.is-info {
+    background: var(--bg-surface, #fff);
+    border: 1px solid #e5e7eb;
+    box-shadow: none;
+  }
+  .right-panel .next-card h3 { font-size: 15px; font-weight: 500; color: #374151; }
+  .right-panel .next-card h3::before { font-size: 18px; }
+  .right-panel .next-card.is-todo h3::before { color: #f59e0b; }
+  .right-panel .next-btn {
+    height: 40px;
+    font-size: 14.5px;
+    border-radius: 11px;
+    background: #f0fdf4;
+    color: #15803d !important;
+    border: 1px solid #bbf7d0;
+    box-shadow: none;
+  }
+  .right-panel .next-btn .material-symbols-outlined { color: #15803d !important; font-size: 19px; }
+  .right-panel .next-btn:hover { background: #dcfce7; }
+  .right-panel .next-week { border-top: 1px solid #f1f5f9; }
+  .right-panel .nd i { width: 24px; height: 24px; font-size: 12px; }
+  .right-panel .nd.done i { background: #dcfce7; color: #15803d; }
+  .right-panel .nd.today i { font-size: 7.5px; letter-spacing: -0.2px; border-width: 1.5px; }
+}
