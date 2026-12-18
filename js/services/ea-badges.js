@@ -318,10 +318,10 @@
       })());
     }
     if (role === "executive") {
-      // งานอนุมัติ: คำขอราคาพิเศษ / เปิดร้านใหม่ ที่ Manager อนุมัติแล้ว รอผู้บริหาร
-      jobs.push(safe("/pages/marketing/mk-approvals.html", () =>
-        head(c.from("approval_requests").select("id", { count: "exact", head: true })
-          .in("request_type", ["special_price", "new_area_shop"]).eq("request_status", "pending"))));
+      // อนุมัติงาน: ใช้กติกาเดียวกับหน้าผู้บริหาร (executive-rules.js) ถ้าหน้านั้นโหลดไว้ · หน้าอื่นใช้ตัวเลขที่หน้าผู้บริหารส่งมาล่าสุด
+      if (typeof loadExecApprovals === "function") {
+        jobs.push(safe("/pages/executive/executive-Approval.html", async () => (await loadExecApprovals()).pending.length));
+      }
     }
     if (role === "marketing") {
       // คำขอของฉันที่ถูกขอข้อมูลเพิ่ม (ต้องแก้แล้วส่งใหม่)

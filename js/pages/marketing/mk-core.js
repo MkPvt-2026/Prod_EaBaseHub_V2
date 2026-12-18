@@ -55,6 +55,7 @@
     report: '<path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M9 12h6M9 16h4"/>',
     mega: '<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5"/>',
     upload: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 15v5h16v-5"/>',
+    dash: '<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>',
     grid: '<path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/>',
     pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
@@ -80,8 +81,22 @@
     { k: "report", href: "/pages/reports/reportTracker.html", tip: "รายงานเข้าร้าน" },
     { k: "mega", href: "/pages/marketing/announcements.html", tip: "ประชาสัมพันธ์" },
     { k: "upload", href: "/pages/components/importData.html", tip: "นำเข้ายอดขาย" },
-    { k: "grid", href: "/pages/executive/executive-Hub.html", tip: "หน้าหลักผู้บริหาร" }, // เห็นเฉพาะผู้บริหาร (auth.js ซ่อนตามสิทธิ์)
   ];
+  // ผู้บริหาร: เมนูของผู้บริหาร + หน้าชุดเดียวกับ Manager (ใต้เส้นคั่น) — ใช้ทั้งหน้าผู้บริหารและหน้าภาพรวมการขาย
+  const RAIL_EXEC = [
+    // เรียงตามความสำคัญ: ยอดขาย/วิเคราะห์ → (เส้นคั่น) → อนุมัติ · งานค้าง · การเข้าร้าน
+    { k: "home", href: "/pages/executive/executive-Hub.html", tip: "หน้าหลัก" },
+    { k: "chart", href: "/pages/marketing/marketingHome.html", tip: "ภาพรวมการขาย" },
+    { k: "store", href: "/pages/marketing/mk-shops.html", tip: "วิเคราะห์ร้านค้า" },
+    { k: "people", href: "/pages/marketing/mk-sales.html", tip: "ผลงานเซล" },
+    { k: "box", href: "/pages/marketing/mk-products.html", tip: "วิเคราะห์สินค้า" },
+    { sep: true },
+    { k: "check", href: "/pages/executive/executive-Approval.html", tip: "อนุมัติงาน" },
+    { k: "dash", href: "/pages/executive/executive-Dashboard.html", tip: "งานค้าง & ทีมขาย" },
+    { k: "report", href: "/pages/executive/executiveHome.html", tip: "สรุปการเข้าร้าน" },
+  ];
+  // หน้าชุด Manager เมื่อผู้บริหารเปิด: คีย์เมนูของหน้า → คีย์ในเมนูผู้บริหาร
+  const EXEC_ACTIVE = { home: "chart", check: "check", report: "report" };
   // งานอื่น ๆ (หน้าภาพรวม) — แสดงเฉพาะที่ role เปิดได้
   const APPS = [
     { href: "/pages/reports/reportTracker.html", label: "รายงานเข้าร้าน", k: "report", bg: "#CCFBF1", fg: "#0F766E" },
@@ -96,23 +111,45 @@
     { href: "/pages/admin/merge-customers.html", label: "รวมรหัสลูกค้า", k: "merge", bg: "#F1F5F9", fg: "#475569", roles: ["admin"] },
   ];
 
-  const MK = { $, esc, num, ymd, fromYmd, addD, addM, daysBetween, thD, thDY, thMY, TH_M, baht, int, pct, delta, normName, icon, APPS };
+  // ===== สวิตช์ต้นทุน/กำไร =====
+  // false = ไม่แสดงกำไร / อัตรากำไรในทุกหน้าชุดนี้ และไม่ดึงคอลัมน์ profit จากตารางยอดขาย
+  // ถ้าผู้บริหารอนุญาตให้แสดงในอนาคต เปลี่ยนเป็น true ที่บรรทัดนี้บรรทัดเดียว
+  const SHOW_PROFIT = false;
+  if (!SHOW_PROFIT) document.documentElement.classList.add("no-profit");
+  const MK = { SHOW_PROFIT, $, esc, num, ymd, fromYmd, addD, addM, daysBetween, thD, thDY, thMY, TH_M, baht, int, pct, delta, normName, icon, APPS };
   MK.user = { role: null, name: "", id: null };
 
   // ======================================================
   // โครงหน้า
   // ======================================================
-  MK.shell = function (active) {
+  const ROLE_KEY = "mk-role";
+  const guessRole = () => { try { return localStorage.getItem(ROLE_KEY) || ""; } catch (e) { return ""; } };
+  let _active = null, _railRole = null;
+  function drawRail(role) {
     const rail = $("mkRail");
-    if (rail) {
-      rail.innerHTML = `<a class="logo" href="/pages/marketing/marketingHome.html" title="หน้าแรก"><img src="/assets/icons/icon-192.png" alt="EABaseHub"></a>` +
-        RAIL.map((r) => `<a href="${r.href}" class="mk-tip${r.k === active ? " on" : ""}" data-tip="${r.tip}" aria-label="${r.tip}">${icon(r.k)}</a>`).join("") +
-        `<span class="sp"></span><button type="button" class="mk-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ" id="mkLogout">${icon("out")}</button>`;
-      $("mkLogout").addEventListener("click", () => { if (typeof logout === "function") logout(); else location.href = "/pages/auth/login.html"; });
-    }
+    if (!rail || role === _railRole) return;
+    _railRole = role;
+    const ex = role === "executive";
+    const list = ex ? RAIL_EXEC : RAIL;
+    const act = ex && !/\/pages\/executive\//.test(location.pathname) ? (EXEC_ACTIVE[_active] || _active) : _active;
+    const homeHref = ex ? "/pages/executive/executive-Hub.html" : "/pages/marketing/marketingHome.html";
+    rail.innerHTML = `<a class="logo" href="${homeHref}" title="หน้าแรก"><img src="/assets/icons/icon-192.png" alt="EABaseHub"></a>` +
+      list.map((r) => (r.sep ? '<span class="sep" aria-hidden="true"></span>' : `<a href="${r.href}" class="mk-tip${r.k === act ? " on" : ""}" data-tip="${r.tip}" aria-label="${r.tip}">${icon(r.k)}</a>`)).join("") +
+      `<span class="sp"></span><button type="button" class="mk-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ" id="mkLogout">${icon("out")}</button>`;
+    $("mkLogout").addEventListener("click", () => { if (typeof logout === "function") logout(); else location.href = "/pages/auth/login.html"; });
+  }
+  // active = คีย์เมนูของหน้า · opts.role = บังคับเมนูตาม role (หน้าผู้บริหาร) · ไม่ระบุ = เดาจากครั้งก่อน แล้ววาดใหม่เมื่อรู้ role จริง
+  MK.shell = function (active, opts = {}) {
+    _active = active;
+    drawRail(opts.role || guessRole());
     setupSearch();
-    return loadMe();
+    return loadMe().then((u) => {
+      if (u.role) { try { localStorage.setItem(ROLE_KEY, u.role); } catch (e) { /* ignore */ } }
+      if (!opts.role && u.role) drawRail(u.role);
+      return u;
+    });
   };
+  MK.isExec = () => (MK.user.role || _railRole) === "executive";
 
   async function loadMe() {
     for (let i = 0; i < 50 && typeof supabaseClient === "undefined"; i++) await new Promise((r) => setTimeout(r, 100));
@@ -125,6 +162,8 @@
     } catch (e) { console.warn("profile:", e); }
     const nm = MK.user.name || "ผู้ใช้";
     if ($("mkMeName")) $("mkMeName").textContent = nm;
+    const ua = $("userAvatar"); // หน้าผู้บริหาร: ใส่อักษรแรกถ้าหน้ายังไม่ได้ใส่
+    if (ua && !$("mkMeAv") && /^\?$|^$/.test(ua.textContent.trim())) ua.textContent = nm.replace(/^(นางสาว|นาย|นาง|คุณ)\s*/, "").trim().charAt(0) || "?";
     if ($("mkMeAv")) $("mkMeAv").textContent = nm.replace(/^(นางสาว|นาย|นาง|คุณ)\s*/, "").trim().charAt(0) || "?";
     return MK.user;
   }
@@ -140,13 +179,13 @@
     if (!input) return;
     const sug = document.createElement("div"); sug.className = "mk-sug"; sug.hidden = true; box.appendChild(sug);
     let items = [], on = -1;
-    const pages = RAIL.map((r) => ({ t: r.tip, s: "หน้า", href: r.href }));
+    const pages = () => (_railRole === "executive" ? RAIL_EXEC : RAIL).filter((r) => !r.sep).map((r) => ({ t: r.tip, s: "หน้า", href: r.href }));
     function find(q) {
       q = normName(q);
       if (!q) return [];
       const out = [];
       const add = (t, s, href) => { if (out.length < 12 && normName(t).includes(q)) out.push({ t, s, href }); };
-      pages.forEach((p) => add(p.t, p.s, p.href));
+      pages().forEach((p) => add(p.t, p.s, p.href));
       (MK.searchIndex.sales || []).forEach((x) => add(x.name, "เซล", `/pages/marketing/mk-sales.html?sales=${encodeURIComponent(x.code)}`));
       (MK.searchIndex.shops || []).forEach((x) => add(x.name, "ร้าน", `/pages/marketing/mk-shops.html?shop=${encodeURIComponent(x.code)}`));
       (MK.searchIndex.products || []).forEach((x) => add(x.name, "สินค้า", `/pages/marketing/mk-products.html?product=${encodeURIComponent(x.code)}`));
@@ -265,7 +304,7 @@
 
   // ---- ฟังก์ชัน SQL (mk_*) ถ้ามี / ไม่มี → ดึงดิบมาคำนวณ ----
   MK.rpcReady = null; // null = ยังไม่รู้ · true/false
-  const RAW_COLS = "report_date, sales_code, sales_name, customer_code, customer_name, product_code, product_name, qty_net, qty_return, amount_cash, amount_credit, amount_net, profit";
+  const RAW_COLS = "report_date, sales_code, sales_name, customer_code, customer_name, product_code, product_name, qty_net, qty_return, amount_cash, amount_credit, amount_net" + (SHOW_PROFIT ? ", profit" : "");
   const _raw = new Map();
   function rawRows(a, b, sales) {
     const key = `${a}|${b}|${sales || ""}`;
@@ -469,7 +508,7 @@
     rows.forEach((r, i) => {
       const cx = pl + slot * i + slot / 2;
       [[cx - bw - 1, r.prev, "var(--s0)"], [cx + 1, r.cur, "var(--s1)"]].forEach(([x, v, col]) => { g += bar(x, Y(v), bw, Y(0), col); });
-      const tip = `${esc(r.name)}<br>ช่วงนี้ <b>${baht(r.cur)}</b><br>ช่วงก่อน ${baht(r.prev)}`;
+      const tip = `${esc(r.title || r.name)}<br>${esc(r.curLabel || opts.curLabel || "ช่วงนี้")} <b>${baht(r.cur)}</b><br>${esc(r.prevLabel || opts.prevLabel || "ช่วงก่อน")} ${baht(r.prev)}`;
       g += `<rect x="${(cx - slot / 2).toFixed(1)}" y="${pt}" width="${slot.toFixed(1)}" height="${h - pt - pb}" fill="transparent" data-tip="${esc(tip)}"/>`;
       const lbl = r.name.length > 9 && slot < 90 ? r.name.slice(0, 8) + "…" : r.name;
       g += `<text x="${cx.toFixed(1)}" y="${h - 20}" text-anchor="middle" style="fill:#334155">${esc(lbl)}</text>`;
@@ -518,6 +557,10 @@
 
   // ---------- Excel (CSV ที่ Excel เปิดได้ ภาษาไทยไม่เพี้ยน) ----------
   MK.csv = function (name, head, rows) {
+    if (!SHOW_PROFIT) { // ตัดคอลัมน์กำไรออกจากไฟล์ส่งออกด้วย
+      const keep = head.map((h, i) => (/กำไร/.test(h) ? -1 : i)).filter((i) => i >= 0);
+      head = keep.map((i) => head[i]); rows = rows.map((r) => keep.map((i) => r[i]));
+    }
     const q = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
     const text = "\uFEFF" + [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n");
     const a = document.createElement("a");

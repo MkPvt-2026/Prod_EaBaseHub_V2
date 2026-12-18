@@ -25,82 +25,27 @@
     <link rel="stylesheet" href="/css/pages/executive/executive-Dashboard-ux.css" />
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+      <!-- ชุดเดียวกับหน้า Manager: เมนูไอคอนสีน้ำเงิน · สีนุ่ม (18 ธ.ค. 69) — โหลดท้ายสุด -->
+    <link rel="stylesheet" href="/css/pages/executive/ex-calm.css" />
   </head>
 
-  <body class="role-executive">
-    <div class="app-layout">
+  <body class="exz">
+    <div class="mk-app">
       <!-- ================= SIDEBAR (ชุดเดียวกับหน้าผู้บริหารอื่น) ================= -->
-      <aside class="app-sidebar ui-role-side expanded" id="appSidebar">
-        <a class="sidebar-logo" href="/pages/executive/executive-Hub.html" title="หน้าหลักผู้บริหาร">
-          <div class="sidebar-logo-circle">
-            <img src="/assets/icons/icon-192.png" alt="EABaseHub logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" />
-            <span style="display: none">E</span>
-          </div>
-          <div class="sidebar-brand-text">
-            <div class="sidebar-brand-title">EABaseHub</div>
-            <div class="sidebar-brand-sub">Executive</div>
-          </div>
-        </a>
+      <nav class="mk-rail" id="mkRail" aria-label="เมนู"></nav>
 
-        <nav class="sidebar-nav" id="sidebarNav">
-          <!-- เมนูผู้บริหาร (เหมือนกันทุกหน้า: หน้าหลัก / ภาพรวม / อนุมัติงาน / รายงานเข้าร้านค้า) -->
-          <a href="/pages/executive/executive-Hub.html" class="sidebar-nav-item" title="หน้าหลัก">
-            <div class="nav-icon-wrap"><span class="material-symbols-outlined">home</span></div>
-            <span class="nav-label">หน้าหลัก</span>
-          </a>
-          <a href="/pages/executive/executive-Dashboard.html" class="sidebar-nav-item active" title="ภาพรวม">
-            <div class="nav-icon-wrap"><span class="material-symbols-outlined">space_dashboard</span></div>
-            <span class="nav-label">ภาพรวม</span>
-          </a>
-          <a href="/pages/executive/executive-Approval.html" class="sidebar-nav-item" title="อนุมัติงาน">
-            <div class="nav-icon-wrap"><span class="material-symbols-outlined">approval_delegation</span><b class="ed-nav-badge" id="navPendingBadge" hidden>0</b></div>
-            <span class="nav-label">อนุมัติงาน</span>
-          </a>
-          <a href="/pages/executive/executiveHome.html" class="sidebar-nav-item" title="รายงานเข้าร้านค้า">
-            <div class="nav-icon-wrap"><span class="material-symbols-outlined">assignment</span></div>
-            <span class="nav-label">รายงานเข้าร้านค้า</span>
-          </a>
-          <!-- 18 ธ.ค. 69: หน้าชุดเดียวกับ Manager (ภาพรวมการขาย · วิเคราะห์ · งานอนุมัติ) -->
-          <a href="/pages/marketing/marketingHome.html" class="sidebar-nav-item" title="ภาพรวมการขาย (ชุดเดียวกับ Manager)">
-            <div class="nav-icon-wrap"><span class="material-symbols-outlined">monitoring</span></div>
-            <span class="nav-label">ภาพรวมการขาย</span>
-          </a>
-        </nav>
-
-        <div class="sidebar-collapse-btn" onclick="toggleSidebar()" title="ย่อ/ขยาย">
-          <span class="material-symbols-outlined" id="collapseIcon">chevron_right</span>
-        </div>
-        <div class="sidebar-divider"></div>
-        <button class="sidebar-logout" id="logoutBtn" type="button" onclick="logout()" title="ออกจากระบบ">
-          <div class="nav-icon-wrap"><span class="material-symbols-outlined">logout</span></div>
-          <span class="nav-label">ออกจากระบบ</span>
-        </button>
-      </aside>
-
-      <div class="app-main">
+      <div class="mk-main">
         <!-- ================= HEADER ================= -->
-        <header class="app-header">
-          <div class="header-left">
-            <div class="header-system-name">
-              <div class="header-icon"><span class="material-symbols-outlined">space_dashboard</span></div>
-              <span>ภาพรวมผู้บริหาร</span>
-            </div>
-            <div class="header-subtitle" id="greetText">งานรออนุมัติ · การเข้าร้านค้า · ทีมขาย</div>
-          </div>
-          <div class="header-right">
-            <div class="page-header-badge" title="สิทธิ์การใช้งาน">
-              <span class="material-symbols-outlined" style="font-size: 20px; color: #d97706">workspace_premium</span>
-              <span>ผู้บริหาร</span>
-            </div>
-            <div class="header-date-pill">
-              <span class="material-symbols-outlined">calendar_month</span>
-              <span id="headerDateText">—</span>
-            </div>
-            <div class="header-user">
-              <div class="header-user-avatar" id="userAvatar"><span class="material-symbols-outlined" style="font-size: 16px !important; color: white !important">person</span></div>
-              <span class="header-user-name" id="userName">กำลังโหลด...</span>
-            </div>
-          </div>
+        <header class="mk-top">
+          <h1>ภาพรวมผู้บริหาร</h1><span class="mk-sub" id="greetText">งานรออนุมัติ · การเข้าร้านค้า · ทีมขาย</span>
+          <span class="sp"></span>
+          <label class="mk-search" id="mkSearch" title="ค้นหา (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input type="search" placeholder="ค้นหาเมนู ร้าน เซล สินค้า" autocomplete="off" enterkeyhint="search" />
+            <span class="kbd">/</span>
+          </label>
+          <div class="mk-me"><div class="av" id="userAvatar">?</div><span id="userName">กำลังโหลด...</span></div>
+          <span hidden><span id="headerDateText"></span><b id="navPendingBadge"></b></span>
         </header>
 
         <main class="app-content ed">
@@ -208,15 +153,11 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
-    <script src="/js/components/sidebar-manager.js"></script>
-    <script src="/js/pages/auth/role-theme.js"></script>
     <script src="/js/pages/admin/Announcements.js"></script>
     <script src="/js/pages/executive/executive-rules.js"></script>
     <script src="/js/pages/executive/executive-Dashboard.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", () => {
-        if (typeof RoleTheme !== "undefined") RoleTheme.init();
-      });
-    </script>
+      <!-- เมนูซ้ายชุดเดียวกับหน้า Manager (18 ธ.ค. 69) -->
+    <script src="/js/pages/marketing/mk-core.js"></script>
+    <script>document.addEventListener("DOMContentLoaded", function () { if (window.MK) MK.shell("dash", { role: "executive" }); });</script>
   </body>
 </html>

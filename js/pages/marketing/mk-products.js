@@ -34,14 +34,22 @@
       $("kpis").innerHTML = `
         <div class="kp"><small>สินค้าที่มียอด</small><b>${int(sold.length)} รายการ</b>${soldP ? `<i>ช่วงก่อน ${int(soldP)} รายการ</i>` : "<i>&nbsp;</i>"}</div>
         <div class="kp"><small>ยอดขาย${esc(R.label)}</small><b>${baht(amt)}</b>${delta(amt, amtP)}</div>
-        <div class="kp"><small>อัตรากำไรเฉลี่ย</small><b>${m.toFixed(1)}%</b>${amtP ? `<i class="${dm >= 0 ? "up" : "dn"}">${dm >= 0 ? "▲" : "▼"} ${Math.abs(dm).toFixed(1)} จุด</i>` : "<i>&nbsp;</i>"}</div>
+        ${MK.SHOW_PROFIT ? `<div class="kp"><small>อัตรากำไรเฉลี่ย</small><b>${m.toFixed(1)}%</b>${amtP ? `<i class="${dm >= 0 ? "up" : "dn"}">${dm >= 0 ? "▲" : "▼"} ${Math.abs(dm).toFixed(1)} จุด</i>` : "<i>&nbsp;</i>"}</div>`
+          : `<div class="kp"><small>จำนวนที่ขาย</small><b>${int(qty)}</b>${delta(qty, pPrev.reduce((t, p) => t + p.qty, 0))}</div>`}
         <div class="kp"><small>คืนสินค้า</small><b>${pct(ret, qty + ret).toFixed(1)}%</b><i>ของจำนวนที่ขาย (${int(ret)} หน่วย)</i></div>`;
 
       cache = { R, sold, pCur };
       drawTop();
 
       const top = sold.slice().sort((a, b) => b.amount - a.amount).slice(0, 10);
-      $("margin").innerHTML = MK.hbars(top.filter((p) => p.amount > 0).map((p) => ({ name: p.product_name || p.product_code, v: pct(p.profit, p.amount), href: `?product=${encodeURIComponent(p.product_code)}` })).sort((a, b) => b.v - a.v).slice(0, 5),
+      if (!MK.SHOW_PROFIT) {
+        // แทน "อัตรากำไรสูงสุด" ด้วย "ยอดเพิ่มขึ้นมากสุด" เทียบช่วงก่อน
+        const hd = $("margin").previousElementSibling;
+        if (hd) hd.innerHTML = `<h4>ยอดเพิ่มขึ้นมากสุด</h4><span class="sp"></span><span class="unit">เทียบ${esc(R.cmp || "ช่วงก่อน")}</span>`;
+        const pm = new Map(pPrev.map((p) => [p.product_code, p.amount]));
+        $("margin").innerHTML = MK.hbars(sold.map((p) => ({ name: p.product_name || p.product_code, v: p.amount - (pm.get(p.product_code) || 0), href: `?product=${encodeURIComponent(p.product_code)}` }))
+          .filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 5), { fmt: (v) => "+" + baht(v), color: "var(--s-ok)", empty: "ไม่มีสินค้าที่ยอดเพิ่มขึ้น" });
+      } else $("margin").innerHTML = MK.hbars(top.filter((p) => p.amount > 0).map((p) => ({ name: p.product_name || p.product_code, v: pct(p.profit, p.amount), href: `?product=${encodeURIComponent(p.product_code)}` })).sort((a, b) => b.v - a.v).slice(0, 5),
         { fmt: (v) => v.toFixed(1) + "%", color: "var(--s-ok)" });
       const minQ = Math.max(5, qty / Math.max(1, sold.length) * 0.5);
       $("returns").innerHTML = MK.hbars(pCur.filter((p) => p.qty_return > 0 && p.qty + p.qty_return >= minQ)
@@ -95,7 +103,8 @@
       <div class="k4" style="gap:10px">
         <div class="kp"><small>ยอดขาย${esc(R.label)}</small><b>${baht(p ? p.amount : 0)}</b>${delta(p ? p.amount : 0, q ? q.amount : 0)}</div>
         <div class="kp"><small>จำนวนที่ขาย</small><b>${int(p ? p.qty : 0)}</b>${delta(p ? p.qty : 0, q ? q.qty : 0)}</div>
-        <div class="kp"><small>อัตรากำไร</small><b>${p ? pct(p.profit, p.amount).toFixed(1) : "0"}%</b><i>กำไร ${baht(p ? p.profit : 0)}</i></div>
+        ${MK.SHOW_PROFIT ? `<div class="kp"><small>อัตรากำไร</small><b>${p ? pct(p.profit, p.amount).toFixed(1) : "0"}%</b><i>กำไร ${baht(p ? p.profit : 0)}</i></div>`
+          : `<div class="kp"><small>ราคาเฉลี่ยต่อหน่วย</small><b>${p && p.qty ? baht(p.amount / p.qty) : "—"}</b><i>&nbsp;</i></div>`}
         <div class="kp"><small>คืนสินค้า</small><b>${int(p ? p.qty_return : 0)}</b><i>${p && p.qty ? pct(p.qty_return, p.qty + p.qty_return).toFixed(1) + "% ของจำนวนที่ขาย" : "&nbsp;"}</i></div>
       </div>`;
   }
@@ -103,8 +112,8 @@
   function exportCsv() {
     if (!cache) return;
     const { R, pCur } = cache;
-    MK.csv(`สินค้า_${R.a}_${R.b}`, ["รหัสสินค้า", "สินค้า", "จำนวน", "คืน", "ยอดขาย", "กำไร", "อัตรากำไร %"],
-      pCur.slice().sort((a, b) => b.amount - a.amount).map((p) => [p.product_code, p.product_name, p.qty, p.qty_return, p.amount.toFixed(2), p.profit.toFixed(2), pct(p.profit, p.amount).toFixed(1)]));
+    MK.csv(`สินค้า_${R.a}_${R.b}`, ["รหัสสินค้า", "สินค้า", "จำนวน", "คืน", "ยอดขาย"].concat(MK.SHOW_PROFIT ? ["กำไร", "อัตรากำไร %"] : []),
+      pCur.slice().sort((a, b) => b.amount - a.amount).map((p) => [p.product_code, p.product_name, p.qty, p.qty_return, p.amount.toFixed(2)].concat(MK.SHOW_PROFIT ? [p.profit.toFixed(2), pct(p.profit, p.amount).toFixed(1)] : [])));
   }
 
   async function init() {

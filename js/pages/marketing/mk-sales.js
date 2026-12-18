@@ -60,7 +60,7 @@
           <td><div class="who"><div class="av${MK.avCls(i)}">${esc(MK.initial(r.name))}</div><span class="t">${esc(r.name)}</span></div></td>
           <td class="nw"><span class="bar" style="width:${(r.amount / mx * 120).toFixed(0)}px"></span>${int(r.amount)}</td>
           <td class="r nw">${r.prev ? `<span class="${r.amount >= r.prev ? "up" : "dn"}">${r.amount >= r.prev ? "▲" : "▼"} ${Math.abs((r.amount - r.prev) / r.prev * 100).toFixed(1)}%</span>` : '<span class="muted">ใหม่</span>'}</td>
-          <td class="r">${pct(r.profit, r.amount).toFixed(1)}%</td>
+          <td class="r pf">${pct(r.profit, r.amount).toFixed(1)}%</td>
           <td class="r">${int(r.shops)}</td>
           <td class="r">${r.visits == null ? '<span class="muted" title="จับคู่ชื่อเซลกับบัญชีผู้ใช้ไม่ได้">—</span>' : int(r.visits)}</td>
           <td class="r">${r.conv == null ? '<span class="muted">—</span>' : r.conv.toFixed(0) + "%"}</td></tr>`).join("")

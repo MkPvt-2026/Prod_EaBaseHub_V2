@@ -11,6 +11,40 @@
   const { $, esc, baht, int, pct, delta, ymd } = MK;
   let anchor = null, seq = 0;
 
+  // ---- ยอดขายรายเดือน 12 เดือนล่าสุด เทียบเดือนเดียวกันปีก่อน (ไม่ขึ้นกับตัวเลือกช่วงเวลา · ขึ้นกับเซลที่เลือก) ----
+  // เดือนล่าสุดยังไม่ครบเดือน → เทียบกับปีก่อนแค่วันที่ 1 ถึงวันเดียวกัน
+  async function loadMonthly(sales, my) {
+    const el = $("monthly");
+    try {
+      const end = anchor || new Date();
+      const endY = end.getFullYear(), endM = end.getMonth(), endD = end.getDate();
+      const from = new Date(endY - 2, endM + 1, 1); // 24 เดือน
+      const rows = await MK.q("mk_daily", ymd(from), ymd(end), sales);
+      if (my !== seq) return;
+      const byM = new Map();
+      rows.forEach((r) => {
+        const [y, m, d] = String(r.d).slice(0, 10).split("-").map(Number);
+        const k = y * 12 + (m - 1);
+        const lastPrevYear = k === (endY - 1) * 12 + endM;
+        if (lastPrevYear && d > endD) return; // เทียบช่วงเดียวกันของเดือนล่าสุด
+        byM.set(k, (byM.get(k) || 0) + (r.amount || 0));
+      });
+      const out = [];
+      for (let i = 11; i >= 0; i--) {
+        const k = endY * 12 + endM - i, y = Math.floor(k / 12), m = k % 12;
+        const last = i === 0;
+        out.push({ name: MK.TH_M[m] + (last ? "*" : ""), title: `${MK.TH_M[m]} ${y + 543}${last ? ` (1–${endD})` : ""}`,
+          cur: byM.get(k) || 0, prev: byM.get(k - 12) || 0, curLabel: `ปี ${y + 543}`, prevLabel: `ปี ${y + 542}` });
+      }
+      $("monLg").innerHTML = `<span><i class="sq" style="background:var(--s0)"></i>ปีก่อน</span><span><i class="sq" style="background:var(--s1)"></i>12 เดือนล่าสุด</span>`;
+      $("monNote").textContent = `บาท · *${MK.TH_M[endM]} ถึงวันที่ ${endD} เทียบช่วงเดียวกันปีก่อน`;
+      MK.draw(el, (w) => MK.vgroup(w, out, { h: 220 }));
+    } catch (e) {
+      console.error(e);
+      if (my === seq) el.innerHTML = `<div class="none">โหลดยอดรายเดือนไม่สำเร็จ</div>`;
+    }
+  }
+
   async function load() {
     const my = ++seq;
     const R = MK.range(MK.filter.period, anchor);
@@ -44,7 +78,8 @@
       const salesLink = (k) => `/pages/marketing/${k}`;
       $("kpis").innerHTML = `
         <a class="kp" href="${salesLink("mk-sales.html")}"><small>ยอดขาย${esc(R.label)}</small><b>${baht(amt)}</b>${delta(amt, amtP, { suffix: " จากช่วงก่อน" })}</a>
-        <div class="kp"><small>กำไรขั้นต้น</small><b>${baht(prof)}</b><i>อัตรากำไร ${pct(prof, amt).toFixed(1)}%</i></div>
+        ${MK.SHOW_PROFIT ? `<div class="kp"><small>กำไรขั้นต้น</small><b>${baht(prof)}</b><i>อัตรากำไร ${pct(prof, amt).toFixed(1)}%</i></div>`
+          : `<div class="kp"><small>ขายเครดิต</small><b>${baht(sum(dCur, "credit"))}</b><i>${pct(sum(dCur, "credit"), sum(dCur, "cash") + sum(dCur, "credit")).toFixed(0)}% ของยอดขาย</i></div>`}
         <a class="kp" href="${salesLink("mk-shops.html")}"><small>ร้านที่ซื้อ</small><b>${int(buyers.length)}</b>${buyersP.length ? `<i class="${buyers.length >= buyersP.length ? "up" : "dn"}">${buyers.length >= buyersP.length ? "▲" : "▼"} ${int(Math.abs(buyers.length - buyersP.length))} ร้าน</i>` : "<i>ไม่มีข้อมูลช่วงก่อน</i>"}</a>
         <div class="kp"><small>ยอดเฉลี่ยต่อร้าน</small><b>${int(avg)}</b>${delta(avg, avgP)}</div>
         <a class="kp" href="/pages/reports/reportTracker.html"><small>เข้าร้าน${esc(R.label)}</small><b>${int(visits.length)}</b><i>${conv == null ? `${int(shopsVisited)} ร้าน` : `ร้านที่เข้าแล้วซื้อ ${conv.toFixed(0)}%`}</i></a>`;
@@ -54,6 +89,7 @@
       const dayOnly = MK.filter.period === "month" || MK.filter.period === "lastmonth";
       $("lineLg").innerHTML = `<span><i style="background:var(--s1)"></i>${esc(R.label)}</span><span><i style="background:var(--s-prev)"></i>${esc(R.cmp)}</span>`;
       MK.draw($("line"), (w) => MK.lineCum(w, cur, prev, { h: 210, dayOnly }));
+      loadMonthly(sales, my);
 
       // เซล
       const sRows = sCur.filter((s) => s.amount).sort((a, b) => b.amount - a.amount).slice(0, 6)

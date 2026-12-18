@@ -11,7 +11,18 @@
 
 const APPROVAL_URL = "/pages/executive/executive-Approval.html";
 
+// ลำดับกลุ่มตามความสำคัญ (18 ธ.ค. 69): ยอดขาย → อนุมัติ → รายงาน/ติดตาม → เร็ว ๆ นี้
 const EXEC_MENU = [
+  {
+    group: "ยอดขาย & วิเคราะห์",
+    icon: "query_stats",
+    items: [
+      { title: "ภาพรวมการขาย", desc: "ยอดขายรายเดือน เครดิต ร้านที่ซื้อ", icon: "bar_chart", color: "blue", url: "/pages/marketing/marketingHome.html" },
+      { title: "วิเคราะห์ร้านค้า", desc: "ร้านใหม่ ร้านหยุดซื้อ ยอดตามจังหวัด", icon: "storefront", color: "teal", url: "/pages/marketing/mk-shops.html" },
+      { title: "ผลงานเซล", desc: "ยอดขายเทียบช่วงก่อน การเข้าร้าน", icon: "groups", color: "green", url: "/pages/marketing/mk-sales.html" },
+      { title: "วิเคราะห์สินค้า", desc: "ขายดี ยอดเพิ่มขึ้น คืนสินค้า", icon: "inventory_2", color: "orange", url: "/pages/marketing/mk-products.html" },
+    ],
+  },
   {
     group: "อนุมัติงาน (ขั้นสุดท้าย)",
     icon: "approval_delegation",
@@ -24,7 +35,7 @@ const EXEC_MENU = [
     ],
   },
   {
-    group: "ภาพรวม & รายงาน",
+    group: "รายงาน & ติดตาม",
     icon: "monitoring",
     items: [
       { title: "ภาพรวมผู้บริหาร", desc: "งานค้าง การเข้าร้าน และทีมขาย", icon: "space_dashboard", color: "purple", url: "/pages/executive/executive-Dashboard.html" },
@@ -128,6 +139,7 @@ async function loadCounts() {
   try {
     const { pending } = await loadExecApprovals();
     const c = { all: pending.length };
+    window.EaBadges?.set?.("/pages/executive/executive-Approval.html", pending.length); // ตัวเลขบนเมนูซ้าย (18 ธ.ค. 69)
     pending.forEach((r) => { const t = execNormType(r.request_type); c[t] = (c[t] || 0) + 1; });
     _counts = c;
     setExecNavBadge(c.all);
