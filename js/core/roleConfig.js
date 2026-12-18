@@ -47,7 +47,7 @@ const PUBLIC_PREFIX = ["/pages/components/nav-"]; // ชิ้นส่วนเ
 // หน้า → role ที่เข้าได้ (นอกจาก Admin)
 const PAGE_ACCESS = {
   // ---------- หน้า "แอปทั้งหมด" (ทุกตำแหน่ง · แต่ละคนเห็นเฉพาะแอปที่ตัวเองเข้าได้) ----------
-  "/pages/apps/apps.html":                      ["adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user"],
+  "/pages/apps/apps.html":                      ["adminQc", "manager", "executive", "sales", "marketing", "accounting", "user"], // ประสานงานขายไม่ใช้ (18 ธ.ค. 69)
 
   // ---------- เซลล์ ----------
   "/index.html":                                ["sales", "manager", "user"],
@@ -95,9 +95,14 @@ const PAGE_ACCESS = {
   "/pages/orders/coord-lookup.html":            ["salesCoordinator"], // ข้อมูลอ้างอิง (ดูอย่างเดียว): ประวัติการสั่ง · สินค้า · ร้านค้า · ประชาสัมพันธ์
 
   // ---------- Manager / การตลาด ----------
-  "/pages/marketing/marketingHome.html":        ["manager", "marketing"],
+  "/pages/marketing/marketingHome.html":        ["manager", "executive", "marketing"],
+  // หน้าสรุปผลการตลาด (18 ธ.ค. 69) — ภาพรวมการขาย = marketingHome.html
+  "/pages/marketing/mk-shops.html":             ["manager", "executive", "marketing"],
+  "/pages/marketing/mk-sales.html":             ["manager", "executive", "marketing"],
+  "/pages/marketing/mk-products.html":          ["manager", "executive", "marketing"],
+  "/pages/marketing/mk-approvals.html":         ["manager", "executive", "marketing"], // งานอนุมัติ (Manager อนุมัติ · ผู้บริหารดูคิวขั้นตัวเอง · การตลาดติดตามคำขอ)
   "/pages/dashboard/managerDashboard.html":     ["manager"],
-  "/pages/reports/reportTracker.html":          ["manager", "marketing"], // ผู้บริหารใช้หน้าของตัวเอง (executiveHome)
+  "/pages/reports/reportTracker.html":          ["manager", "executive", "marketing"], // ผู้บริหารใช้ร่วมกับ Manager (18 ธ.ค. 69)
   "/pages/dashboard/RfmDashboard.html":         [], // RFM ยกเลิกทั้งระบบ (เหลือ Admin เปิดดูข้อมูลเดิม)
   "/pages/dashboard/salesDashboard.html":       ["sales", "manager", "marketing"],
   "/pages/components/rfmImport.html":           [], // RFM ยกเลิกทั้งระบบ

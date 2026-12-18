@@ -75,16 +75,21 @@
         </div>
         <div class="at3-mb">
           <div class="at3-form">
-            <label class="at3-f full"><span>อีเมล (ใช้เข้าสู่ระบบ) <i>*</i></span><input type="email" id="addEmail" maxlength="120" placeholder="name@company.com" autocomplete="off" /></label>
-            <label class="at3-f"><span>ชื่อ-นามสกุล <i>*</i></span><input type="text" id="addName" maxlength="100" placeholder="ชื่อที่แสดง" /></label>
-            <label class="at3-f"><span>รหัสพนักงาน / Username</span><input type="text" id="addUsername" maxlength="50" placeholder="เช่น S101" /></label>
+            <div class="at3-f full at3-mode"><span>เข้าสู่ระบบด้วย</span>
+              <div class="at3-seg" role="radiogroup" aria-label="เข้าสู่ระบบด้วย">
+                <button type="button" role="radio" data-mode="email" class="is-on" aria-checked="true" onclick="setAddMode('email')">อีเมล</button>
+                <button type="button" role="radio" data-mode="user" aria-checked="false" onclick="setAddMode('user')">Username (ไม่มีอีเมล)</button>
+              </div></div>
+            <label class="at3-f full" id="addEmailField"><span>อีเมล (ใช้เข้าสู่ระบบ) <i>*</i></span><input type="email" id="addEmail" maxlength="120" placeholder="name@company.com" autocomplete="off" /></label>
+            <label class="at3-f" id="addNameField"><span>ชื่อ-นามสกุล <i>*</i></span><input type="text" id="addName" maxlength="100" placeholder="ชื่อที่แสดง" /></label>
+            <label class="at3-f" id="addUsernameField"><span id="addUsernameLabel">รหัสพนักงาน / Username</span><input type="text" id="addUsername" maxlength="40" placeholder="เช่น S101" autocomplete="off" /><small id="addUsernameHelp" hidden>ผู้ใช้พิมพ์ Username นี้ที่ช่อง "รหัสผู้ใช้" ได้เลย · ไม่ต้องยืนยันอีเมล · ใช้ a-z 0-9 . _ -</small></label>
             <label class="at3-f"><span>Role <i>*</i></span><select id="addRole"></select><small id="addRoleHelp"></small></label>
             <label class="at3-f"><span>พื้นที่ / เขตการขาย</span><input type="text" id="addArea" list="areaList" maxlength="100" placeholder="เช่น ภาคเหนือ" /></label>
             <label class="at3-f" id="addManagerField"><span>หัวหน้าทีม (Manager)</span><select id="addManager"></select></label>
             <label class="at3-f"><span>รหัสผ่านชั่วคราว <i>*</i></span>
               <span class="at3-pw"><input type="text" id="addPassword" maxlength="72" autocomplete="new-password" spellcheck="false" />
                 <button type="button" class="at3-pw-btn" onclick="genPassword()" title="สุ่มรหัสใหม่" aria-label="สุ่มรหัสใหม่"><span class="material-symbols-outlined">refresh</span></button></span></label>
-            <div class="at3-note full"><span class="material-symbols-outlined">info</span>ส่งอีเมลและรหัสผ่านชั่วคราวให้ผู้ใช้ เข้าระบบครั้งแรกแล้วเปลี่ยนรหัสผ่านได้ที่ “ลืมรหัสผ่าน”</div>
+            <div class="at3-note full"><span class="material-symbols-outlined">info</span><span id="addNote">ส่งอีเมลและรหัสผ่านชั่วคราวให้ผู้ใช้ เข้าระบบครั้งแรกแล้วเปลี่ยนรหัสผ่านได้ที่ “ลืมรหัสผ่าน”</span></div>
           </div>
           <div class="at3-err" id="addErr" hidden></div>
         </div>

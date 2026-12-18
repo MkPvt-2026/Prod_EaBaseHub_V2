@@ -1,157 +1,57 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
-<head>
+  <head>
     <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
     <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
-    <link rel="stylesheet" href="/css/base/role-colors.css" />
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marketing Home | EABaseHub</title>
-  <link rel="icon" type="image/png" href="/assets/icons/icon-192.png">
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-
-  <!-- ใช้ sidebar / header ชุดเดียวกับหน้า Manager -->
-  <link rel="stylesheet" href="/css/base/bassManager.css">
-  <link rel="stylesheet" href="/css/pages/dashboard/managerDashboard.css">
-  <link rel="stylesheet" href="/css/pages/marketing/marketingHome.css">
-  <!-- ธีม sidebar ชุด Marketing (โหลดท้ายสุด) -->
-  <link rel="stylesheet" href="/css/components/sidebar-marketing.css">
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E3A8A" />
+    <title>ภาพรวมการขาย · EABaseHub</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <!-- หน้าการตลาด ชุดเดียวกับหน้า QC / ประสานงานขาย (18 ธ.ค. 69) -->
+    <link rel="stylesheet" href="/css/pages/marketing/mk-calm.css" />
   </head>
-
-<body class="role-manager mk-page">
-<div class="app-layout">
-
-  <!-- ═══════════════ SIDEBAR ═══════════════ -->
-  <aside class="app-sidebar expanded ui-role-side" id="appSidebar">
-    <!-- ═══ SIDEBAR ชุดมาตรฐาน (เหมือนกันทุกหน้า: Marketing / Dashboard / รายงาน / ประชาสัมพันธ์) ═══
-         ผู้ใช้หลัก = Marketing Manager (admin ใช้ทดสอบ)
-         แก้เมนู → แก้ให้ตรงกันทั้ง 5 หน้า · ซ่อนตาม role ด้วย data-roles (js/components/sidebar-manager.js) -->
-    <a class="sidebar-logo" href="/pages/marketing/marketingHome.html" title="Marketing Home" style="text-decoration:none">
-      <div class="sidebar-logo-circle">
-        <img src="/assets/icons/icon-192.png" alt="EABaseHub logo"
-             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-        <span style="display:none">E</span>
+  <body class="mk">
+    <div class="mk-app">
+      <nav class="mk-rail" id="mkRail" aria-label="เมนู"></nav>
+      <div class="mk-main">
+        <header class="mk-top">
+          <h1>ภาพรวมการขาย</h1>
+          <span class="sp"></span>
+          <label class="mk-search" id="mkSearch" title="ค้นหา (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input type="search" placeholder="ค้นหาร้าน เซล สินค้า" autocomplete="off" enterkeyhint="search" />
+            <span class="kbd">/</span>
+          </label>
+          <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
+        </header>
+        <main class="pg" id="mkPage">
+          <div class="hello"><div><h2 id="hello">สวัสดี</h2><p id="helloSub">กำลังโหลด...</p></div></div>
+          <div id="mkFilter"></div>
+          <div id="mkNote" hidden></div>
+          <div class="k5" id="kpis"></div>
+          <div class="g2">
+            <section class="cb"><div class="hd"><h4>ยอดขายสะสมรายวัน</h4><div class="lg" id="lineLg"></div><span class="sp"></span><span class="unit">บาท</span></div><div class="chart-wrap" id="line"></div></section>
+            <section class="cb"><div class="hd"><h4>ยอดขายตามเซล</h4><span class="sp"></span><a href="/pages/marketing/mk-sales.html">ดูทั้งหมด ›</a></div><div id="bySales"></div>
+              <div style="margin-top:auto;padding-top:6px"><div class="muted" style="font-size:12.5px;margin-bottom:6px">เงินสด / เครดิต</div><div id="payMix"></div></div></section>
+          </div>
+          <div class="g2e">
+            <section class="cb"><div class="hd"><h4>สินค้าขายดี</h4><span class="sp"></span><a href="/pages/marketing/mk-products.html">วิเคราะห์สินค้า ›</a></div><div id="topProducts"></div></section>
+            <section class="cb"><div class="hd"><h4>ร้านค้ายอดสูงสุด</h4><span class="sp"></span><a href="/pages/marketing/mk-shops.html">วิเคราะห์ร้านค้า ›</a></div><div id="topShops"></div></section>
+          </div>
+          <div class="sech"><h3>งานอื่น ๆ</h3></div>
+          <div class="mini-apps" id="apps"></div>
+        </main>
       </div>
-      <div class="sidebar-brand-text">
-        <div class="sidebar-brand-title">EABaseHub</div>
-        <div class="sidebar-brand-sub">Marketing</div>
-      </div>
-    </a>
-
-    <nav class="sidebar-nav" id="sidebarNav">
-      <a href="/pages/marketing/marketingHome.html" class="sidebar-nav-item active" title="Marketing Home (หน้าแรก)" data-roles="admin,manager,executive,marketing">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">home</span></div>
-        <span class="nav-label">Marketing Home</span>
-      </a>
-      <a href="/pages/dashboard/managerDashboard.html" class="sidebar-nav-item" title="Dashboard ทีม" data-roles="admin,manager">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">empty_dashboard</span></div>
-        <span class="nav-label">Dashboard</span>
-      </a>
-      <a href="/pages/reports/reportTracker.html" class="sidebar-nav-item" title="รายงานเข้าร้าน" data-roles="admin,executive,manager,marketing">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">assignment</span></div>
-        <span class="nav-label">รายงาน เข้าร้าน</span>
-      </a>
-      <a href="/pages/marketing/announcements.html" class="sidebar-nav-item" title="ประชาสัมพันธ์" data-roles="admin,manager,marketing">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">campaign</span></div>
-        <span class="nav-label">ประชาสัมพันธ์</span>
-      </a>
-      <a href="/UnderDev.html" class="sidebar-nav-item" title="ขออนุมัติเอกสาร">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">approval_delegation</span></div>
-        <span class="nav-label">ขออนุมัติเอกสาร</span>
-      </a>
-    </nav>
-
-    <!-- แยกออกมาไว้ล่าง: กลับหน้าหลักของระบบ (/index.html) — เดิมอยู่บนสุดและกดผิดบ่อย -->
-    <nav class="sidebar-nav sidebar-nav-bottom" aria-label="ไปยังระบบอื่น" style="flex:0 0 auto; padding-bottom:4px;">
-      <a href="/index.html" class="sidebar-nav-item" title="หน้าหลักระบบ (ศูนย์รวม EABaseHub)">
-        <div class="nav-icon-wrap"><span class="material-symbols-outlined">apps</span></div>
-        <span class="nav-label">หน้าหลักระบบ</span>
-      </a>
-    </nav>
-
-    <div class="sidebar-collapse-btn" onclick="toggleSidebar()" title="ย่อ/ขยาย">
-      <span class="material-symbols-outlined" id="collapseIcon">chevron_right</span>
     </div>
-
-    <div class="sidebar-divider"></div>
-
-    <button class="sidebar-logout" id="logoutBtn" onclick="logout()" title="ออกจากระบบ">
-      <div class="nav-icon-wrap"><span class="material-symbols-outlined">logout</span></div>
-      <span class="nav-label">ออกจากระบบ</span>
-    </button>
-
-
-  </aside>
-
-  <!-- ═══════════════ MAIN ═══════════════ -->
-  <div class="app-main">
-
-    <header class="app-header">
-      <div class="header-left">
-        <div class="header-system-name">
-          <div class="header-icon"><span class="material-symbols-outlined">campaign</span></div>
-          Marketing Home
-        </div>
-        <div class="header-subtitle">ศูนย์รวมเมนูงานการตลาด · เลือกงานที่ต้องการ</div>
-      </div>
-      <div class="header-right">
-        <div class="header-date-pill">
-          <span class="material-symbols-outlined">calendar_month</span>
-          <span id="headerDateText">—</span>
-        </div>
-        <div class="header-user">
-          <div class="header-user-avatar" id="userAvatar"><span class="material-symbols-outlined">person</span></div>
-          <span class="header-user-name" id="userName">กำลังโหลด...</span>
-        </div>
-      </div>
-    </header>
-
-    <main class="app-content mk-content">
-
-      <!-- ส่วนหัว: ทักทาย + ค้นหาเมนู -->
-      <section class="mk-hero ui-role-hero">
-        <div class="mk-hero-text">
-          <h1 id="mkGreeting">สวัสดี</h1>
-          <p>เลือกเมนูด้านล่าง หรือพิมพ์ค้นหาชื่อเมนู</p>
-        </div>
-        <label class="mk-search">
-          <span class="material-symbols-outlined">search</span>
-          <input type="search" id="mkSearch" placeholder="ค้นหาเมนู เช่น โปรโมชั่น, ราคาพิเศษ, รายงาน" autocomplete="off">
-          <kbd>/</kbd>
-        </label>
-      </section>
-
-      <!-- ใช้ล่าสุด (จำในเครื่องนี้) -->
-      <section class="mk-recent" id="mkRecentWrap" hidden>
-        <h2 class="mk-group-title"><span class="material-symbols-outlined">history</span> ใช้ล่าสุด</h2>
-        <div class="mk-recent-list" id="mkRecent"></div>
-      </section>
-
-      <!-- กลุ่มเมนู (สร้างจาก MARKETING_MENU ใน marketingHome.js) -->
-      <div class="mk-groups" id="mkGroups">
-        <div class="mk-loading">กำลังโหลดเมนู...</div>
-      </div>
-
-      <div class="mk-empty" id="mkEmpty" hidden>
-        <span class="material-symbols-outlined">search_off</span>
-        ไม่พบเมนูที่ค้นหา
-      </div>
-    </main>
-
-  </div>
-</div>
-
-<script src="/js/core/supabaseClient.js"></script>
-<script src="/js/core/roleConfig.js"></script>
-<script src="/js/core/auth.js"></script>
-<script src="/js/components/sidebar-manager.js"></script>
-<script src="/js/pages/marketing/marketingHome.js"></script>
-    <script src="/js/pages/auth/role-theme.js"></script>
-    <script>document.addEventListener("DOMContentLoaded", function () { if (typeof RoleTheme !== "undefined") RoleTheme.init(); });</script>
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/marketing/mk-core.js"></script>
+    <script src="/js/pages/marketing/marketingHome.js"></script>
   </body>
 </html>

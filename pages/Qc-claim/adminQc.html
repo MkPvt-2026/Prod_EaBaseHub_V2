@@ -26,155 +26,42 @@
     <link rel="stylesheet" href="/css/base/role-colors.css" />
     <link rel="stylesheet" href="/css/pages/Qc-claim/adminQc.css" />
       <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <link rel="stylesheet" href="/css/pages/Qc-claim/qc-calm.css" />
   </head>
 
-  <body class="role-adminQc">
+  <body class="role-adminQc qcz qcz-manage">
 
 <!-- ══════════════════════════════════════════════════
      APP LAYOUT WRAPPER (flex container)
 ══════════════════════════════════════════════════ -->
 <div class="app-layout">
-
-  <!-- ══════════════════════════════════════════════════
-       SIDEBAR — collapsed by default
-  ══════════════════════════════════════════════════ -->
-  <aside class="app-sidebar collapsed ui-role-side" id="appSidebar">
-
-    <!-- Logo -->
-    <div class="sidebar-logo">
-      <div class="sidebar-logo-circle">
-        <img src="/assets/icons/icon-192.png" alt="EABaseHub logo"
-             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
-        <span style="display:none">E</span>
-      </div>
-      <div class="sidebar-brand-text">
-        <div class="sidebar-brand-title">EABaseHub</div>
-        <div class="sidebar-brand-sub">Claim System</div>
-      </div>
-    </div>
-
-    <!-- Navigation Items -->
-    <nav class="sidebar-nav" id="sidebarNav">
-
-      <a href="/pages/dashboard/QcDashboard.html"
-         class="sidebar-nav-item"
-         title="หน้าหลัก">
-        <div class="nav-icon-wrap">
-          <span class="material-symbols-outlined">home</span>
-        </div>
-        <span class="nav-label">หน้าหลัก</span>
-      </a>
-
-      <a href="/pages/Qc-claim/adminQc.html" class="sidebar-nav-item active" title="จัดการเคลม">
-        <div class="nav-icon-wrap">
-          <span class="material-symbols-outlined">fact_check</span>
-        </div>
-        <span class="nav-label">จัดการเคลม</span>
-      </a>
-
-      <a href="/pages/Qc-claim/external-claims.html"
-         class="sidebar-nav-item"
-         title="เคลมลูกค้า">
-        <div class="nav-icon-wrap">
-          <span class="material-symbols-outlined">assignment_return</span>
-        </div>
-        <span class="nav-label">เคลม-ภายนอก</span>
-      </a>
-
-      <a href="/UnderDev.html"
-         class="sidebar-nav-item"
-         title="เคลมภายใน">
-        <div class="nav-icon-wrap">
-          <span class="material-symbols-outlined">inventory_2</span>
-        </div>
-        <span class="nav-label">เคลมภายใน</span>
-      </a>
-
-      <a href="/UnderDev.html"
-         class="sidebar-nav-item"
-         title="ขออนุมัติเอกสาร">
-        <div class="nav-icon-wrap">
-          <span class="material-symbols-outlined">approval_delegation</span>
-        </div>
-        <span class="nav-label">ขออนุมัติเอกสาร</span>
-      </a>
-
+    <!-- เมนูซ้าย + แถบบน ชุดเดียวกับหน้าแรก QC / ประสานงานขาย (18 ธ.ค. 69) -->
+    <nav class="qcz-rail" aria-label="เมนู">
+      <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+      <a href="/pages/dashboard/QcDashboard.html" class="qcz-tip" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+      <a href="/pages/Qc-claim/adminQc.html" class="qcz-tip on" data-tip="จัดการเคลม" aria-label="จัดการเคลม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M8.5 13l2.5 2.5 4.5-5"/></svg></a>
+      <a href="/pages/Qc-claim/external-claims.html" class="qcz-tip" data-tip="เคลมลูกค้า" aria-label="เคลมลูกค้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M14 14H9m2-2-2 2 2 2"/></svg></a>
+      <a href="/pages/Qc-claim/internal-claims.html" class="qcz-tip" data-tip="เคลมภายใน" aria-label="เคลมภายใน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg></a>
+      <span class="sp"></span>
+      <button type="button" id="logoutBtn" class="qcz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
     </nav>
-
-    <!-- Collapse toggle button -->
-    <div class="sidebar-collapse-btn" onclick="toggleSidebar()" title="ย่อ/ขยาย">
-      <span class="material-symbols-outlined" id="collapseIcon">chevron_right</span>
-    </div>
-
-    <div class="sidebar-divider"></div>
-
-    <!-- Logout -->
-    <button class="sidebar-logout" id="logoutBtn" onclick="logout && logout()" title="ออกจากระบบ">
-      <div class="nav-icon-wrap">
-        <span class="material-symbols-outlined">logout</span>
-      </div>
-      <span class="nav-label">ออกจากระบบ</span>
-    </button>
-
-  </aside>
-
-  <!-- ══════════════════════════════════════════════════
-       MAIN CONTENT (flex: 1)
-  ══════════════════════════════════════════════════ -->
-  <div class="app-main">
-
-    <!-- HEADER (White, sticky) -->
-    <header class="app-header">
-
-      <!-- Left: System name + subtitle -->
-      <div class="header-left">
-        <div class="header-system-name">
-          <div class="header-icon">
-            <span class="material-symbols-outlined">assignment</span>
-          </div>
-          การจัดการเคลมสินค้า
-        </div>
-        <div class="header-subtitle">รับเคลม • ตรวจสอบ • ติดตาม</div>
-      </div>
-
-      <!-- Right: date + user -->
-      <div class="header-right">
-
-        <!-- Current date pill -->
-        <div class="header-date-pill" id="headerDatePill">
-          <span class="material-symbols-outlined">calendar_month</span>
-          <span id="headerDateText">—</span>
-        </div>
-
-        <!-- User -->
-        <div class="header-user">
-          <div class="header-user-avatar" id="userAvatar">
-            <span class="material-symbols-outlined" style="font-size:16px!important;color:white!important">person</span>
-          </div>
-          <span class="header-user-name" id="userName">กำลังโหลด...</span>
-        </div>
-
-      </div>
+    <header class="qcz-top">
+      <h1>จัดการเคลม</h1>
+      <span class="qcz-sub">รับเรื่อง · ตรวจสอบ · ติดตาม</span>
+      <span class="sp"></span>
+      <label class="qcz-search" title="ค้นหา (กด / )">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+        <input type="search" id="searchInput" placeholder="ค้นหาร้าน สินค้า เซล" autocomplete="off" />
+        <span class="kbd">/</span>
+      </label>
+      <div class="qcz-me"><div class="av" id="userAvatar">?</div><span id="userName">กำลังโหลด...</span></div>
     </header>
 
-    <!-- Breadcrumb (sticky ใต้ header) -->
-    <div class="app-breadcrumb">
-      <a href="/pages/dashboard/QcDashboard.html">
-        <span class="material-symbols-outlined">home</span>
-        หน้าหลัก
-      </a>
-      <span class="bc-sep">›</span>
-      <span class="bc-current">
-        <span class="material-symbols-outlined">fact_check</span>
-        จัดการเคลม
-      </span>
-    </div>
-
-
+  <div class="app-main">
     <main class="container">
 
       <!-- SUMMARY CARDS -->
-      <section class="qc-summary ui-strip" aria-label="สรุปรายการเคลม">
+      <section class="qc-summary" aria-label="สรุปรายการเคลม">
         <div class="summary-card total" data-filter="all" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">inventory_2</span>
@@ -230,25 +117,6 @@
           </div>
         </div>
       </section>
-
-      <!-- FILTER BAR -->
-      <div class="filter-card">
-        <div class="qc-filter-compact">
-          <div class="filter-search-box">
-            <span class="material-symbols-outlined">search</span>
-            <input
-              type="text"
-              id="searchInput"
-              placeholder="ค้นหาสินค้า / ลูกค้า / พนักงาน..."
-            />
-          </div>
-
-          <button class="btn-advance-filter" type="button" onclick="toggleAdvanceFilter()">
-            <span class="material-symbols-outlined">tune</span>
-            Advance Filter
-          </button>
-        </div>
-      </div>
 
       <!-- ADVANCE FILTER PANEL -->
       <div class="advance-filter-panel" id="advanceFilterPanel">
@@ -310,7 +178,7 @@
                 <th class="sortable" data-sort="qc_status">
                   สถานะ<span class="sort-arrow">↕</span>
                 </th>
-                <th>จัดการ</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="qcTableBody">
@@ -419,68 +287,7 @@
 <script src="/js/pages/Qc-claim/adminQc.js"></script>
 
 
-<script>
-  // ── Sidebar toggle (ใช้ class อย่างเดียว — ให้ CSS จัดการ width) ──
-  const sidebar = document.getElementById('appSidebar');
-
-  // ✅ Default: collapsed
-  if (!sidebar.classList.contains('collapsed') && !sidebar.classList.contains('expanded')) {
-    sidebar.classList.add('collapsed');
-  }
-
-  // โหลดสถานะที่บันทึกไว้ (ถ้าเคยขยายไว้)
-  try {
-    const saved = localStorage.getItem('ea-sidebar-expanded');
-    if (saved === '1') {
-      sidebar.classList.remove('collapsed');
-      sidebar.classList.add('expanded');
-    }
-  } catch (_) {}
-
-  function toggleSidebar() {
-    const isCollapsed = sidebar.classList.contains('collapsed');
-    if (isCollapsed) {
-      sidebar.classList.remove('collapsed');
-      sidebar.classList.add('expanded');
-      try { localStorage.setItem('ea-sidebar-expanded', '1'); } catch (_) {}
-    } else {
-      sidebar.classList.remove('expanded');
-      sidebar.classList.add('collapsed');
-      try { localStorage.setItem('ea-sidebar-expanded', '0'); } catch (_) {}
-    }
-  }
-  window.toggleSidebar = toggleSidebar;
-
-  // ── Set active nav based on current URL ──
-  document.querySelectorAll('.sidebar-nav-item').forEach(item => {
-    if (item.getAttribute('href') === window.location.pathname) {
-      document.querySelectorAll('.sidebar-nav-item').forEach(i => i.classList.remove('active'));
-      item.classList.add('active');
-    }
-  });
-
-  // ── Header date display ──
-  function updateHeaderDate() {
-    const el = document.getElementById('headerDateText');
-    if (!el) return;
-    const now = new Date();
-    el.textContent = now.toLocaleDateString('th-TH', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric'
-    });
-  }
-  updateHeaderDate();
-
-  // ── Auto-close sidebar เมื่อคลิกพื้นที่ content บน mobile (ถ้า expanded) ──
-  document.addEventListener('click', (e) => {
-    if (window.innerWidth > 768) return;
-    if (!sidebar.classList.contains('expanded')) return;
-    if (sidebar.contains(e.target)) return;
-    sidebar.classList.remove('expanded');
-    sidebar.classList.add('collapsed');
-  });
-</script>
+<script src="/js/pages/Qc-claim/qc-shell.js"></script>
 
       <script src="/js/pages/auth/role-theme.js"></script>
     <script>document.addEventListener("DOMContentLoaded", function () { if (typeof RoleTheme !== "undefined") RoleTheme.init(); });</script>

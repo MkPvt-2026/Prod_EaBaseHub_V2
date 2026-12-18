@@ -1,302 +1,113 @@
-// =====================================================
-// marketingHome.js — หน้าเมนูรวมงานการตลาด (ปุ่มเมนู)
-//
-// ✏️ เพิ่ม / ลบ / แก้ปุ่มเมนู → แก้ที่ MARKETING_MENU ด้านล่างที่เดียว
-//    url    : หน้าที่จะเปิด
-//    roles  : role ที่เห็นปุ่มนี้ (ไม่ใส่ = ทุก role ที่เข้าหน้านี้ได้)
-//    soon   : true = ยังไม่เปิดใช้ (แสดงป้าย "เร็ว ๆ นี้" และกดไม่ได้)
-//    color  : blue | green | orange | purple | pink | teal | slate
-// =====================================================
+// ============================================================
+// marketingHome.js — หน้าแรกการตลาด = ภาพรวมการขาย (18 ธ.ค. 69 · เขียนใหม่)
+// ────────────────────────────────────────────────────────────
+// ตัวเลข 5 ช่อง · ยอดขายสะสมรายวัน (เทียบช่วงก่อน) · ยอดตามเซล · เงินสด/เครดิต
+// สินค้าขายดี · ร้านยอดสูงสุด · งานอื่น ๆ (เฉพาะที่ role เปิดได้)
+// ข้อมูล: sales_data (ผ่าน mk-core.js) + reports (นับการเข้าร้าน)
+// Manager ใช้หน้านี้เป็นหน้าแรกด้วย (roleConfig.js ROLE_HOME) — งานอนุมัติของ Manager อยู่ใน "งานอื่น ๆ"
+// ============================================================
+(function () {
+  "use strict";
+  const { $, esc, baht, int, pct, delta, ymd } = MK;
+  let anchor = null, seq = 0;
 
-const MARKETING_ALLOWED_ROLES = ["admin", "manager", "executive", "marketing"];
+  async function load() {
+    const my = ++seq;
+    const R = MK.range(MK.filter.period, anchor);
+    const sales = MK.filter.sales || null;
+    MK.showRange(R);
+    $("mkPage").classList.add("is-loading");
+    try {
+      const [dCur, dPrev, sCur, cCur, cPrev, pCur, master, reps] = await Promise.all([
+        MK.q("mk_daily", R.a, R.b, sales), MK.q("mk_daily", R.pa, R.pb, sales),
+        MK.q("mk_by_sales", R.a, R.b, null),
+        MK.q("mk_by_customer", R.a, R.b, sales), MK.q("mk_by_customer", R.pa, R.pb, sales),
+        MK.q("mk_by_product", R.a, R.b, sales),
+        MK.master(), MK.reports(R.from, R.to),
+      ]);
+      if (my !== seq) return;
+      noteRpc();
+      const sum = (arr, k) => arr.reduce((s, x) => s + (x[k] || 0), 0);
+      const amt = sum(dCur, "amount"), amtP = sum(dPrev, "amount"), prof = sum(dCur, "profit");
+      const buyers = cCur.filter((c) => c.amount > 0), buyersP = cPrev.filter((c) => c.amount > 0);
+      const avg = buyers.length ? amt / buyers.length : 0, avgP = buyersP.length ? amtP / buyersP.length : 0;
 
-// ยกเลิก RFM (วิเคราะห์ลูกค้า + นำเข้าข้อมูล RFM) ทั้งระบบแล้ว — ไม่อยู่ในเมนู
-const MARKETING_MENU = [
-  {
-    group: "ยอดขาย & ลูกค้า",
-    icon: "insights",
-    items: [
-      {
-        title: "ภาพรวมยอดขาย",
-        desc: "ยอดขาย ภูมิภาค และแนวโน้มรายวัน",
-        icon: "monitoring",
-        color: "green",
-        url: "/pages/dashboard/salesDashboard.html",
-      },
-      {
-        title: "รวมรหัสลูกค้า",
-        desc: "รวมลูกค้าที่มีหลายรหัสให้เป็นรายเดียว",
-        icon: "merge",
-        color: "slate",
-        url: "/pages/admin/merge-customers.html",
-        roles: ["admin"],
-      },
-    ],
-  },
-  {
-    group: "แคมเปญ & โปรโมชั่น",
-    icon: "sell",
-    items: [
-      {
-        title: "ขออนุมัติราคาพิเศษ",
-        desc: "ส่งคำขอราคาพิเศษ และติดตามผลอนุมัติ",
-        icon: "request_quote",
-        color: "orange",
-        url: "/pages/forms/special-price-sale.html",
-        roles: ["admin", "marketing"], // Manager อนุมัติอย่างเดียว ไม่ได้เป็นผู้ขอ
-      },
-      {
-        // ขั้นที่ 1 ของการอนุมัติราคาพิเศษ (อนุมัติแล้วส่งต่อผู้บริหาร)
-        // เดิมลิงก์ไป special-price-tracking.html ซึ่งเป็นหน้าตัวอย่างข้อมูลตายตัว
-        title: "อนุมัติราคาพิเศษ (Manager)",
-        desc: "พิจารณาคำขอจากทีมขาย ก่อนส่งต่อผู้บริหาร",
-        icon: "fact_check",
-        color: "orange",
-        url: "/pages/forms/special-price-manager.html",
-        roles: ["admin", "manager"],
-      },
-      {
-        title: "จัดการโปรโมชั่น",
-        desc: "สร้างและอัปโหลดโปรโมชั่นให้ทีมขาย",
-        icon: "loyalty",
-        color: "pink",
-        url: "/commingSoon.html",
-        soon: true,
-      },
-      {
-        title: "ปฏิทินแคมเปญ",
-        desc: "วางแผนแคมเปญรายเดือน",
-        icon: "event_note",
-        color: "purple",
-        url: "/commingSoon.html",
-        soon: true,
-      },
-    ],
-  },
-  {
-    group: "สื่อสาร & ประชาสัมพันธ์",
-    icon: "campaign",
-    items: [
-      {
-        title: "ประกาศ / ข่าวสาร",
-        desc: "สร้างประกาศถึงทีมขายและพนักงาน",
-        icon: "newspaper",
-        color: "teal",
-        url: "/pages/marketing/announcements.html",
-      },
-      {
-        title: "คลังสื่อการตลาด",
-        desc: "โบรชัวร์ รูปสินค้า ไฟล์นำเสนอ",
-        icon: "perm_media",
-        color: "purple",
-        url: "/commingSoon.html",
-        soon: true,
-      },
-    ],
-  },
-  {
-    group: "ภาคสนาม & ร้านค้า",
-    icon: "storefront",
-    items: [
-      {
-        title: "รายงานเข้าร้านค้า",
-        desc: "ดูการเข้าเยี่ยมร้านและความสนใจสินค้า",
-        icon: "assignment",
-        color: "blue",
-        url: "/pages/reports/reportTracker.html",
-      },
-      {
-        // ขั้นที่ 1 ของการขอเปิดร้านค้าใหม่ (อนุมัติแล้วส่งต่อผู้บริหาร)
-        title: "อนุมัติเปิดร้านค้าใหม่ (Manager)",
-        desc: "พิจารณาคำขอเปิดร้านจากทีมขาย ก่อนส่งต่อผู้บริหาร",
-        icon: "add_business",
-        color: "teal",
-        url: "/pages/forms/new-shop-manager.html",
-        roles: ["admin", "manager"],
-      },
-      {
-        title: "ข้อมูลสินค้า",
-        desc: "หมวดหมู่ รายการสินค้า และ Attribute",
-        icon: "inventory_2",
-        color: "green",
-        url: "/pages/admin/AddProductSpec.html",
-        roles: ["admin"],
-      },
-    ],
-  },
-  {
-    group: "นำเข้าข้อมูล",
-    icon: "upload_file",
-    items: [
-      {
-        title: "นำเข้ายอดขายรายวัน",
-        desc: "อัปโหลดรายงานยอดขายจากระบบบัญชี",
-        icon: "upload",
-        color: "slate",
-        url: "/pages/components/importData.html",
-        roles: ["admin", "manager", "marketing"],
-      },
-    ],
-  },
-];
+      // การเข้าร้าน (เซลที่เลือก → เฉพาะของเซลคนนั้น)
+      const spMap = MK.salesProfileMap(master, sCur);
+      let visits = MK.visits(reps);
+      if (sales) { const p = spMap.get(sales); visits = p ? visits.filter((v) => v.sale_id === String(p.id)) : []; }
+      const visitedCodes = new Set(visits.map((v) => master.shopById.get(v.shop_id)).filter(Boolean).map((s) => String(s.shop_code || "").trim()).filter(Boolean));
+      const buyerCodes = new Set(buyers.map((c) => String(c.customer_code).trim()));
+      const conv = visitedCodes.size ? [...visitedCodes].filter((c) => buyerCodes.has(c)).length / visitedCodes.size * 100 : null;
+      const shopsVisited = new Set(visits.map((v) => v.shop_id)).size;
 
-// -----------------------------------------------------
-let currentRole = null;
-const RECENT_KEY = "ea-marketing-recent";
+      const salesLink = (k) => `/pages/marketing/${k}`;
+      $("kpis").innerHTML = `
+        <a class="kp" href="${salesLink("mk-sales.html")}"><small>ยอดขาย${esc(R.label)}</small><b>${baht(amt)}</b>${delta(amt, amtP, { suffix: " จากช่วงก่อน" })}</a>
+        <div class="kp"><small>กำไรขั้นต้น</small><b>${baht(prof)}</b><i>อัตรากำไร ${pct(prof, amt).toFixed(1)}%</i></div>
+        <a class="kp" href="${salesLink("mk-shops.html")}"><small>ร้านที่ซื้อ</small><b>${int(buyers.length)}</b>${buyersP.length ? `<i class="${buyers.length >= buyersP.length ? "up" : "dn"}">${buyers.length >= buyersP.length ? "▲" : "▼"} ${int(Math.abs(buyers.length - buyersP.length))} ร้าน</i>` : "<i>ไม่มีข้อมูลช่วงก่อน</i>"}</a>
+        <div class="kp"><small>ยอดเฉลี่ยต่อร้าน</small><b>${int(avg)}</b>${delta(avg, avgP)}</div>
+        <a class="kp" href="/pages/reports/reportTracker.html"><small>เข้าร้าน${esc(R.label)}</small><b>${int(visits.length)}</b><i>${conv == null ? `${int(shopsVisited)} ร้าน` : `ร้านที่เข้าแล้วซื้อ ${conv.toFixed(0)}%`}</i></a>`;
 
-function mkEsc(t) {
-  return String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
+      // เส้นสะสม
+      const cur = MK.fillDays(R.from, R.to, dCur), prev = MK.fillDays(R.prevFrom, R.prevTo, dPrev);
+      const dayOnly = MK.filter.period === "month" || MK.filter.period === "lastmonth";
+      $("lineLg").innerHTML = `<span><i style="background:var(--s1)"></i>${esc(R.label)}</span><span><i style="background:var(--s-prev)"></i>${esc(R.cmp)}</span>`;
+      MK.draw($("line"), (w) => MK.lineCum(w, cur, prev, { h: 210, dayOnly }));
 
-function canSee(item) {
-  if (!item.roles) return true;
-  return item.roles.includes(currentRole);
-}
+      // เซล
+      const sRows = sCur.filter((s) => s.amount).sort((a, b) => b.amount - a.amount).slice(0, 6)
+        .map((s) => ({ name: s.sales_name || s.sales_code, v: s.amount, href: `/pages/marketing/mk-sales.html?sales=${encodeURIComponent(s.sales_code)}` }));
+      $("bySales").innerHTML = MK.hbars(sRows);
+      $("payMix").innerHTML = MK.split([{ name: "เงินสด", v: sum(dCur, "cash"), color: "#6B93E8" }, { name: "เครดิต", v: sum(dCur, "credit"), color: "#C9D6F2" }]);
 
-function allVisibleItems() {
-  return MARKETING_MENU.flatMap((g) => g.items.filter(canSee));
-}
+      $("topProducts").innerHTML = MK.hbars(pCur.filter((p) => p.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 6)
+        .map((p) => ({ name: p.product_name || p.product_code, v: p.amount, href: `/pages/marketing/mk-products.html?product=${encodeURIComponent(p.product_code)}` })), { rank: true });
+      $("topShops").innerHTML = MK.hbars(buyers.sort((a, b) => b.amount - a.amount).slice(0, 6)
+        .map((c) => ({ name: c.customer_name || c.customer_code, v: c.amount, sub: c.sales_name, href: `/pages/marketing/mk-shops.html?shop=${encodeURIComponent(c.customer_code)}` })), { rank: true });
 
-function tileHTML(item, compact = false) {
-  const soon = item.soon
-    ? `<span class="mk-soon">เร็ว ๆ นี้</span>`
-    : `<span class="material-symbols-outlined mk-go">arrow_forward</span>`;
-  return `
-    <a class="mk-tile c-${item.color || "blue"} ${item.soon ? "is-soon" : ""} ${compact ? "is-compact" : ""}"
-       href="${item.soon ? "#" : mkEsc(item.url)}"
-       data-url="${mkEsc(item.url)}" data-title="${mkEsc(item.title)}"
-       ${item.soon ? 'aria-disabled="true" tabindex="-1"' : ""}>
-      <span class="mk-tile-icon material-symbols-outlined">${mkEsc(item.icon)}</span>
-      <span class="mk-tile-text">
-        <b>${mkEsc(item.title)}</b>
-        ${compact ? "" : `<small>${mkEsc(item.desc || "")}</small>`}
-      </span>
-      ${compact ? "" : soon}
-    </a>`;
-}
-
-// การ์ดเมนูแบบเดียวกับหน้า Form Hub (ไอคอนสีใหญ่ตรงกลาง กดง่าย)
-function cardHTML(item) {
-  return `
-    <a class="mk-card c-${mkEsc(item.color || "blue")} ${item.soon ? "is-soon" : ""}"
-       href="${item.soon ? "#" : mkEsc(item.url)}"
-       data-url="${mkEsc(item.url)}" data-title="${mkEsc(item.title)}"
-       ${item.soon ? 'aria-disabled="true" tabindex="-1"' : ""}>
-      <span class="mk-card-icon"><span class="material-symbols-outlined">${mkEsc(item.icon)}</span></span>
-      <h3>${mkEsc(item.title)}</h3>
-      <p>${mkEsc(item.desc || "")}</p>
-      ${item.soon ? `<span class="mk-card-soon">เร็ว ๆ นี้</span>` : ""}
-    </a>`;
-}
-
-function renderMenu(keyword = "") {
-  const wrap = document.getElementById("mkGroups");
-  const empty = document.getElementById("mkEmpty");
-  const q = keyword.trim().toLowerCase();
-  let shown = 0;
-
-  wrap.innerHTML = MARKETING_MENU.map((g) => {
-    const items = g.items
-      .filter(canSee)
-      .filter((i) => !q || `${i.title} ${i.desc} ${g.group}`.toLowerCase().includes(q));
-    if (!items.length) return "";
-    shown += items.length;
-    return `
-      <section class="mk-group" style="--n:${items.length}">
-        <h2 class="mk-group-title"><span class="material-symbols-outlined">${mkEsc(g.icon)}</span> ${mkEsc(g.group)}</h2>
-        <div class="mk-cards">${items.map(cardHTML).join("")}</div>
-      </section>`;
-  }).join("");
-
-  empty.hidden = shown > 0;
-  document.getElementById("mkRecentWrap").hidden = !!q || !getRecent().length;
-}
-
-// ---------- ใช้ล่าสุด (เก็บในเบราว์เซอร์นี้) ----------
-function getRecent() {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-    const visible = allVisibleItems();
-    return list.map((u) => visible.find((i) => i.url === u && !i.soon)).filter(Boolean).slice(0, 4);
-  } catch (e) {
-    return [];
-  }
-}
-function pushRecent(url) {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").filter((u) => u !== url);
-    list.unshift(url);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)));
-  } catch (e) { /* ไม่มี localStorage ก็ไม่เป็นไร */ }
-}
-function renderRecent() {
-  const items = getRecent();
-  const wrap = document.getElementById("mkRecentWrap");
-  wrap.hidden = !items.length;
-  document.getElementById("mkRecent").innerHTML = items.map((i) => tileHTML(i, true)).join("");
-}
-
-// ---------- header ----------
-function updateHeaderDate() {
-  const el = document.getElementById("headerDateText");
-  if (el) el.textContent = new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-}
-
-async function loadUser() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  if (!session) return;
-  const { data: p } = await supabaseClient
-    .from("profiles").select("display_name, username, role").eq("id", session.user.id).single();
-  currentRole = typeof normalizeRole === "function" ? normalizeRole(p?.role) : p?.role;
-  const name = p?.display_name || p?.username || session.user.email;
-  document.getElementById("userName").textContent = name;
-  const av = document.getElementById("userAvatar");
-  if (av) av.textContent = (name || "?").trim().charAt(0).toUpperCase();
-  const hour = new Date().getHours();
-  const hello = hour < 12 ? "สวัสดีตอนเช้า" : hour < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
-  document.getElementById("mkGreeting").textContent = `${hello}, ${name}`;
-}
-
-// ---------- sidebar: ย่อ/ขยาย อยู่ใน js/components/sidebar-manager.js ----------
-
-// ---------- init ----------
-document.addEventListener("DOMContentLoaded", async () => {
-  updateHeaderDate();
-  if (typeof protectPage === "function") await protectPage(MARKETING_ALLOWED_ROLES);
-  try {
-    await loadUser();
-  } catch (e) {
-    console.error("loadUser:", e);
+      MK.fillSalesSelect(sCur.filter((s) => s.sales_code).sort((a, b) => b.amount - a.amount).map((s) => ({ code: s.sales_code, name: s.sales_name })));
+      MK.feedSearch({
+        sales: sCur.map((s) => ({ code: s.sales_code, name: s.sales_name })),
+        shops: cCur.map((c) => ({ code: c.customer_code, name: c.customer_name })),
+        products: pCur.map((p) => ({ code: p.product_code, name: p.product_name })),
+      });
+    } catch (e) {
+      console.error("marketingHome:", e);
+      MK.fail($("mkNote"), e); $("mkNote").hidden = false;
+    } finally {
+      if (my === seq) $("mkPage").classList.remove("is-loading");
+    }
   }
 
-  renderMenu();
-  renderRecent();
+  function noteRpc() {
+    if (MK.rpcReady === false && !sessionStorage.getItem("mk-rpc-hint")) {
+      $("mkNote").innerHTML = `<div class="mk-note">หน้านี้คำนวณยอดขายในเครื่อง ช่วงเวลายาว ๆ อาจโหลดช้า · ให้ผู้ดูแลระบบรัน <b>sql/marketing_dashboard.sql</b> ใน Supabase เพื่อให้เร็วขึ้น</div>`;
+      $("mkNote").hidden = false;
+      sessionStorage.setItem("mk-rpc-hint", "1");
+    }
+  }
 
-  const search = document.getElementById("mkSearch");
-  search.addEventListener("input", () => renderMenu(search.value));
-  search.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      const first = document.querySelector("#mkGroups .mk-card:not(.is-soon)");
-      if (first) first.click();
-    }
-    if (e.key === "Escape") { search.value = ""; renderMenu(); }
-  });
-  // กด "/" เพื่อค้นหา
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== search) {
-      e.preventDefault();
-      search.focus();
-    }
-  });
+  function renderApps() {
+    const list = MK.APPS.filter((a) => MK.canOpen(a.href, a.roles));
+    $("apps").innerHTML = list.map((a) => `<a href="${a.href}"><span class="ic" style="background:${a.bg};color:${a.fg}">${MK.icon(a.k)}</span>${esc(a.label)}</a>`).join("") || `<span class="muted">—</span>`;
+  }
 
-  // คลิกปุ่มเมนู → จำไว้ใน "ใช้ล่าสุด"; ปุ่มที่ยังไม่เปิดใช้กดไม่ได้
-  document.addEventListener("click", (e) => {
-    const tile = e.target.closest(".mk-tile, .mk-card");
-    if (!tile) return;
-    if (tile.classList.contains("is-soon")) {
-      e.preventDefault();
-      return;
+  async function init() {
+    MK.filterBar($("mkFilter"), { sales: true }, load);
+    const me = await MK.shell("home");
+    const h = new Date().getHours();
+    $("hello").textContent = `${h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดี" : "สวัสดีตอนเย็น"} ${String(me.name || "").split(" ")[0]}`.trim();
+    renderApps();
+    try {
+      anchor = await MK.latestDate();
+      $("helloSub").textContent = `ภาพรวมการขาย · ข้อมูลยอดขายถึง ${MK.thDY(anchor)} (นำเข้าล่าสุด)`;
+    } catch (e) {
+      anchor = new Date();
+      $("helloSub").textContent = "ภาพรวมการขาย";
     }
-    pushRecent(tile.dataset.url);
-  });
-});
+    $("kpis").innerHTML = Array.from({ length: 5 }, () => `<div class="kp">${MK.skel(2)}</div>`).join("");
+    load();
+  }
+  document.addEventListener("DOMContentLoaded", init);
+})();

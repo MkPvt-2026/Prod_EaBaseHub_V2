@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th" data-theme="dark">
+<html lang="th" data-theme="light">
   <head>
     <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
     <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
@@ -36,92 +36,36 @@
     <link rel="stylesheet" href="/css/base/role-colors.css" />
     <link rel="stylesheet" href="/css/pages/Qc-claim/internal-claims.css" />
       <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <link rel="stylesheet" href="/css/pages/Qc-claim/qc-calm.css" />
+      <script>document.documentElement.setAttribute("data-theme","light");try{localStorage.setItem("ea-theme","light")}catch(e){}</script>
   </head>
-  <body class="role-adminQc">
-    <!-- MINI SIDEBAR -->
-    <aside class="ea-sidebar ui-role-side" id="eaSidebar">
-      <div class="ea-logo">
-        <img src="/assets/icons/icon-192.png" alt="logo" />
-      </div>
-
-      <div class="mini-brand-text">
-        <strong>EABaseHub</strong>
-        <span>Claim System</span>
-      </div>
-
-      <nav class="ea-menu">
-      <a class="ea-link" href="/pages/dashboard/QcDashboard.html" title="Dashboard">
-        <span class="material-symbols-outlined">home</span>
-        <span class="ea-text">หน้าหลัก</span>
-      </a>
-      <a class="ea-link" href="/pages/Qc-claim/adminQc.html" title="Claims QC">
-        <span class="material-symbols-outlined">fact_check</span>
-        <span class="ea-text">จัดการเคลม</span>
-      </a>
-      <a class="ea-link" href="/pages/Qc-claim/external-claims.html" title="เคลมลูกค้า">
-        <span class="material-symbols-outlined">assignment_return</span>
-        <span class="ea-text">เคลม-ภายนอก</span>
-      </a>
-      <a class="ea-link active" href="/UnderDev.html" title="เคลมภายใน">
-        <span class="material-symbols-outlined">inventory_2</span>
-        <span class="ea-text">เคลม-ภายใน</span>
-      </a>
+  <body class="role-adminQc qcz qcz-int">
+    <!-- เมนูซ้าย + แถบบน ชุดเดียวกับหน้าแรก QC / ประสานงานขาย (18 ธ.ค. 69) -->
+    <nav class="qcz-rail" aria-label="เมนู">
+      <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+      <a href="/pages/dashboard/QcDashboard.html" class="qcz-tip" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+      <a href="/pages/Qc-claim/adminQc.html" class="qcz-tip" data-tip="จัดการเคลม" aria-label="จัดการเคลม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M8.5 13l2.5 2.5 4.5-5"/></svg></a>
+      <a href="/pages/Qc-claim/external-claims.html" class="qcz-tip" data-tip="เคลมลูกค้า" aria-label="เคลมลูกค้า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6v3H9zM7 5.5H5.5V20h13V5.5H17M14 14H9m2-2-2 2 2 2"/></svg></a>
+      <a href="/pages/Qc-claim/internal-claims.html" class="qcz-tip on" data-tip="เคลมภายใน" aria-label="เคลมภายใน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg></a>
+      <span class="sp"></span>
+      <button type="button" id="logoutBtn" class="qcz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
     </nav>
-
-
-      <button
-        class="ea-toggle"
-        id="eaSidebarToggle"
-        type="button"
-        aria-label="ย่อ/ขยาย sidebar"
-      >
-        <span class="material-symbols-outlined">chevron_right</span>
-      </button>
-
-      <button class="ea-user" id="logoutBtn" type="button" title="Logout">
-        <span class="material-symbols-outlined">logout</span>
-        <span class="ea-text">Logout</span>
-      </button>
-    </aside>
-
-    <!-- PAGE HEADER -->
-    <header class="app-header">
-      <div class="app-header-left">
-        <div class="app-header-icon">
-          <span class="material-symbols-outlined">factory</span>
-        </div>
-        <div class="app-header-text">
-          <h1>จัดการเคลมสินค้า (ภายใน)</h1>
-          <p>ตรวจสอบเคลมจากฝ่ายผลิต/คลัง • อนุมัติเอง หรือ ส่ง Executive • บันทึกผล • Export</p>
-        </div>
-      </div>
-
-      <div class="app-header-date" id="appHeaderDate">
-        <span class="material-symbols-outlined">calendar_month</span>
-        <span id="appHeaderDateText">—</span>
-      </div>
+    <header class="qcz-top">
+      <h1>เคลมภายใน</h1>
+      <span class="qcz-sub">ตรวจเคลมจากฝ่ายผลิต / คลัง · อนุมัติเอง หรือส่งผู้บริหาร</span>
+      <span class="sp"></span>
+      <label class="qcz-search" title="ค้นหา (กด / )">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+        <input type="search" id="searchInput" placeholder="ค้นหาสินค้า ผู้แจ้ง รายละเอียด" autocomplete="off" />
+        <span class="kbd">/</span>
+      </label>
+      <div class="qcz-me"><div class="av" id="userAvatar">?</div><span id="userName">กำลังโหลด...</span></div>
     </header>
-
-    <!-- MAIN -->
     <main class="container">
-      <!-- BREADCRUMB -->
-      <nav class="breadcrumb-bar" aria-label="breadcrumb">
-        <a href="/pages/dashboard/QcDashboard.html" class="breadcrumb-item home">
-          <span class="material-symbols-outlined">home</span>
-          <span>หน้าหลัก</span>
-        </a>
-
-        <span class="breadcrumb-sep">
-          <span class="material-symbols-outlined">chevron_right</span>
-        </span>
-        <span class="breadcrumb-item current" aria-current="page">
-          เคลมภายใน (Internal)
-        </span>
-      </nav>
 
       <!-- SUMMARY CARDS -->
-      <div class="qc-summary ui-strip">
-        <div class="summary-card total">
+      <div class="qc-summary">
+        <div class="summary-card total" data-status="" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">factory</span>
           </div>
@@ -132,7 +76,7 @@
           </div>
         </div>
 
-        <div class="summary-card pending">
+        <div class="summary-card pending" data-status="pending" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">pending_actions</span>
           </div>
@@ -143,7 +87,7 @@
           </div>
         </div>
 
-        <div class="summary-card in-progress">
+        <div class="summary-card in-progress" data-status="in_progress" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">manage_search</span>
           </div>
@@ -154,7 +98,7 @@
           </div>
         </div>
 
-        <div class="summary-card waiting">
+        <div class="summary-card waiting" data-status="waiting_ceo" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">forward_to_inbox</span>
           </div>
@@ -165,7 +109,7 @@
           </div>
         </div>
 
-        <div class="summary-card approved">
+        <div class="summary-card approved" data-status="approved" role="button" tabindex="0">
           <div class="summary-icon">
             <span class="material-symbols-outlined">check_circle</span>
           </div>
@@ -179,14 +123,7 @@
 
       <!-- FILTER BAR -->
       <div class="qc-filter-bar">
-        <div class="filter-group" style="flex: 2; min-width: 220px">
-          <span class="material-symbols-outlined filter-icon">search</span>
-          <input
-            type="text"
-            id="searchInput"
-            placeholder="ค้นหาสินค้า / ผู้แจ้ง / รายละเอียด..."
-          />
-        </div>
+        
 
         <div class="filter-group filter-date-range">
           <div class="date-field">
@@ -226,6 +163,7 @@
             <option value="">ทุกสถานะ</option>
             <option value="submitted">รอตรวจสอบ</option>
             <option value="in_progress">กำลังตรวจสอบ</option>
+            <option value="waiting_ceo">รอผู้บริหาร</option>
             <option value="approved">อนุมัติแล้ว</option>
             <option value="rejected">ปฏิเสธ</option>
           </select>
@@ -250,8 +188,8 @@
                 <th>ประเภทปัญหา</th>
                 <th>ไฟล์</th>
                 <th>สถานะ</th>
-                <th>เอกสารอนุมัติ</th>
-                <th>จัดการ</th>
+                <th>เอกสาร</th>
+                <th></th>
               </tr>
             </thead>
             <tbody id="qcTableBody">
@@ -652,8 +590,8 @@
 
     <!-- ⚠️ approval-document.js ต้อง load ก่อน internal-claims.js -->
     <script src="/js/pages/Qc-claim/approval-document.js"></script>
-    <script src="/js/pages/Qc-claim/external-claims-sidebar.js"></script>
-    <script src="/js/pages/Qc-claim/internal-claims.js"></script>
+        <script src="/js/pages/Qc-claim/internal-claims.js"></script>
+    <script src="/js/pages/Qc-claim/qc-shell.js"></script>
 
     <script src="/js/core/splash.js"></script>
     <script src="/js/core/loadingSplash.js"></script>

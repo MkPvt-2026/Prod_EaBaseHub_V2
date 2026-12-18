@@ -118,11 +118,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // ถ้าไม่มี @ → ถือว่าเป็น username
       if (!identifier.includes("@")) {
-        const { data: userData, error } = await supabaseClient
+        let { data: userData, error } = await supabaseClient
           .from("profiles")
           .select("email")
           .eq("username", identifier)
           .maybeSingle();
+        // บัญชีไม่มีอีเมลเก็บ username เป็นตัวพิมพ์เล็ก → ลองตัวพิมพ์เล็กอีกครั้ง
+        if (!error && !userData && identifier !== identifier.toLowerCase()) {
+          ({ data: userData, error } = await supabaseClient
+            .from("profiles").select("email").eq("username", identifier.toLowerCase()).maybeSingle());
+        }
 
         if (error) {
           console.error("❌ Username lookup error:", error);

@@ -56,6 +56,10 @@ function roleMeta(role) { return ROLE_BY[roleKey(role)] || null; }
 function canonRole(role) { return roleMeta(role)?.v || "user"; }
 function isActive(u) { return String(u.status || "").trim().toLowerCase() === "active"; }
 function isPending(u) { return !isActive(u) && roleKey(u.role) === "user"; } // ผู้สมัครใหม่
+// บัญชีแบบไม่มีอีเมล (สร้างจาก sql/admin_users.sql) ใช้อีเมลภายในนี้ · ไม่แสดงให้เห็น
+const NOMAIL_DOMAIN = "@nomail.eabasehub.local";
+const isNoMail = (u) => String(u?.email || "").toLowerCase().endsWith(NOMAIL_DOMAIN);
+function emailLabel(u) { return isNoMail(u) ? `Username: ${u.username || "-"} · ไม่มีอีเมล` : (u?.email || "-"); }
 function nameOf(u) { return u?.display_name || u?.username || u?.email || "-"; }
 function fmtDate(iso) { if (!iso) return "-"; const d = new Date(iso); return isNaN(d) ? "-" : d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }); }
 function meId() { return window.currentUser?.id || null; }
@@ -167,7 +171,7 @@ function renderPending() {
   $("pendingList").innerHTML = list.slice(0, 8).map((u) => `
     <div class="at3-pend">
       ${avatar(u, " sm")}
-      <span class="at3-pend-tx"><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · ${fmtDate(u.created_at)}</small></span>
+      <span class="at3-pend-tx"><b>${esc(nameOf(u))}</b><small>${esc(emailLabel(u))} · ${fmtDate(u.created_at)}</small></span>
       <button type="button" class="as-btn sm pri" onclick="openEditModal('${esc(u.id)}', true)">อนุมัติ</button>
       <button type="button" class="as-btn sm ic" onclick="openDeleteModal('${esc(u.id)}')" title="ไม่อนุมัติ / ลบ" aria-label="ไม่อนุมัติ"><span class="material-symbols-outlined">close</span></button>
     </div>`).join("") + (list.length > 8 ? `<button type="button" class="at3-more" onclick="setStatus('pending')">ดูทั้งหมด ${list.length} คน ›</button>` : "");
@@ -222,7 +226,7 @@ function renderTable() {
     const needsMgr = roleKey(u.role) === "sales" && !u.manager_id && !window._noManagerCol;
     return `<tr class="${isActive(u) || isPending(u) ? "" : "is-off"}">
       <td><div class="at3-user">${avatar(u)}
-        <span><b>${esc(u.display_name || "-")}${me ? `<span class="at3-me">คุณ</span>` : ""}</b><small>${esc(u.email || "-")}</small></span></div></td>
+        <span><b>${esc(u.display_name || "-")}${me ? `<span class="at3-me">คุณ</span>` : ""}</b><small>${esc(emailLabel(u))}</small></span></div></td>
       <td>${u.username ? `<span class="at3-code">${esc(u.username)}</span>` : `<span class="as-muted">—</span>`}</td>
       <td>${roleBadge(u.role)}</td>
       <td>${u.area ? esc(u.area) : (roleKey(u.role) === "sales" ? `<span class="as-flag">ไม่ระบุ</span>` : `<span class="as-muted">—</span>`)}</td>
@@ -252,7 +256,8 @@ function openMenu(ev, id) {
       ? `<button type="button" role="menuitem" onclick="menuDo('toggle')" ${me ? 'disabled title="ระงับบัญชีตัวเองไม่ได้"' : ""}><span class="material-symbols-outlined">block</span>ระงับการใช้งาน</button>`
       : `<button type="button" role="menuitem" onclick="menuDo('toggle')"><span class="material-symbols-outlined">check_circle</span>เปิดใช้งาน</button>`);
   }
-  items.push(`<button type="button" role="menuitem" onclick="menuDo('reset')" ${u.email ? "" : "disabled"}><span class="material-symbols-outlined">lock_reset</span>ส่งลิงก์ตั้งรหัสผ่านใหม่</button>`);
+  if (u.email && !isNoMail(u)) items.push(`<button type="button" role="menuitem" onclick="menuDo('reset')"><span class="material-symbols-outlined">forward_to_inbox</span>ส่งลิงก์ตั้งรหัสผ่านใหม่</button>`);
+  items.push(`<button type="button" role="menuitem" onclick="menuDo('setpw')"><span class="material-symbols-outlined">lock_reset</span>ตั้งรหัสผ่านใหม่ให้เลย</button>`);
   items.push(`<button type="button" role="menuitem" class="bad" onclick="menuDo('delete')" ${me ? 'disabled title="ลบบัญชีตัวเองไม่ได้"' : ""}><span class="material-symbols-outlined">delete</span>${isPending(u) ? "ไม่อนุมัติ / ลบ" : "ลบผู้ใช้"}</button>`);
   const m = $("rowMenu");
   m.innerHTML = items.join("");
@@ -274,7 +279,25 @@ function menuDo(action) {
   const id = _menuId; closeMenu(); if (!id) return;
   if (action === "toggle") toggleStatus(id);
   else if (action === "reset") sendReset(id);
+  else if (action === "setpw") adminSetPassword(id);
   else if (action === "delete") openDeleteModal(id);
+}
+// Admin ตั้งรหัสผ่านใหม่ให้ (ต้องรัน sql/admin_users.sql) · จำเป็นสำหรับบัญชีไม่มีอีเมล
+async function adminSetPassword(id) {
+  const u = allUsers.find((x) => x.id === id); if (!u) return;
+  const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+  const a = new Uint32Array(8); (window.crypto || window.msCrypto).getRandomValues(a);
+  const pw = "Ea-" + Array.from(a, (n) => abc[n % abc.length]).join("");
+  if (!confirm(`ตั้งรหัสผ่านใหม่ให้ ${nameOf(u)}?\n\nรหัสผ่านใหม่: ${pw}\n\nรหัสเดิมจะใช้ไม่ได้ทันที`)) return;
+  try {
+    const { error } = await supabaseClient.rpc("admin_set_password", { p_user: u.id, p_password: pw });
+    if (error) throw error;
+    toast(`ตั้งรหัสผ่านใหม่ให้ ${nameOf(u)} แล้ว`, "ok");
+    alert(`ตั้งรหัสผ่านใหม่แล้ว\n\n${isNoMail(u) ? "Username" : "เข้าระบบด้วย"}: ${isNoMail(u) ? u.username : (u.username || u.email)}\nรหัสผ่านใหม่: ${pw}\n\nส่งข้อมูลนี้ให้ผู้ใช้`);
+  } catch (e) {
+    const m = e.message || String(e);
+    alert("ตั้งรหัสผ่านไม่สำเร็จ: " + (/admin_set_password|function|schema cache/i.test(m) ? "ยังไม่ได้รัน sql/admin_users.sql" : m));
+  }
 }
 async function sendReset(id) {
   const u = allUsers.find((x) => x.id === id); if (!u?.email) return;
@@ -331,7 +354,7 @@ function openEditModal(id, approving) {
   _editId = id;
   const me = u.id === meId();
   $("editTitle").textContent = approving ? "อนุมัติผู้สมัคร" : "แก้ไขผู้ใช้";
-  $("editWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · สร้าง ${fmtDate(u.created_at)}</small></span>`;
+  $("editWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(emailLabel(u))} · สร้าง ${fmtDate(u.created_at)}</small></span>`;
   $("editDisplayName").value = u.display_name || "";
   $("editUsername").value = u.username || "";
   const r = canonRole(u.role);
@@ -400,7 +423,7 @@ async function openDeleteModal(id) {
   const u = allUsers.find((x) => x.id === id); if (!u) return;
   if (u.id === meId()) { alert("ลบบัญชีตัวเองไม่ได้"); return; }
   _deleteId = id;
-  $("delWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(u.email || "-")} · ${esc(roleMeta(u.role)?.label || u.role || "ไม่มี Role")}</small></span>`;
+  $("delWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(emailLabel(u))} · ${esc(roleMeta(u.role)?.label || u.role || "ไม่มี Role")}</small></span>`;
   $("delBtn").disabled = true;
   $("delSuspendBtn").hidden = !isActive(u);
   $("delTitle").textContent = isPending(u) ? "ไม่อนุมัติผู้สมัคร (ลบ)" : "ลบผู้ใช้ออกจากระบบ";
@@ -455,6 +478,24 @@ function fillManagerSelect(sel, excludeId) {
   const mgrs = allUsers.filter((m) => roleKey(m.role) === "manager" && m.id !== excludeId).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
   sel.innerHTML = `<option value="">— ไม่มี —</option>` + mgrs.map((m) => `<option value="${esc(m.id)}">${esc(nameOf(m))}${m.area ? " · " + esc(m.area) : ""}${isActive(m) ? "" : " (ระงับ)"}</option>`).join("");
 }
+let _addMode = "email";
+function setAddMode(mode) {
+  _addMode = mode === "user" ? "user" : "email";
+  const nm = _addMode === "user";
+  document.querySelectorAll("#addModal .at3-mode [data-mode]").forEach((b) => {
+    const on = b.dataset.mode === _addMode; b.classList.toggle("is-on", on); b.setAttribute("aria-checked", on);
+  });
+  $("addEmailField").hidden = nm;
+  $("addUsernameField").classList.toggle("full", nm);
+  // โหมด Username: ช่อง Username ขึ้นก่อนชื่อ
+  if (nm) $("addNameField").before($("addUsernameField")); else $("addUsernameField").before($("addNameField"));
+  $("addUsernameLabel").innerHTML = nm ? "Username (ใช้เข้าสู่ระบบ) <i>*</i>" : "รหัสพนักงาน / Username";
+  $("addUsernameHelp").hidden = !nm;
+  $("addNote").textContent = nm
+    ? "บัญชีแบบไม่มีอีเมลใช้ “ลืมรหัสผ่าน” เองไม่ได้ ถ้าลืม ให้แอดมินกด ⋮ → “ตั้งรหัสผ่านใหม่ให้เลย”"
+    : "ส่งอีเมลและรหัสผ่านชั่วคราวให้ผู้ใช้ เข้าระบบครั้งแรกแล้วเปลี่ยนรหัสผ่านได้ที่ “ลืมรหัสผ่าน”";
+  setTimeout(() => (nm ? $("addUsername") : $("addEmail")).focus(), 30);
+}
 function openAddModal() {
   closeMenu();
   ["addEmail", "addName", "addUsername", "addArea"].forEach((id) => { $(id).value = ""; });
@@ -466,7 +507,7 @@ function openAddModal() {
   $("addErr").hidden = true;
   $("addBtn").disabled = false;
   $("addModal").hidden = false;
-  setTimeout(() => $("addEmail").focus(), 50);
+  setAddMode("email");
 }
 function closeAddModal() { const m = $("addModal"); if (m) m.hidden = true; }
 function onAddRoleChange() {
@@ -479,6 +520,34 @@ function signupClient() {
   const cfg = (typeof config !== "undefined" && config?.url) ? config : { url: supabaseClient.supabaseUrl, anonKey: supabaseClient.supabaseKey };
   return supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: "ea-admin-signup" } });
 }
+// เพิ่มผู้ใช้แบบไม่มีอีเมล (เข้าระบบด้วย Username) → sql/admin_users.sql
+async function saveNewUserNoMail(err, { name, uname, role, area, password }) {
+  const u = uname.toLowerCase();
+  if (!/^[a-z0-9._-]{3,40}$/.test(u)) return err("Username ใช้ได้เฉพาะ a-z 0-9 . _ - ยาว 3-40 ตัว (ไม่มีช่องว่าง/ภาษาไทย)");
+  if (!name) return err("กรุณาใส่ชื่อ-นามสกุล");
+  if (!role || role === "user") return err("กรุณาเลือก Role");
+  if (password.length < 8) return err("รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัวอักษร");
+  if (allUsers.some((x) => (x.username || "").trim().toLowerCase() === u)) return err(`Username “${u}” ถูกใช้แล้ว`);
+  if (role === "sales" && !area && !confirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?")) return;
+  _busy = true; $("addBtn").disabled = true;
+  try {
+    const { error } = await supabaseClient.rpc("admin_create_user_nomail", {
+      p_username: u, p_password: password, p_display_name: name, p_role: role,
+      p_area: area || null, p_manager_id: (!window._noManagerCol && $("addManager").value) || null,
+    });
+    if (error) {
+      const m = error.message || "";
+      if (/admin_create_user_nomail|schema cache|function/i.test(m) && !/Username|รหัสผ่าน|Admin/.test(m)) throw new Error("ยังไม่ได้รัน sql/admin_users.sql ใน Supabase");
+      throw error;
+    }
+    closeAddModal();
+    await loadUsers();
+    toast(`เพิ่ม ${name} แล้ว`, "ok");
+    alert(`เพิ่มผู้ใช้แล้ว (ไม่มีอีเมล)\n\nUsername: ${u}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้ · เข้าระบบได้ทันที`);
+  } catch (e) {
+    err(e.message || String(e));
+  } finally { _busy = false; $("addBtn").disabled = false; }
+}
 async function saveNewUser() {
   if (_busy) return;
   const err = (m) => { $("addErr").textContent = m; $("addErr").hidden = false; };
@@ -489,6 +558,7 @@ async function saveNewUser() {
   const role = $("addRole").value;
   const area = $("addArea").value.trim();
   const password = $("addPassword").value;
+  if (_addMode === "user") return saveNewUserNoMail(err, { name, uname, role, area, password });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("กรุณาใส่อีเมลให้ถูกต้อง");
   if (!name) return err("กรุณาใส่ชื่อ-นามสกุล");
   if (!role || role === "user") return err("กรุณาเลือก Role");

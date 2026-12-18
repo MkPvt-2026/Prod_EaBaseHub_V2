@@ -313,8 +313,21 @@
           const rows = (data || []).filter((r) => !r.m && (!ids.size || ids.has(r.request_by)));
           w[norm("/pages/forms/special-price-manager.html")] = rows.filter((r) => r.request_type === "special_price").length;
           w[norm("/pages/forms/new-shop-manager.html")] = rows.filter((r) => r.request_type === "new_area_shop").length;
+          w[norm("/pages/marketing/mk-approvals.html")] = rows.length; // งานอนุมัติ (รวม 2 ประเภท)
         } catch (e) { /* ignore */ }
       })());
+    }
+    if (role === "executive") {
+      // งานอนุมัติ: คำขอราคาพิเศษ / เปิดร้านใหม่ ที่ Manager อนุมัติแล้ว รอผู้บริหาร
+      jobs.push(safe("/pages/marketing/mk-approvals.html", () =>
+        head(c.from("approval_requests").select("id", { count: "exact", head: true })
+          .in("request_type", ["special_price", "new_area_shop"]).eq("request_status", "pending"))));
+    }
+    if (role === "marketing") {
+      // คำขอของฉันที่ถูกขอข้อมูลเพิ่ม (ต้องแก้แล้วส่งใหม่)
+      jobs.push(safe("/pages/marketing/mk-approvals.html", () =>
+        head(c.from("approval_requests").select("id", { count: "exact", head: true })
+          .in("request_type", ["special_price", "new_area_shop"]).eq("request_by", uid).eq("request_status", "request_more_info"))));
     }
     await Promise.all(jobs);
     // ค่าที่นับกลางได้ใหม่ → ใช้แทนค่าที่หน้าเฉพาะเคยส่งมา (ค่าไหนนับกลางไม่ได้ ใช้ของหน้าเฉพาะต่อ)

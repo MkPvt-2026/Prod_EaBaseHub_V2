@@ -42,6 +42,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadDraftList();
   await loadMyRequests();
   _dirty = false;
+  // มาจากหน้า "งานอนุมัติ" (แก้แล้วส่งใหม่) → ?copy=<id> เปิดคำขอเดิมเป็นต้นแบบ
+  const copyId = new URLSearchParams(location.search).get("copy");
+  if (copyId) {
+    if (findRequest(copyId)) copyRequest(copyId);
+    else showNotification("ไม่พบคำขอเดิมในรายการของคุณ", "info");
+  }
 });
 
 async function checkAuthorization() {

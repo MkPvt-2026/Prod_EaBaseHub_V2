@@ -111,3 +111,8 @@
   .at3-form { grid-template-columns: 1fr; }
   .at3-pending-list { grid-template-columns: 1fr; }
 }
+
+/* เพิ่มผู้ใช้: เลือก "เข้าสู่ระบบด้วย" อีเมล / Username (18 ธ.ค. 69) */
+.at3-mode .at3-seg { width: max-content; }
+.at3-mode .at3-seg button.is-on { background: var(--as-ac); color: #fff; }
+.at3-nomail { font-size: 11.5px; color: var(--as-dim); }

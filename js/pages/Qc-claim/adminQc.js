@@ -183,6 +183,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadCurrentUserInfo();
     await loadClaims();
     setupEventListeners();
+    applyUrlParams();
 
     console.log("✅ adminQc v3.4 ready");
   } catch (err) {
@@ -190,6 +191,31 @@ document.addEventListener("DOMContentLoaded", async () => {
     showTableError("เกิดข้อผิดพลาดตอนเริ่มต้น: " + err.message);
   }
 });
+
+// ── ลิงก์จากหน้าแรก QC (18 ธ.ค. 69) ─────────────────────
+//   ?filter=pending|in-progress|approved|rejected  → กดการ์ดสรุปให้
+//   ?q=คำค้น                                       → ใส่ในช่องค้นหา
+//   ?id=<claim id>                                 → เปิดรายละเอียดเคลมนั้น
+function applyUrlParams() {
+  const p = new URLSearchParams(location.search);
+  const filter = p.get("filter");
+  if (filter) {
+    const card = document.querySelector(`.summary-card[data-filter="${CSS.escape(filter)}"]`);
+    if (card) handleSummaryCardClick(filter, card);
+  }
+  const q = (p.get("q") || "").trim();
+  if (q) {
+    const input = document.getElementById("searchInput");
+    if (input) input.value = q;
+    filterState.search = q.toLowerCase();
+    applyFilters();
+  }
+  const id = p.get("id");
+  if (id) {
+    const claim = allClaims.find((c) => String(c.id) === id);
+    if (claim) openModal(claim);
+  }
+}
 
 // ── Sidebar ───────────────────────────────────────────
 
@@ -741,15 +767,11 @@ function renderTable(claims) {
       <td>${buildStatusBadge(claim)}</td>
       <td>
         <div class="cell-action-group">
-          <button class="btn-view" type="button"
-            onclick="event.stopPropagation(); openModal(window._claims['${idJs}'])">
-            <span class="material-symbols-outlined">open_in_new</span> ข้อมูล
-          </button>
           ${!claim.picked_at ? `
             <button class="btn-pick" type="button"
-              onclick="event.stopPropagation(); pickClaim('${idJs}')">
-              <span class="material-symbols-outlined">how_to_reg</span> รับเรื่อง
-            </button>` : ""}
+              onclick="event.stopPropagation(); pickClaim('${idJs}')">รับเรื่อง</button>` : `
+            <button class="btn-view" type="button"
+              onclick="event.stopPropagation(); openModal(window._claims['${idJs}'])">เปิดดู</button>`}
         </div>
       </td>`;
 

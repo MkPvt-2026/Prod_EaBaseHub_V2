@@ -1,0 +1,140 @@
+/* ============================================================
+   mk-approvals.css — หน้า "งานอนุมัติ" (18 ธ.ค. 69)
+   ใช้ต่อจาก mk-calm.css · Manager: คิวซ้าย + รายละเอียดขวา · การตลาด: ตารางคำขอของฉัน
+   ============================================================ */
+
+/* ---------- Manager: คิว + รายละเอียด ---------- */
+.ap-work { display: grid; grid-template-columns: 360px minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.ap-list { background: #fff; border-right: 1px solid var(--line); display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); min-height: 0; }
+.ap-tabs { display: flex; gap: 4px; padding: 12px 12px 8px; }
+.ap-tab { flex: 1; text-align: center; padding: 6px 4px; border-radius: 9px; font-size: 13px; color: #475569; border: 1px solid transparent; background: none; cursor: pointer; font-family: inherit; }
+.ap-tab b { display: block; font-size: 18px; font-weight: 500; color: #0F172A; line-height: 1.25; }
+.ap-tab:hover { background: #F8FAFC; }
+.ap-tab.on { background: var(--soft); border-color: var(--bd); color: var(--tx); }
+.ap-tab.on b { color: var(--c); }
+.ap-f { display: flex; gap: 6px; padding: 0 12px 10px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.chipb { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 12.5px; color: #334155; background: #fff; white-space: nowrap; cursor: pointer; font-family: inherit; }
+.chipb.on { background: var(--soft); border-color: var(--bd); color: var(--tx); }
+.ap-scope { font-size: 12px; color: var(--mut); padding: 6px 16px; border-bottom: 1px solid var(--line2); }
+.ap-rows { overflow: auto; min-height: 0; }
+.ap-row { padding: 11px 16px; border-bottom: 1px solid var(--line2); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; cursor: pointer; width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-top: 0; font-family: inherit; color: inherit; }
+.ap-row:hover { background: #F8FAFC; }
+.ap-row.on { background: var(--soft); }
+.ap-row .no { font-size: 12px; color: var(--mut); display: flex; gap: 6px; align-items: center; min-width: 0; }
+.ap-row .w { font-size: 12px; color: var(--mut); text-align: right; white-space: nowrap; }
+.ap-row .w.o { color: var(--warn); }
+.ap-row .shop { font-weight: 500; font-size: 15px; grid-column: 1 / 3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-row .meta { font-size: 12.5px; color: var(--mut); grid-column: 1 / 3; display: flex; gap: 6px; min-width: 0; }
+.ap-row .meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-row .meta .sp { flex: 1; }
+.ap-row .meta .hi { color: var(--dn); }
+.ap-empty { padding: 30px 16px; text-align: center; color: var(--mut); font-size: 13.5px; }
+
+.ty { font-size: 11px; border-radius: 6px; padding: 0 6px; border: 1px solid var(--line); color: #475569; background: #fff; white-space: nowrap; }
+.ty.spc { border-color: #FDE68A; color: #92400E; background: #FFFBEB; }
+.ty.ns { border-color: #99F6E4; color: #115E59; background: #F0FDFA; }
+
+.ap-d { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+.ap-dh { background: #fff; padding: 12px 22px; border-bottom: 1px solid var(--line); }
+.ap-dh .l1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.ap-dh h2 { margin: 0; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.ap-dh .shopn { font-size: 16px; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ap-dh .sp { flex: 1; }
+.ap-dh .l2 { font-size: 13px; color: var(--mut); margin-top: 2px; }
+.ap-dh .l3 { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.ap-dh .l3 a { font-size: 13px; color: var(--c); text-decoration: none; }
+.ap-dh .l3 a:hover { text-decoration: underline; }
+.steps { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 12.5px; width: max-content; max-width: 100%; }
+.steps span { padding: 4px 14px; color: #94A3B8; background: #fff; border-right: 1px solid var(--line); white-space: nowrap; }
+.steps span:last-child { border-right: 0; }
+.steps span.done { color: #166534; background: #F0FDF4; }
+.steps span.now { color: var(--tx); background: var(--soft); font-weight: 500; }
+.steps span.bad { color: #991B1B; background: #FEF2F2; }
+.steps span.warn { color: #9A3412; background: #FFF7ED; }
+.steps.sm { font-size: 11.5px; }
+.steps.sm span { padding: 3px 9px; }
+.ap-db { overflow: auto; padding: 14px 22px; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.ap-db > * { flex: none; }
+.ap-act { display: flex; gap: 8px; align-items: center; padding: 10px 22px; background: #fff; border-top: 1px solid var(--line); }
+.ap-act .sp { flex: 1; }
+.ap-act .muted { font-size: 12.5px; }
+.btn.r { border-color: #FECACA; color: #B91C1C; }
+.btn.r:hover { background: #FEF2F2; }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+.ap-blank { display: grid; place-items: center; color: var(--mut); font-size: 14px; text-align: center; padding: 30px; }
+
+.kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kv div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 0; }
+.kv small { color: var(--mut); font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kv b { font-weight: 500; font-size: 17px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; min-width: 0; }
+.note small { display: block; color: var(--mut); font-size: 12.5px; margin-bottom: 2px; }
+.note .big { font-weight: 500; font-size: 16px; }
+.note.warn { background: #FFFBEB; border-color: #FDE68A; }
+.note ul { margin: 2px 0 0; padding-left: 18px; }
+.note .hist { border-top: 1px solid var(--line2); padding-top: 6px; margin-top: 6px; }
+.ctx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.tb td.hi { color: var(--dn); font-weight: 500; }
+.tb.kvt td:first-child { width: 170px; color: var(--mut); font-size: 12.5px; vertical-align: top; }
+.ph { display: flex; gap: 8px; flex-wrap: wrap; }
+.ph a { display: block; width: 96px; height: 72px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #F8FAFC; }
+.ph img { width: 100%; height: 100%; object-fit: cover; }
+
+.st2 { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.st2.w { background: #FEF3C7; color: #92400E; }
+.st2.e { background: #EFF6FF; color: #1E40AF; }
+.st2.ok { background: #ECFDF5; color: #166534; }
+.st2.bad { background: #FEF2F2; color: #991B1B; }
+.st2.info { background: #F3E8FF; color: #6B21A8; }
+
+/* ---------- กล่องยืนยันผล + ลายเซ็น ---------- */
+.ap-ov { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); display: grid; place-items: center; z-index: 100; padding: 16px; }
+.ap-ov[hidden] { display: none; }
+.ap-dlg { background: #fff; border-radius: 16px; width: min(560px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 20px 50px rgba(15, 23, 42, .2); }
+.ap-dlg h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.ap-dlg .sum { font-size: 13px; color: var(--mut); }
+.ap-dlg label { font-size: 13px; color: #334155; }
+.ap-dlg textarea { width: 100%; min-height: 76px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; box-sizing: border-box; }
+.ap-dlg textarea:focus { outline: 0; border-color: var(--c); box-shadow: 0 0 0 3px var(--soft); }
+.ap-sig { position: relative; height: 130px; border: 1px dashed #CBD5E1; border-radius: 10px; background: #FAFBFC; touch-action: none; }
+.ap-sig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.ap-sig .hint { position: absolute; inset: 0; display: grid; place-items: center; color: #94A3B8; font-size: 13px; pointer-events: none; }
+.ap-sig-h { display: flex; align-items: center; }
+.ap-sig-h .sp { flex: 1; }
+.ap-sig-h button { background: none; border: 0; color: var(--c); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ap-dlg .err { color: var(--dn); font-size: 13px; min-height: 0; }
+.ap-dlg .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+/* ---------- การตลาด: คำขอของฉัน ---------- */
+.ap-drawer { position: fixed; inset: 0; background: rgba(15, 23, 42, .3); z-index: 90; display: flex; justify-content: flex-end; }
+.ap-drawer[hidden] { display: none; }
+.ap-drawer .ap-d { background: var(--bg); width: min(760px, 94vw); height: 100%; box-shadow: -10px 0 40px rgba(15, 23, 42, .15); }
+.ap-x { background: none; border: 0; font-size: 22px; line-height: 1; color: var(--mut); cursor: pointer; padding: 0 4px; }
+tr.clk { cursor: pointer; }
+tr.clk:hover td { background: #F8FAFC; }
+
+.ap-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #0F172A; color: #fff; padding: 9px 18px; border-radius: 10px; font-size: 13.5px; z-index: 120; box-shadow: 0 10px 30px rgba(15, 23, 42, .25); }
+.ap-toast.bad { background: #B91C1C; }
+.ap-toast[hidden] { display: none; }
+
+@media (max-width: 1023px) {
+  .ap-work { grid-template-columns: 300px minmax(0, 1fr); }
+  .kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .ap-work { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 42%) minmax(0, 1fr); }
+  .ap-list { border-right: 0; border-bottom: 1px solid var(--line); }
+  .ctx { grid-template-columns: minmax(0, 1fr); }
+  .ap-dh, .ap-db, .ap-act { padding-left: 14px; padding-right: 14px; }
+}
+
+/* กันรายละเอียดล้นจอ (แนวตั้ง / จอเล็ก) */
+.mk-main { grid-template-columns: minmax(0, 1fr); }
+.ap-work, .ap-d { min-width: 0; }
+@media (max-width: 1023px) {
+  .ap-dh h2 { font-size: 15px; white-space: normal; }
+  .ap-dh .l1 { flex-wrap: wrap; }
+  .ctx { grid-template-columns: minmax(0, 1fr); }
+  .ap-act .muted { display: none; }
+  .ap-db .tb td.t { min-width: 170px; }
+}

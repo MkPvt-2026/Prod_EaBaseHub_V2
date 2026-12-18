@@ -669,6 +669,16 @@ function setupQcInputListeners() {
   }
 }
 
+// ตัวกรองสถานะ: "อนุมัติ/ปฏิเสธ" นับรวมผลของผู้บริหารด้วย (ตรงกับตัวเลขด้านบน) — 18 ธ.ค. 69
+function statusMatches(claim, status) {
+  const ns = normalizeStatus(claim);
+  const want = normalizeStatus(status);
+  if (want === "approved") return ["approved", "exec_approved"].includes(ns);
+  if (want === "rejected") return ["rejected", "exec_rejected"].includes(ns);
+  if (want === "checking") return ["checking", "in_progress", "draft"].includes(ns);
+  return ns === want;
+}
+
 function applyFilters() {
   const search =
     document.getElementById("searchInput")?.value.toLowerCase().trim() || "";
@@ -679,8 +689,7 @@ function applyFilters() {
 
   filteredClaims = allClaims.filter((claim) => {
     if (search && !getClaimSearchText(claim).includes(search)) return false;
-    if (status && normalizeStatus(claim) !== normalizeStatus(status))
-      return false;
+    if (status && !statusMatches(claim, status)) return false;
     if (dateFrom && claim.claim_date < dateFrom) return false;
     if (dateTo && claim.claim_date > dateTo) return false;
     if (dept && claim.area !== dept) return false;
@@ -704,16 +713,16 @@ function resetFilters() {
 function buildStatusBadge(status) {
   const normalized = normalizeStatus(status);
   const map = {
-    submitted: { label: "⏳ รอตรวจสอบ", cls: "submitted" },
-    pending: { label: "⏳ รอตรวจสอบ", cls: "submitted" },
-    checking: { label: "🔍 กำลังตรวจสอบ", cls: "in-progress" },
-    in_progress: { label: "🔍 กำลังตรวจสอบ", cls: "in-progress" },
-    draft: { label: "📝 บันทึกร่าง", cls: "draft" },
-    waiting_ceo: { label: "⏳ รออนุมัติ Exec", cls: "waiting-ceo" },
-    approved: { label: "✅ QC อนุมัติ", cls: "approved" },
-    rejected: { label: "❌ QC ปฏิเสธ", cls: "rejected" },
-    exec_approved: { label: "✅ Exec อนุมัติแล้ว", cls: "approved" },
-    exec_rejected: { label: "❌ Exec ปฏิเสธ", cls: "rejected" },
+    submitted: { label: "รอตรวจสอบ", cls: "submitted" },
+    pending: { label: "รอตรวจสอบ", cls: "submitted" },
+    checking: { label: "กำลังตรวจสอบ", cls: "in-progress" },
+    in_progress: { label: "กำลังตรวจสอบ", cls: "in-progress" },
+    draft: { label: "บันทึกร่าง", cls: "draft" },
+    waiting_ceo: { label: "รออนุมัติ Exec", cls: "waiting-ceo" },
+    approved: { label: "QC อนุมัติ", cls: "approved" },
+    rejected: { label: "QC ปฏิเสธ", cls: "rejected" },
+    exec_approved: { label: "Exec อนุมัติแล้ว", cls: "approved" },
+    exec_rejected: { label: "Exec ปฏิเสธ", cls: "rejected" },
   };
   const s = map[normalized] || map.pending;
   return `<span class="status-badge ${s.cls}">${s.label}</span>`;
@@ -838,8 +847,7 @@ function renderTable(claims) {
         <div class="cell-action-group">
           <button class="btn-view" type="button"
             onclick="event.stopPropagation(); openModal(window._claims['${claim.id}'])">
-            <span class="material-symbols-outlined" style="font-size:1rem;">open_in_new</span>
-            ดู
+            เปิดดู
           </button>
         </div>
       </td>

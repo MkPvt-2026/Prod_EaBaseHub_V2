@@ -71,7 +71,10 @@ async function submit(e) {
     // รหัสผู้ใช้ไม่มี @ = username → หา email จาก profiles
     let email = id;
     if (!id.includes("@")) {
-      const { data, error } = await supabaseClient.from("profiles").select("email").eq("username", id).maybeSingle();
+      let { data, error } = await supabaseClient.from("profiles").select("email").eq("username", id).maybeSingle();
+      if (!error && !data && id !== id.toLowerCase()) {
+        ({ data, error } = await supabaseClient.from("profiles").select("email").eq("username", id.toLowerCase()).maybeSingle());
+      }
       if (error) throw error;
       if (!data?.email) throw new Error("ไม่พบรหัสผู้ใช้นี้ในระบบ");
       email = data.email;
