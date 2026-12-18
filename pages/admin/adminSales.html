@@ -23,8 +23,9 @@
     <header class="as-top">
       <div class="as-top-l">
         <h1>ทีม Sales</h1>
-        <p>รหัส พื้นที่ หัวหน้าทีม และร้านในความดูแลของเซลล์แต่ละคน</p>
+        <p>รหัส พื้นที่ หัวหน้าทีม ประสานงานขาย และร้านในความดูแลของเซลล์แต่ละคน</p>
       </div>
+      <a class="as-btn" href="/pages/admin/admintor.html?add=1&amp;as=salesCoordinator" id="addCoordBtn" hidden><span class="material-symbols-outlined">support_agent</span>เพิ่มประสานงานขาย</a>
       <a class="as-btn pri" href="/pages/admin/admintor.html?add=1"><span class="material-symbols-outlined">person_add</span>เพิ่มเซลล์</a>
       <div class="as-me"><span class="as-av" id="userAvatar">?</span><span class="as-hide-t" id="userName">กำลังโหลด...</span></div>
     </header>
@@ -35,6 +36,7 @@
       <div><small>ร้านที่มีเซลล์ดูแล</small><b><span id="sCovered">–</span> <i>/ <span id="sShops">–</span></i></b></div>
       <button type="button" onclick="quickFilter('noArea')"><small>ยังไม่ระบุพื้นที่</small><b id="sNoArea">–</b></button>
       <button type="button" onclick="quickFilter('noMgr')"><small>ยังไม่มีหัวหน้าทีม</small><b id="sNoMgr">–</b></button>
+      <button type="button" onclick="quickFilter('noCoord')" id="sNoCoordBox"><small>ยังไม่มีประสานงานขาย</small><b id="sNoCoord">–</b></button>
       <button type="button" onclick="quickFilter('noShop')"><small>ยังไม่มีร้าน</small><b id="sNoShop">–</b></button>
     </section>
 
@@ -42,11 +44,12 @@
       <div class="at3-toolbar">
         <label class="at3-search">
           <span class="material-symbols-outlined">search</span>
-          <input type="search" id="searchSales" placeholder="ค้นหาชื่อ รหัส พื้นที่ หัวหน้าทีม  ( / )" autocomplete="off" />
+          <input type="search" id="searchSales" placeholder="ค้นหาชื่อ รหัส พื้นที่ หัวหน้าทีม ประสานงาน  ( / )" autocomplete="off" />
         </label>
         <div class="at3-seg" id="viewSeg" aria-label="มุมมอง">
           <button type="button" data-view="list" class="is-on" onclick="setView('list')">รายชื่อ</button>
           <button type="button" data-view="team" onclick="setView('team')">ตามทีม</button>
+          <button type="button" data-view="coord" onclick="setView('coord')" id="viewCoordBtn">ตามประสานงาน</button>
         </div>
         <select id="filterArea" class="at3-select" aria-label="พื้นที่"></select>
         <select id="filterStatus" class="at3-select" aria-label="สถานะ">
@@ -57,7 +60,7 @@
         <button type="button" class="as-btn ic" onclick="loadSales()" title="รีเฟรช" aria-label="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
       </div>
       <div class="sl-filter-note" id="filterNote" hidden></div>
-      <div class="at3-table-wrap">
+      <div class="at3-table-wrap" id="tableWrap">
         <table class="at3-table sl-table">
           <thead>
             <tr>
@@ -65,16 +68,28 @@
               <th>รหัส</th>
               <th>พื้นที่</th>
               <th class="as-hide-t">หัวหน้าทีม</th>
+              <th class="c-coord">ประสานงานขาย</th>
               <th class="num">ร้าน Active</th>
               <th class="num">ทั้งหมด</th>
               <th>สถานะ</th>
               <th class="c-act"><span class="at3-result" id="resultText"></span></th>
             </tr>
           </thead>
-          <tbody id="salesTable"><tr><td colspan="8" class="as-empty">กำลังโหลด...</td></tr></tbody>
+          <tbody id="salesTable"><tr><td colspan="9" class="as-empty">กำลังโหลด...</td></tr></tbody>
         </table>
       </div>
+      <!-- มุมมอง "ตามประสานงาน": จัดกลุ่มเซลให้ประสานงานขาย (ลาก / ย้าย / สลับกลุ่ม) -->
+      <div class="sl-board" id="coordBoard" hidden></div>
     </section>
+
+    <!-- เลือกหลายคนแล้วย้าย -->
+    <div class="sl-bulk" id="bulkBar" hidden>
+      <span id="bulkText">เลือก 0 คน</span>
+      <span>ย้ายไปที่</span>
+      <select id="bulkTarget" class="at3-select"></select>
+      <button type="button" class="as-btn pri" onclick="bulkMove()">ย้าย</button>
+      <button type="button" class="as-btn" onclick="clearPick()">ยกเลิก</button>
+    </div>
   </main>
 
   <!-- แก้ไขข้อมูลเซลล์ -->
@@ -91,13 +106,35 @@
           <label class="at3-f"><span>รหัสพนักงาน / Username</span><input type="text" id="eCode" maxlength="50" placeholder="เช่น S101" /></label>
           <label class="at3-f"><span>พื้นที่ / เขตการขาย</span><input type="text" id="eArea" list="areaList" maxlength="100" placeholder="เช่น ภาคเหนือ" /></label>
           <label class="at3-f" id="eMgrField"><span>หัวหน้าทีม (Manager)</span><select id="eMgr"></select></label>
-          <div class="at3-note full"><span class="material-symbols-outlined">info</span>เปลี่ยน Role หรือระงับบัญชีได้ที่หน้า “ผู้ใช้งาน”</div>
+          <label class="at3-f full" id="eCoordField"><span>ประสานงานขาย (คีย์ใบสั่งซื้อของเซลคนนี้)</span><select id="eCoord"></select></label>
+          <div class="at3-note full"><span class="material-symbols-outlined">info</span>ใบสั่งซื้อของเซลจะเข้าคิวและแจ้งเตือนเฉพาะประสานงานที่เลือก (ว่าง = แจ้งทุกคน) · ใบที่ค้างอยู่ย้ายตามไปด้วย · เปลี่ยน Role หรือระงับบัญชีได้ที่หน้า “ผู้ใช้งาน”</div>
         </div>
         <div class="at3-err" id="editErr" hidden></div>
       </div>
       <div class="at3-mf">
         <button type="button" class="as-btn" onclick="closeEdit()">ยกเลิก</button>
         <button type="button" class="as-btn pri" id="saveBtn" onclick="saveEdit()"><span class="material-symbols-outlined">save</span>บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- สลับกลุ่มเซลระหว่างประสานงาน 2 คน -->
+  <div id="swapModal" class="at3-modal" hidden role="dialog" aria-modal="true" aria-labelledby="swapTitle">
+    <div class="at3-box is-sm">
+      <div class="at3-mh">
+        <h3 id="swapTitle">สลับกลุ่มเซล</h3>
+        <button type="button" class="as-btn ic" onclick="closeSwap()" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
+      </div>
+      <div class="at3-mb">
+        <div class="at3-form">
+          <label class="at3-f full"><span id="swapLabel">สลับเซลทั้งหมดกับ</span><select id="swapTarget"></select></label>
+          <div class="at3-note full" id="swapNote"><span class="material-symbols-outlined">swap_horiz</span><span></span></div>
+        </div>
+        <div class="at3-err" id="swapErr" hidden></div>
+      </div>
+      <div class="at3-mf">
+        <button type="button" class="as-btn" onclick="closeSwap()">ยกเลิก</button>
+        <button type="button" class="as-btn pri" id="swapBtn" onclick="doSwap()"><span class="material-symbols-outlined">swap_horiz</span>สลับ</button>
       </div>
     </div>
   </div>

@@ -1,3 +1,9 @@
+// หน้า login ที่ใช้ล่าสุด: ฝ่ายสำนักงานเข้าจาก login-office.html → ออกจากระบบแล้วกลับหน้าเดิม (17 ธ.ค. 69)
+function eaLoginUrl() {
+  try { if (localStorage.getItem("eaLoginPage") === "office") return "/pages/auth/login-office.html"; } catch (e) { /* ignore */ }
+  return "/pages/auth/login.html";
+}
+
 // ======================================================
 // auth.js
 // ไฟล์นี้ใช้สำหรับจัดการระบบ Authentication ของระบบ
@@ -21,7 +27,7 @@ function getSafeDefaultPage(role) {
   if (typeof ROLE_CONFIG !== 'undefined' && ROLE_CONFIG[role]?.defaultPage) {
     return ROLE_CONFIG[role].defaultPage;
   }
-  return '/pages/auth/login.html';
+  return eaLoginUrl();
 }
 
 // ======================================================
@@ -150,7 +156,7 @@ async function protectPage(allowedRoles = []) {
 
     if (sessionError || !session) {
       console.warn("⚠️ No active session");
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = eaLoginUrl();
       return;
     }
 
@@ -163,7 +169,7 @@ async function protectPage(allowedRoles = []) {
 
     if (profileError || !profile) {
       console.error("❌ Profile not found");
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = eaLoginUrl();
       return;
     }
 
@@ -174,7 +180,7 @@ async function protectPage(allowedRoles = []) {
       console.warn("⚠️ User not active:", profile.status);
       await supabaseClient.auth.signOut();
       alert("บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อ Admin");
-      window.location.href = "/pages/auth/login.html";
+      window.location.href = eaLoginUrl();
       return;
     }
 
@@ -205,7 +211,7 @@ async function protectPage(allowedRoles = []) {
 
   } catch (error) {
     console.error("❌ protectPage error:", error);
-    window.location.href = "/pages/auth/login.html";
+    window.location.href = eaLoginUrl();
   }
 }
 
@@ -231,11 +237,11 @@ async function logout() {
     }
 
     console.log("✅ Logged out");
-    window.location.href = "/pages/auth/login.html";
+    window.location.href = eaLoginUrl();
 
   } catch (error) {
     console.error("❌ Unexpected logout error:", error);
-    window.location.href = "/pages/auth/login.html";
+    window.location.href = eaLoginUrl();
   }
 }
 
@@ -335,13 +341,13 @@ console.log("✅ auth.js loaded");
       const { session, profile, error } = typeof eaGetMyProfile === "function"
         ? await eaGetMyProfile()
         : await (async () => { const { data: { session } } = await supabaseClient.auth.getSession(); if (!session) return { session }; const r = await supabaseClient.from("profiles").select("role, status").eq("id", session.user.id).single(); return { session, profile: r.data, error: r.error }; })();
-      if (!session) { go("/pages/auth/login.html"); return; }
-      if (error && error.code === "PGRST116") { go("/pages/auth/login.html"); return; } // ไม่มีโปรไฟล์
+      if (!session) { go(eaLoginUrl()); return; }
+      if (error && error.code === "PGRST116") { go(eaLoginUrl()); return; } // ไม่มีโปรไฟล์
       if (error) throw error;
-      if (!profile) { go("/pages/auth/login.html"); return; }
+      if (!profile) { go(eaLoginUrl()); return; }
       if (String(profile.status || "").toLowerCase() !== "active") {
         try { await supabaseClient.auth.signOut(); } catch (e) { /* ignore */ }
-        go("/pages/auth/login.html"); return;
+        go(eaLoginUrl()); return;
       }
       const role = normalizeRole(profile.role);
       window.EA_ROLE = role;

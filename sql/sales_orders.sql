@@ -99,6 +99,30 @@ create index if not exists sales_order_events_order_idx on public.sales_order_ev
 
 
 -- ------------------------------------------------------
+-- 2.1) ประสานงานขายที่ดูแลเซลแต่ละคน (ธ.ค. 2569)
+--      Admin กำหนดที่หน้า "ทีม Sales" · ว่าง = ยังไม่มีผู้ดูแล (แจ้งเตือนประสานงานทุกคน)
+-- ------------------------------------------------------
+alter table public.profiles add column if not exists coordinator_id uuid references auth.users(id) on delete set null;
+create index if not exists profiles_coordinator_idx on public.profiles (coordinator_id);
+
+-- คนที่ต้องได้รับแจ้งเตือนใบของเซลคนนี้: ผู้ดูแลที่ยังใช้งานได้ ถ้าไม่มี → ประสานงานขายทุกคน
+create or replace function public.so_coord_targets(p_sale uuid)
+returns setof uuid language sql stable security definer set search_path = public as $$
+  with mine as (
+    select c.id from public.profiles s
+    join public.profiles c on c.id = s.coordinator_id
+    where s.id = p_sale and c.role = 'salesCoordinator'
+      and coalesce(lower(c.status), 'active') = 'active'
+  )
+  select id from mine
+  union all
+  select p.id from public.profiles p
+  where not exists (select 1 from mine)
+    and p.role = 'salesCoordinator' and coalesce(lower(p.status), 'active') = 'active'
+$$;
+
+
+-- ------------------------------------------------------
 -- 3) helper: role และชื่อของผู้ใช้ปัจจุบัน
 -- ------------------------------------------------------
 create or replace function public.so_my_role()
@@ -224,8 +248,8 @@ begin
     select p.id, 'sales_order', 'ใบสั่งซื้อใหม่ ' || o.order_no,
            coalesce(o.sale_name, '') || ' ส่งใบสั่งซื้อร้าน ' || coalesce(o.shop_name, ''),
            '/pages/orders/order-queue.html?id=' || o.id
-    from public.profiles p
-    where p.role = 'salesCoordinator' and coalesce(lower(p.status), 'active') = 'active';
+    from public.so_coord_targets(o.sale_id) as t(id)
+    join public.profiles p on p.id = t.id;
   elsif p_to = 'returned' then
     insert into public.notifications (user_id, type, title, message, link)
     values (o.sale_id, 'sales_order', 'ใบสั่งซื้อ ' || o.order_no || ' ถูกตีกลับ',
@@ -309,3 +333,91 @@ create policy soe_select on public.sales_order_events for select using (
 --    update public.profiles set role = 'salesCoordinator' where email = '...';
 --    (ถ้า profiles.role มี check constraint จำกัดค่าไว้ ต้องเพิ่ม 'salesCoordinator' ในนั้นด้วย)
 -- ------------------------------------------------------
+
+
+-- ------------------------------------------------------
+-- 8) ข้อความในใบ (คุยกันระหว่างเซลกับประสานงานขาย แบบ chatter)
+-- ------------------------------------------------------
+create table if not exists public.sales_order_comments (
+  id          bigint generated always as identity primary key,
+  order_id    uuid not null references public.sales_orders(id) on delete cascade,
+  author_id   uuid not null default auth.uid(),
+  author_name text,
+  body        text not null check (length(trim(body)) > 0),
+  created_at  timestamptz not null default now()
+);
+create index if not exists sales_order_comments_order_idx on public.sales_order_comments (order_id, created_at);
+
+grant select on public.sales_order_comments to authenticated;
+alter table public.sales_order_comments enable row level security;
+
+drop policy if exists soc_select on public.sales_order_comments;
+create policy soc_select on public.sales_order_comments for select using (
+  exists (select 1 from public.sales_orders o where o.id = order_id)
+);
+
+-- เขียนข้อความผ่านฟังก์ชันนี้เท่านั้น: เช็คว่าเห็นใบนี้ได้ แล้วแจ้งเตือนอีกฝั่ง
+create or replace function public.so_add_comment(p_order_id uuid, p_body text)
+returns public.sales_order_comments
+language plpgsql security definer set search_path = public as $$
+declare
+  o  public.sales_orders;
+  c  public.sales_order_comments;
+  me uuid := auth.uid();
+  my_role text := public.so_my_role();
+begin
+  if coalesce(trim(p_body), '') = '' then raise exception 'กรุณาพิมพ์ข้อความ'; end if;
+  select * into o from public.sales_orders where id = p_order_id;
+  if not found then raise exception 'ไม่พบใบสั่งซื้อ'; end if;
+  if not (o.sale_id = me or my_role = 'admin'
+          or (my_role = 'salesCoordinator' and o.status <> 'draft')) then
+    raise exception 'ไม่มีสิทธิ์เขียนข้อความในใบนี้';
+  end if;
+
+  insert into public.sales_order_comments (order_id, author_id, author_name, body)
+  values (o.id, me, public.so_name_of(me), trim(p_body))
+  returning * into c;
+
+  if o.sale_id = me then
+    -- เซลเขียน → แจ้งคนที่รับงาน ถ้ายังไม่มีคนรับ แจ้งประสานงานขายทุกคน (ใบร่างไม่แจ้ง)
+    if o.status <> 'draft' then
+      insert into public.notifications (user_id, type, title, message, link)
+      select p.id, 'sales_order', 'ข้อความใหม่ใน ' || o.order_no,
+             coalesce(c.author_name, '') || ': ' || left(c.body, 120),
+             '/pages/orders/order-queue.html?id=' || o.id
+      from public.profiles p
+      where (o.coordinator_id is not null and p.id = o.coordinator_id)
+         or (o.coordinator_id is null and p.id in (select public.so_coord_targets(o.sale_id)));
+    end if;
+  else
+    insert into public.notifications (user_id, type, title, message, link)
+    values (o.sale_id, 'sales_order', 'ข้อความใหม่ใน ' || o.order_no,
+            coalesce(c.author_name, '') || ': ' || left(c.body, 120),
+            '/pages/orders/order-form.html?id=' || o.id);
+  end if;
+
+  return c;
+end $$;
+
+grant execute on function public.so_add_comment(uuid, text) to authenticated;
+
+-- ------------------------------------------------------
+-- 9) ประสานงานขาย: อ่านข้อมูลอ้างอิงได้ (ดูอย่างเดียว) — 17 ธ.ค. 69
+--    ใช้กับหน้า coord-lookup.html (สินค้า + รหัส Express · ร้านค้า · ประชาสัมพันธ์)
+--    และ "รหัสร้าน" ในการ์ดร้านนี้ปกติของหน้าคิว
+--    เพิ่มเฉพาะสิทธิ์ "อ่าน" ให้ role salesCoordinator · ไม่แตะ policy เดิมของตาราง
+--    (ตารางไหนยังไม่เปิด RLS ก็ไม่มีผลอะไร · ตารางไหนไม่มีในระบบจะข้ามไป)
+-- ------------------------------------------------------
+do $$
+declare t text;
+begin
+  foreach t in array array['shops', 'products', 'product_variants', 'categories', 'announcements'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop policy if exists coord_read on public.%I', t);
+      execute format('create policy coord_read on public.%I for select to authenticated using (public.so_my_role() = %L)', t, 'salesCoordinator');
+      execute format('grant select on public.%I to authenticated', t);
+    end if;
+  end loop;
+end $$;
+
+notify pgrst, 'reload schema';

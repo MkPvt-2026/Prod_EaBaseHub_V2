@@ -24,7 +24,7 @@ const ROLE_HOME = {
   manager: "/pages/marketing/marketingHome.html",
   executive: "/pages/executive/executive-Hub.html",
   sales: "/index.html",
-  salesCoordinator: "/pages/orders/order-queue.html",
+  salesCoordinator: "/pages/orders/coord-home.html",
   marketing: "/pages/marketing/marketingHome.html",
   accounting: "/pages/Accounting/credit-limit-finance.html",
   user: "/index.html",
@@ -33,6 +33,7 @@ const ROLE_HOME = {
 // หน้าที่ไม่ต้องล็อกอิน / ไม่ตรวจสิทธิ์
 const PUBLIC_PAGES = [
   "/pages/auth/login.html",
+  "/pages/auth/login-office.html", // login ฝ่ายสำนักงาน (ประสานงานขาย · บัญชี · แอดมิน)
   "/pages/auth/register.html",
   "/pages/auth/forgotPassword.html",
   "/pages/auth/resetPassword.html",
@@ -89,7 +90,9 @@ const PAGE_ACCESS = {
   "/pages/Accounting/credit-limit-finance.html":["accounting"],
 
   // ---------- ประสานงานขาย (รับใบสั่งซื้อไปคีย์เข้า Express) ----------
+  "/pages/orders/coord-home.html":              ["salesCoordinator"],
   "/pages/orders/order-queue.html":             ["salesCoordinator"],
+  "/pages/orders/coord-lookup.html":            ["salesCoordinator"], // ข้อมูลอ้างอิง (ดูอย่างเดียว): ประวัติการสั่ง · สินค้า · ร้านค้า · ประชาสัมพันธ์
 
   // ---------- Manager / การตลาด ----------
   "/pages/marketing/marketingHome.html":        ["manager", "marketing"],

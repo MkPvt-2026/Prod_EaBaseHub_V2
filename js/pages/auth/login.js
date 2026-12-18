@@ -214,6 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // ══════════════════════════════════════════════
       const home = getRoleHomePage(profile.role);
       if (home) {
+        try { localStorage.removeItem("eaLoginPage"); } catch (e) { /* ignore */ } // เข้าจากหน้าปกติ → ออกจากระบบแล้วกลับหน้าปกติ
         showLoginOverlay(home);
       } else {
         await supabaseClient.auth.signOut();

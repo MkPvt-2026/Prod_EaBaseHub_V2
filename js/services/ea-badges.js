@@ -259,9 +259,25 @@
     const safe = async (path, fn) => { try { w[norm(path)] = await fn(); } catch (e) { /* ไม่มีสิทธิ์/ไม่มีตาราง → ไม่แสดง */ } };
     const jobs = [];
 
-    if (role === "salesCoordinator" || role === "admin") {
+    if (role === "admin") {
       jobs.push(safe("/pages/orders/order-queue.html", () =>
         head(c.from("sales_orders").select("id", { count: "exact", head: true }).eq("status", "submitted"))));
+    }
+    if (role === "salesCoordinator") {
+      // นับเฉพาะใบของเซลที่ฉันดูแล + เซลที่ยังไม่มีผู้ดูแล (profiles.coordinator_id)
+      jobs.push(safe("/pages/orders/order-queue.html", async () => {
+        const pr = await c.from("profiles").select("id, role, status, coordinator_id");
+        if (pr.error) {
+          return head(c.from("sales_orders").select("id", { count: "exact", head: true }).eq("status", "submitted"));
+        }
+        const ps = pr.data || [];
+        const lc = (v) => String(v || "").trim().toLowerCase();
+        const coordOk = new Set(ps.filter((p) => lc(p.role) === "salescoordinator" && lc(p.status || "active") === "active").map((p) => p.id));
+        const owner = new Map(ps.map((p) => [p.id, coordOk.has(p.coordinator_id) ? p.coordinator_id : ""]));
+        const { data, error } = await c.from("sales_orders").select("sale_id").eq("status", "submitted").limit(2000);
+        if (error) throw error;
+        return (data || []).filter((o) => { const ow = owner.get(o.sale_id) || ""; return ow === uid || !ow; }).length;
+      }));
     }
     if (role === "adminQc") {
       jobs.push(safe("/pages/Qc-claim/adminQc.html", () =>

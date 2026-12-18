@@ -5,136 +5,156 @@
     <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>คิวใบสั่งซื้อ · EABaseHub</title>
-
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/base/layout.css" />
-    <link rel="stylesheet" href="/css/base/role-colors.css" />
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
-    <link rel="stylesheet" href="/css/pages/orders/orders.css" />
+    <link rel="stylesheet" href="/css/pages/orders/coord.css" />
   </head>
 
-  <body class="role-coordinator">
-    <header class="app-header ui-role-bar">
-      <div class="logo">
-        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
-        <h2>EABaseHub</h2>
-      </div>
-      <div class="user-box">
-        <a class="so-bell" href="/pages/components/notifications.html" title="แจ้งเตือน">
-          🔔<span class="so-bell-badge" id="bellBadge" hidden>0</span>
-        </a>
-        <div class="user-avatar">👤</div>
-        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
-        <button id="logoutBtn" class="logout-btn">ออกจากระบบ</button>
-      </div>
-    </header>
+  <body class="cz">
+    <div class="cz-app">
+      <!-- เมนูซ้าย (ไอคอน) -->
+      <nav class="cz-rail" aria-label="เมนู">
+        <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+        <a href="/pages/orders/coord-home.html" class="cz-tip " data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+        <a href="/pages/orders/order-queue.html" class="cz-tip on" data-tip="คิวใบสั่งซื้อ (Q)" aria-label="คิวใบสั่งซื้อ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+        <a href="/pages/apps/apps.html" class="cz-tip" data-tip="แอปทั้งหมด" aria-label="แอปทั้งหมด"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg></a>
+        <span class="sp"></span>
+        <button type="button" id="czLogout" class="cz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
+      </nav>
 
-    <nav class="app-nav">
-      <a href="/pages/orders/order-queue.html" class="active">คิวใบสั่งซื้อ</a>
-    </nav>
-
-    <div class="so-container wide">
-      <div class="so-page-head">
-        <div>
+      <div class="cz-main">
+        <header class="cz-top">
           <h1>คิวใบสั่งซื้อ</h1>
-          <p>ใบที่เซลส่งมา เรียงจากที่ส่งก่อน กดที่ใบเพื่อดูรายการและคัดลอกรหัสไปวางใน Express</p>
-        </div>
-        <button class="so-btn ghost" id="refreshBtn" type="button">รีเฟรช</button>
-      </div>
+          <div class="cz-today" id="today"></div>
+          <span class="sp"></span>
+          <label class="cz-search" title="ค้นหาทุกสถานะ (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input id="searchInput" type="search" placeholder="ค้นหาเลขที่ใบ ร้าน เซล" autocomplete="off" />
+            <span class="kbd">/</span>
+          </label>
+          <button class="cz-ibtn" id="refreshBtn" type="button" title="รีเฟรช" aria-label="รีเฟรช"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg></button>
+          <a class="cz-ibtn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="ea-badge" id="bellBadge" hidden>0</span>
+          </a>
+          <div class="cz-me"><div class="av" id="czMeAv">?</div><span id="czMeName">กำลังโหลด...</span></div>
+        </header>
 
-      <div class="so-tabs" id="statusTabs">
-        <button class="so-tab active" data-status="submitted">รอคีย์ <span class="cnt" data-cnt="submitted">0</span></button>
-        <button class="so-tab" data-status="processing">กำลังคีย์ <span class="cnt" data-cnt="processing">0</span></button>
-        <button class="so-tab" data-status="returned">ตีกลับ <span class="cnt" data-cnt="returned">0</span></button>
-        <button class="so-tab" data-status="keyed">คีย์แล้ว <span class="cnt" data-cnt="keyed">0</span></button>
-      </div>
+        <div class="work no-order" id="work">
+          <!-- รายการใบ -->
+          <section class="list" aria-label="คิว">
+            <div class="scope" id="scope"></div>
+            <div class="tabs" id="tabs">
+              <button class="tab on" data-tab="submitted" type="button"><b data-cnt="submitted">0</b>รอคีย์</button>
+              <button class="tab" data-tab="processing" type="button"><b data-cnt="processing">0</b>กำลังคีย์</button>
+              <button class="tab" data-tab="returned" type="button"><b data-cnt="returned">0</b>ตีกลับ</button>
+              <button class="tab" data-tab="keyed" type="button"><b data-cnt="keyed">0</b>คีย์แล้ววันนี้</button>
+            </div>
+            <div class="filters">
+              <select id="provinceFilter" aria-label="จังหวัด"><option value="">ทุกจังหวัด</option></select>
+              <select id="sortSel" aria-label="เรียง">
+                <option value="old">เก่าสุดก่อน</option>
+                <option value="new">ใหม่สุดก่อน</option>
+              </select>
+            </div>
+            <div class="rows" id="rows"><div class="empty">กำลังโหลด...</div></div>
+            <div class="keys">
+              <span><span class="kbd">↑</span><span class="kbd">↓</span> เลือกใบ</span>
+              <span><span class="kbd">A</span> รับงาน</span>
+              <span><span class="kbd">C</span> คัดลอกทั้งใบ</span>
+              <span><span class="kbd">Space</span> ติ๊กบรรทัด</span>
+              <span><span class="kbd">E</span> ใส่เลข Express</span>
+              <span><span class="kbd">R</span> ตีกลับ</span>
+              <span><span class="kbd">M</span> ข้อความ</span>
+            </div>
+          </section>
 
-      <div class="so-toolbar">
-        <input id="searchInput" class="so-input" placeholder="ค้นหาเลขที่ใบ หรือชื่อร้าน..." />
-        <select id="saleFilter" class="so-input"><option value="">เซลทุกคน</option></select>
-        <select id="provinceFilter" class="so-input"><option value="">ทุกจังหวัด</option></select>
-        <label class="so-inline">ส่งตั้งแต่ <input id="dateFrom" type="date" class="so-input" /></label>
-        <label class="so-inline">ถึง <input id="dateTo" type="date" class="so-input" /></label>
-        <label class="so-inline so-check"><input id="mineOnly" type="checkbox" /> เฉพาะที่ฉันรับ</label>
-      </div>
+          <div class="pick">เลือกใบสั่งซื้อทางซ้ายเพื่อดูรายการ</div>
 
-      <div class="so-panel">
-        <div class="so-table-wrap">
-          <table class="so-table">
-            <thead>
-              <tr>
-                <th>เลขที่ใบ</th>
-                <th>ส่งเมื่อ</th>
-                <th>ร้านค้า</th>
-                <th>จังหวัด</th>
-                <th>เซล</th>
-                <th class="num">รายการ</th>
-                <th>สถานะ</th>
-                <th>ผู้รับงาน</th>
-              </tr>
-            </thead>
-            <tbody id="queueBody">
-              <tr><td colspan="8" class="so-empty">กำลังโหลด...</td></tr>
-            </tbody>
-          </table>
+          <!-- รายละเอียดใบ -->
+          <section class="detail" aria-label="รายละเอียดใบ">
+            <div class="dhead">
+              <div class="dh1">
+                <h2 class="mono" id="dNo">-</h2>
+                <button class="cp" id="copyNo" type="button" title="คัดลอกเลขที่ใบ">⧉</button>
+                <span class="shopname" id="dShop"></span>
+                <span class="sp"></span>
+                <div id="dBar"></div>
+              </div>
+              <div class="dh2" id="dActs"></div>
+            </div>
+
+            <div class="dbody">
+              <div class="cards" id="dCards">
+                <div class="card"><h3>ร้านค้า · จัดส่ง</h3><dl class="kv" id="dShopInfo"></dl></div>
+                <div class="card" id="dStdCard" hidden><h3>ร้านนี้ปกติ <span class="h3s" id="dStdSub"></span></h3><dl class="kv" id="dStd"></dl></div>
+                <div class="card"><h3>ใบสั่งซื้อ</h3><dl class="kv" id="dOrderInfo"></dl><div id="dNotes"></div></div>
+              </div>
+              <div class="hist" id="dHist" hidden></div>
+              <div class="lines">
+                <div class="lh">
+                  <h3 id="dLineTitle">รายการสินค้า</h3>
+                  <span class="prog" id="dProg"></span>
+                  <span class="sp"></span>
+                  <button class="btn p" id="copyAllBtn" type="button" title="รหัส [Tab] จำนวน [Tab] หน่วย ทีละบรรทัด">คัดลอกรหัส + จำนวน ทั้งใบ <span class="kbd">C</span></button>
+                  <button class="btn g" id="copyCodesBtn" type="button">เฉพาะรหัส</button>
+                </div>
+                <table>
+                  <thead><tr><th style="width:34px" title="ติ๊กบรรทัดที่คีย์ใน Express แล้ว (จำไว้ในเครื่องนี้)"></th><th style="width:30px">#</th><th>รหัส Express</th><th>สินค้า</th><th class="num">จำนวน</th><th>หน่วย</th><th id="dHistTh" hidden>ประวัติการสั่ง</th><th>หมายเหตุ</th></tr></thead>
+                  <tbody id="dLines"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="close" id="dClose"></div>
+          </section>
+
+          <!-- ข้อความ / ประวัติ -->
+          <aside class="chat" aria-label="ข้อความ">
+            <div class="ch">
+              <button type="button" class="on" data-ctab="msg" id="ctMsg">ข้อความ</button>
+              <button type="button" data-ctab="log" id="ctLog">ประวัติ</button>
+              <button type="button" class="btn g sm xbtn" id="chatClose">ปิด ✕</button>
+            </div>
+            <div class="compose" id="compose">
+              <textarea id="chatText" rows="2" placeholder="พิมพ์ข้อความถึงเซล..."></textarea>
+              <div class="r"><span><span class="kbd">Ctrl+Enter</span> ส่ง</span><button class="btn p sm" id="chatSend" type="button">ส่ง</button></div>
+            </div>
+            <div class="feed" id="feed"></div>
+          </aside>
         </div>
       </div>
     </div>
 
-    <!-- รายละเอียดใบ -->
-    <div class="so-drawer-backdrop" id="drawerBackdrop" hidden></div>
-    <aside class="so-drawer" id="drawer" hidden>
-      <div class="so-drawer-head">
-        <div>
-          <h2 id="dTitle">-</h2>
-          <div id="dStatus"></div>
+    <!-- ตีกลับ -->
+    <div class="mask" id="retModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="retTitle">
+        <h3 id="retTitle">ตีกลับให้เซลแก้ไข</h3>
+        <p id="retSub">เซลได้รับแจ้งเตือนพร้อมเหตุผลนี้ ใบจะกลับไปเป็น “ตีกลับให้แก้”</p>
+        <div class="reasons" id="retReasons">
+          <button type="button">ไม่มีรหัสสินค้า</button>
+          <button type="button">สินค้าหมด</button>
+          <button type="button">จำนวน/หน่วยไม่ชัด</button>
+          <button type="button">ที่อยู่จัดส่งไม่ครบ</button>
+          <button type="button">ร้านติดเครดิต</button>
         </div>
-        <button class="so-icon-btn" id="drawerClose" type="button" title="ปิด">✕</button>
+        <textarea id="retText" placeholder="เหตุผล / สิ่งที่ต้องแก้ (เซลจะเห็นข้อความนี้)"></textarea>
+        <div class="mf">
+          <span class="h"><span class="kbd">Esc</span> ยกเลิก · <span class="kbd">Ctrl+Enter</span> ตีกลับ</span>
+          <button class="btn g" type="button" id="retCancel">ยกเลิก</button>
+          <button class="btn rd" type="button" id="retOk">ตีกลับให้เซล</button>
+        </div>
       </div>
-
-      <div class="so-drawer-body">
-        <dl class="so-info" id="dInfo"></dl>
-
-        <div class="so-section-head">
-          <h3 class="so-section-title">รายการสินค้า</h3>
-          <div class="so-copy-group">
-            <button class="so-btn small" id="copyAllBtn" type="button">คัดลอกรหัส + จำนวน ทั้งใบ</button>
-            <button class="so-btn small ghost" id="copyCodesBtn" type="button">คัดลอกเฉพาะรหัส</button>
-          </div>
-        </div>
-        <p class="so-muted" id="missingNote" hidden></p>
-
-        <div class="so-table-wrap">
-          <table class="so-table so-lines">
-            <thead>
-              <tr>
-                <th style="width:32px">#</th>
-                <th>รหัส Express</th>
-                <th>สินค้า</th>
-                <th class="num">จำนวน</th>
-                <th>หน่วย</th>
-                <th>หมายเหตุ</th>
-              </tr>
-            </thead>
-            <tbody id="dLines"></tbody>
-          </table>
-        </div>
-
-        <h3 class="so-section-title">ข้อความและประวัติ</h3>
-        <div id="dChatter"></div>
-      </div>
-
-      <div class="so-drawer-foot" id="dActions"></div>
-    </aside>
+    </div>
 
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
     <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/coord-common.js"></script>
     <script src="/js/pages/orders/order-queue.js"></script>
   </body>
 </html>

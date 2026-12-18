@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ข้อมูลอ้างอิง ประสานงานขาย · EABaseHub</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/orders/coord.css" />
+  </head>
+
+  <body class="cz">
+    <div class="cz-app">
+      <nav class="cz-rail" aria-label="เมนู">
+        <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+        <a href="/pages/orders/coord-home.html" class="cz-tip" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+        <a href="/pages/orders/order-queue.html" class="cz-tip " data-tip="คิวใบสั่งซื้อ (Q)" aria-label="คิวใบสั่งซื้อ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+        <a href="/pages/apps/apps.html" class="cz-tip" data-tip="แอปทั้งหมด" aria-label="แอปทั้งหมด"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="6" r="1.6"/><circle cx="12" cy="6" r="1.6"/><circle cx="18" cy="6" r="1.6"/><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/><circle cx="6" cy="18" r="1.6"/><circle cx="12" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></svg></a>
+        <span class="sp"></span>
+        <button type="button" id="czLogout" class="cz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
+      </nav>
+
+      <div class="cz-main">
+        <header class="cz-top">
+          <h1>ข้อมูลอ้างอิง</h1>
+          <span class="sp"></span>
+          <label class="cz-search" title="ค้นหาใบสั่งซื้อ (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input id="czSearch" type="search" placeholder="ค้นหาเลขที่ใบ ร้าน เซล" autocomplete="off" />
+            <span class="kbd">/</span>
+          </label>
+          <a class="cz-ibtn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="ea-badge" id="bellBadge" hidden>0</span>
+          </a>
+          <div class="cz-me"><div class="av" id="czMeAv">?</div><span id="czMeName">กำลังโหลด...</span></div>
+        </header>
+
+        <div class="lk">
+          <div class="lk-tabs" id="lkTabs" role="tablist">
+            <button type="button" data-tab="history">ประวัติการสั่ง</button>
+            <button type="button" data-tab="products">สินค้า + รหัส Express</button>
+            <button type="button" data-tab="shops">ข้อมูลร้านค้า</button>
+            <button type="button" data-tab="news">ประชาสัมพันธ์</button>
+            <span class="sp"></span>
+            <span class="muted lk-ro">ดูอย่างเดียว</span>
+          </div>
+          <div class="lk-bar" id="lkBar">
+            <label class="cz-search lk-q"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+              <input id="lkQ" type="search" placeholder="ค้นหา" autocomplete="off" /></label>
+            <select id="lkScope" class="lk-sel"></select>
+            <label class="lk-chk" id="lkMissWrap" hidden><input type="checkbox" id="lkMiss" /> เฉพาะที่ยังไม่มีรหัส</label>
+            <span class="sp"></span>
+            <span class="muted" id="lkCount"></span>
+          </div>
+          <div class="lk-body" id="lkBody"><div class="empty">กำลังโหลด...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/coord-common.js"></script>
+    <script src="/js/pages/orders/coord-lookup.js"></script>
+  </body>
+</html>

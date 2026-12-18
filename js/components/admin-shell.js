@@ -100,7 +100,7 @@
   }
   async function logout() {
     try { if (typeof supabaseClient !== "undefined") await supabaseClient.auth.signOut(); } catch (e) { /* ignore */ }
-    location.href = "/pages/auth/login.html";
+    location.href = (typeof eaLoginUrl === "function" ? eaLoginUrl() : "/pages/auth/login.html");
   }
 
   // ตัวเลขที่เมนู — นับและวาดโดยตัวกลาง js/services/ea-badges.js (สีเดียวกันทั้งแอป + เด้งเมื่อเพิ่ม + อัปเดตเอง)

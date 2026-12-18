@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>เข้าสู่ระบบ ฝ่ายสำนักงาน · EABaseHub</title>
+    <!-- ติดตั้งเป็นแอปแยก "EA สำนักงาน" (ไอคอนสีน้ำเงิน) -->
+    <link rel="manifest" href="/manifest-office.json" />
+    <meta name="theme-color" content="#1E3A8A" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/ea-office-32.png" />
+    <link rel="apple-touch-icon" href="/assets/icons/ea-office-apple-180.png" />
+    <meta name="apple-mobile-web-app-title" content="EA สำนักงาน" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/auth/login-office.css" />
+  </head>
+
+  <!-- หน้า login ฝ่ายสำนักงาน (ใช้บนคอมพิวเตอร์) · ประสานงานขาย · บัญชี · แอดมิน
+       บัญชีเดียวกับหน้า login ปกติ · ตำแหน่งอื่นจะถูกแนะนำให้ไปหน้าปกติ -->
+  <body>
+    <div class="lo-top"></div>
+
+    <main class="lo-mid">
+      <div>
+        <div class="lo-hero">
+          <img src="/assets/icons/icon-192.png" alt="EABaseHub" />
+          <h1>EABaseHub</h1>
+          <p>ระบบงานสำนักงาน · ประสานงานขาย · บัญชี · แอดมิน</p>
+        </div>
+
+        <form class="lo-dlg" id="loForm" autocomplete="on" novalidate>
+          <div class="lo-dh"><b>เข้าสู่ระบบ / Login</b></div>
+          <div class="lo-db">
+            <div class="lo-err" id="loErr" hidden></div>
+            <div class="lo-r">
+              <label for="loUser">รหัสผู้ใช้</label>
+              <input id="loUser" name="username" type="text" autocomplete="username" autofocus />
+              <small>User ID</small>
+            </div>
+            <div class="lo-r">
+              <label for="loPass">รหัสผ่าน</label>
+              <input id="loPass" name="password" type="password" autocomplete="current-password" />
+              <small>Password</small>
+            </div>
+            <div class="lo-opt">
+              <label class="lo-chk"><input type="checkbox" id="loRemember" /> จำรหัสผู้ใช้ไว้</label>
+              <a href="/pages/auth/forgotPassword.html">ลืมรหัสผ่าน?</a>
+            </div>
+            <div class="lo-btns">
+              <button type="submit" class="lo-b p" id="loOk">ตกลง <span class="k">Enter</span></button>
+              <button type="button" class="lo-b" id="loCancel">ยกเลิก <span class="k">Esc</span></button>
+            </div>
+          </div>
+          <div class="lo-df">เซลและพนักงานภาคสนาม <a href="/pages/auth/login.html">ใช้หน้าเข้าสู่ระบบปกติ</a></div>
+        </form>
+      </div>
+    </main>
+
+    <footer class="lo-st"><span id="loStatus">พร้อมใช้งาน</span><span class="sp"></span><span id="loDate"></span></footer>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/pages/auth/login-office.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    </script>
+  </body>
+</html>

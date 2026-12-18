@@ -93,13 +93,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   applyUrlParams();
 });
 
-// เปิดจากหน้าหลัก Admin: ?add=1 · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
+// เปิดจากหน้าหลัก Admin: ?add=1 (&as=<role>) · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
 function applyUrlParams() {
   const q = new URLSearchParams(location.search);
   if (!q.toString()) return;
   if (q.get("status")) setStatus(q.get("status"));
   if (q.get("role")) { $("filterRole").value = q.get("role"); renderTable(); }
-  if (q.get("add")) openAddModal();
+  if (q.get("add")) {
+    openAddModal();
+    // ?as=salesCoordinator → เลือกตำแหน่งไว้ให้ (มาจากปุ่ม "เพิ่มประสานงานขาย" หน้าทีม Sales)
+    const as = q.get("as");
+    if (as && [...$("addRole").options].some((o) => o.value === as)) { $("addRole").value = as; onAddRoleChange(); }
+  }
   else if (q.get("approve") && allUsers.some((u) => u.id === q.get("approve"))) openEditModal(q.get("approve"), true);
   else if (q.get("delete") && allUsers.some((u) => u.id === q.get("delete"))) openDeleteModal(q.get("delete"));
   history.replaceState(null, "", location.pathname); // รีเฟรชแล้วไม่เปิดซ้ำ
