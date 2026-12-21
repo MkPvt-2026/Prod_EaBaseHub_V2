@@ -120,6 +120,15 @@
             <label class="at3-f" id="managerField"><span>หัวหน้าทีม (Manager)</span><select id="editManager"></select>
               <small>Manager คนนี้จะเห็นและอนุมัติคำขอราคาพิเศษของผู้ใช้นี้</small></label>
           </div>
+          <!-- สิทธิ์รายคน: แอปฝ่ายบัญชี (acc_apps) + ระบบบันทึกของเสีย (factory_apps / factory_depts) · 21 ธ.ค. 69 -->
+          <div class="at3-fx" id="fxPerm" hidden>
+            <div class="at3-fx-h" id="accPermH"><b>แอปฝ่ายบัญชี</b><small>ไม่ติ๊ก = เห็นแอปเป็นสีเทา “ไม่มีสิทธิ์เข้าถึง”</small></div>
+            <div class="at3-fx-apps" id="accApps"></div>
+            <div class="at3-fx-h"><b>ระบบบันทึกของเสีย (โรงงาน)</b><small id="fxPermHint">เลือกได้หลายอย่าง · ไม่เลือก = ไม่เห็นแอปของเสีย</small></div>
+            <div class="at3-fx-apps" id="fxApps"></div>
+            <div class="at3-fx-h"><span>แผนกที่ดูแล</span><small>ไม่เลือก = ทุกแผนก</small></div>
+            <div class="at3-fx-depts" id="fxDepts"></div>
+          </div>
           <div class="at3-err" id="editErr" hidden></div>
         </div>
         <div class="at3-mf">

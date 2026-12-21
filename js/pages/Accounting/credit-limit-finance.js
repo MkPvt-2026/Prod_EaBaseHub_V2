@@ -118,6 +118,7 @@ function renderList() {
   const nb = $("navPendingBadge");
   if (window.EaBadges) EaBadges.set("/pages/Accounting/credit-limit-finance.html", cnt.review); // เมนู + ไอคอนแอป + เด้ง
   else if (nb) { nb.hidden = !cnt.review; nb.textContent = cnt.review > 99 ? "99+" : cnt.review; }
+  if (window.accRailBadge) accRailBadge("credit", cnt.review);
 
   const kw = $("cfSearch").value.trim().toLowerCase();
   const list = rows.filter((r) => tabOf(r) === tab).filter((r) => !kw || [clDocNo(r), r.shop_name, r.shop_code, r.sale_name, r.sale_order_no, r.province].join(" ").toLowerCase().includes(kw));

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#14532d" />
+    <title>บันทึกของเสีย - EABaseHub</title>
+
+    <!-- หน้าบันทึกของเสีย (โรงงาน) — เปิดได้ 2 แบบ
+         1) สแกน QR แผนก: /pages/factory/waste-entry.html?t=<รหัส QR>[&m=<เครื่อง>]  ไม่ต้องล็อกอิน
+         2) ล็อกอินเป็นพนักงานโรงงาน / หัวหน้างานโรงงาน / Admin
+         หน้านี้เป็นหน้าสาธารณะใน roleConfig.js · สิทธิ์จริงตรวจในฟังก์ชัน factory_entry_context / factory_submit_waste -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="/css/pages/factory/factory.css" />
+  </head>
+  <body>
+    <div class="fx-app">
+      <!-- เมนูซ้าย (แท็บเล็ต / โน้ตบุ๊ก) -->
+      <nav class="fx-rail" aria-label="เมนู">
+        <a class="fx-logo" id="fxHome" href="#" title="หน้าแรก">
+          <img src="/assets/icons/icon-192.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌳'}))" />
+        </a>
+        <a class="fx-rail-item on" href="/pages/factory/waste-entry.html" aria-current="page">
+          <span class="material-symbols-outlined">delete</span><span>บันทึก</span>
+        </a>
+        <a class="fx-rail-item" id="fxRailReview" href="/pages/factory/daily-review.html" hidden>
+          <span class="material-symbols-outlined">fact_check</span><span>ตรวจรายวัน</span>
+        </a>
+        <a class="fx-rail-item" id="fxRailQr" href="/pages/factory/qr-print.html" hidden>
+          <span class="material-symbols-outlined">qr_code_2</span><span>QR แผนก</span>
+        </a>
+        <span class="fx-grow"></span>
+        <button class="fx-rail-item" id="fxRailOut" type="button" hidden>
+          <span class="material-symbols-outlined">logout</span><span>ออก</span>
+        </button>
+      </nav>
+
+      <div class="fx-main">
+        <header class="fx-top">
+          <span class="fx-top-logo">
+            <img src="/assets/icons/icon-192.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌳'}))" />
+          </span>
+          <div class="fx-top-title">
+            <h1>บันทึกของเสีย</h1>
+            <p id="fxSub">กำลังโหลด…</p>
+          </div>
+          <span class="fx-net" id="fxNet">ออนไลน์</span>
+          <button type="button" class="fx-who" id="fxWho" hidden>
+            <span class="fx-who-label">ผู้บันทึก</span> <b id="fxWhoName">-</b> <span class="fx-link" id="fxWhoChange">เปลี่ยน</span>
+          </button>
+        </header>
+
+        <!-- คิวที่ยังส่งไม่ได้ (ไม่มีเน็ต) -->
+        <div class="fx-queue" id="fxQueue" hidden>
+          <span class="material-symbols-outlined">cloud_off</span>
+          <span id="fxQueueText">รอส่ง 0 รายการ</span>
+          <button type="button" class="fx-btn fx-btn-sm" id="fxQueueSend">ส่งตอนนี้</button>
+        </div>
+
+        <!-- ยังเข้าไม่ได้ (ไม่มี QR / ไม่มีสิทธิ์) -->
+        <section class="fx-empty" id="fxGate" hidden>
+          <span class="material-symbols-outlined">qr_code_scanner</span>
+          <h2 id="fxGateTitle">สแกน QR ของแผนกเพื่อเริ่มบันทึก</h2>
+          <p id="fxGateText">QR ติดอยู่ที่หน้างานของแต่ละแผนก หรือเข้าสู่ระบบด้วยบัญชีพนักงานโรงงาน</p>
+          <div class="fx-empty-actions">
+            <button type="button" class="fx-btn fx-btn-pri" data-scan>สแกน QR</button>
+            <a class="fx-btn" href="/pages/auth/login.html">เข้าสู่ระบบ</a>
+          </div>
+        </section>
+
+        <form id="fxForm" class="fx-body" novalidate hidden>
+          <section class="fx-card fx-head">
+            <button type="button" class="fx-who-row" id="fxWho2">
+              <span class="fx-who-label">ผู้บันทึก</span><b id="fxWhoName2">-</b><span class="fx-link" id="fxWhoChange2">เปลี่ยน</span>
+            </button>
+            <div class="fx-field" id="fxDeptWrap" hidden>
+              <label for="fxDept">แผนก *</label>
+              <select id="fxDept"></select>
+            </div>
+            <div class="fx-field">
+              <label for="fxTime">วัน-เวลาที่พบปัญหา *</label>
+              <input type="datetime-local" id="fxTime" required />
+            </div>
+            <div class="fx-field">
+              <span class="fx-label">กะ *</span>
+              <div class="fx-chips" id="fxShifts" role="radiogroup" aria-label="กะ"></div>
+            </div>
+            <div class="fx-field">
+              <label for="fxMachine">เครื่องจักร *</label>
+              <select id="fxMachine" required></select>
+            </div>
+            <p class="fx-hint fx-hint-offline">ไม่มีเน็ตก็บันทึกได้ ระบบเก็บไว้ในเครื่องแล้วส่งให้เองเมื่อกลับมาออนไลน์</p>
+          </section>
+
+          <section class="fx-card fx-items-card">
+            <div class="fx-items-head">
+              <h2>รายการปัญหา</h2>
+              <span class="fx-hint">เลือกอาการแล้วใส่น้ำหนัก (kg)</span>
+            </div>
+            <div id="fxItems" class="fx-items"></div>
+            <button type="button" class="fx-btn fx-add" id="fxAdd">
+              <span class="material-symbols-outlined">add</span> เพิ่มปัญหา
+            </button>
+            <div class="fx-field fx-note">
+              <label for="fxNote">หมายเหตุ (ถ้ามี)</label>
+              <input type="text" id="fxNote" maxlength="500" placeholder="เช่น สาเหตุ / สิ่งที่แก้ไขแล้ว" />
+            </div>
+
+            <!-- ยอดรวม + ปุ่ม (แท็บเล็ต: ท้ายกล่อง · มือถือ: แถบล่าง) -->
+            <div class="fx-foot">
+              <div class="fx-total"><span>ของเสียรวม</span><b><span id="fxTotal">0.00</span> kg</b></div>
+              <button type="button" class="fx-btn fx-hide-sm" id="fxClear">ล้างข้อมูล</button>
+              <button type="button" class="fx-btn" data-scan>
+                <span class="material-symbols-outlined">qr_code_scanner</span><span class="fx-hide-xs">สแกน QR</span>
+              </button>
+              <button type="submit" class="fx-btn fx-btn-pri fx-save" id="fxSave">บันทึก</button>
+            </div>
+          </section>
+        </form>
+      </div>
+    </div>
+
+    <!-- ชื่อผู้บันทึก (โหมด QR) -->
+    <div class="fx-modal" id="fxNameModal" hidden>
+      <div class="fx-modal-box" role="dialog" aria-modal="true" aria-labelledby="fxNameTitle">
+        <h2 id="fxNameTitle">ชื่อผู้บันทึก</h2>
+        <p class="fx-hint">ใช้ตรวจสอบย้อนหลังว่าใครเป็นผู้บันทึก</p>
+        <input id="fxNameInput" type="text" maxlength="80" placeholder="เช่น สมชาย" autocomplete="name" enterkeyhint="done" />
+        <button type="button" class="fx-btn fx-btn-pri" id="fxNameOk">เริ่มกรอกข้อมูล</button>
+      </div>
+    </div>
+
+    <!-- สแกน QR -->
+    <div class="fx-modal" id="fxScanModal" hidden>
+      <div class="fx-modal-box fx-scan-box" role="dialog" aria-modal="true" aria-label="สแกน QR">
+        <h2>สแกน QR แผนก / เครื่อง</h2>
+        <div id="fxReader" class="fx-reader"></div>
+        <p class="fx-hint" id="fxScanMsg">หันกล้องไปที่ QR</p>
+        <button type="button" class="fx-btn" id="fxScanClose">ปิด</button>
+      </div>
+    </div>
+
+    <div class="fx-toast" id="fxToast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+    <script src="/js/pages/factory/waste-entry.js"></script>
+  </body>
+</html>

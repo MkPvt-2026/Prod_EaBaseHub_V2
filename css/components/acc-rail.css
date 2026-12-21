@@ -1,0 +1,22 @@
+/* acc-rail.css — เมนูข้างชุดเดียวของฝ่ายบัญชี (21 ธ.ค. 69)
+   ใช้กับ: หน้าแรกบัญชี · ตรวจวงเงินเฉพาะบิล · ตรวจรับของเสีย  (js/components/acc-rail.js) */
+.acr { position: fixed; left: 0; top: 0; bottom: 0; width: 72px; z-index: 40; background: #6b4a12;
+  display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; font-family: Kanit, system-ui, sans-serif; }
+.acr-logo { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; margin-bottom: 8px; text-decoration: none; }
+.acr-logo img { width: 100%; height: 100%; object-fit: cover; }
+.acr-i { width: 60px; padding: 7px 0; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: #f1e3c8; font: inherit; font-size: 11px; line-height: 1.3; background: none; border: 0; cursor: pointer; text-decoration: none; position: relative; }
+.acr-i .material-symbols-outlined { font-size: 23px; color: inherit; }
+.acr-i.on, .acr-i:hover { background: #8a6322; color: #fff; }
+.acr-i[hidden] { display: none; }
+.acr-b { position: absolute; top: 2px; right: 6px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 500; border-radius: 999px; min-width: 17px; height: 17px; padding: 0 4px; display: grid; place-items: center; }
+.acr-b[hidden] { display: none; }
+.acr-grow { flex: 1; }
+/* เนื้อหาเลื่อนหลบเมนู */
+body.has-acr { padding-left: 72px; }
+body.has-acr .app-main { margin-left: 0 !important; width: 100% !important; }
+@media (max-width: 760px) {
+  .acr { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 62px; flex-direction: row; justify-content: space-around; padding: 4px 6px; }
+  .acr-logo, .acr-grow { display: none; }
+  body.has-acr { padding-left: 0; padding-bottom: 62px; }
+}

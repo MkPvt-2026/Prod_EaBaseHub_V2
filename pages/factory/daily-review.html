@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#14532d" />
+    <title>ตรวจรายวัน - บันทึกของเสีย</title>
+    <!-- หัวหน้างาน: ตรวจรายการของเสียรายวัน แก้ไข/ยกเลิก แล้วส่งบัญชี
+         ใครเปิดได้ = คนที่มีสิทธิ์ "ตรวจรายวัน" (ตั้งรายคนในหน้าผู้ใช้งาน) · เห็นเฉพาะแผนกที่ดูแล -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="/css/pages/factory/factory.css" />
+  </head>
+  <body>
+    <div class="fx-app">
+      <nav class="fx-rail" aria-label="เมนู">
+        <a class="fx-logo sidebar-logo" id="frHome" href="#" title="หน้าแรก">
+          <img src="/assets/icons/icon-192.png" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'🌳'}))" />
+        </a>
+        <a class="fx-rail-item" href="/pages/factory/waste-entry.html">
+          <span class="material-symbols-outlined">delete</span><span>บันทึก</span>
+        </a>
+        <a class="fx-rail-item on" href="/pages/factory/daily-review.html" aria-current="page">
+          <span class="material-symbols-outlined">fact_check</span><span>ตรวจรายวัน</span>
+        </a>
+        <a class="fx-rail-item" href="/pages/factory/qr-print.html">
+          <span class="material-symbols-outlined">qr_code_2</span><span>QR แผนก</span>
+        </a>
+        <span class="fx-grow"></span>
+        <button class="fx-rail-item" type="button" onclick="logout()">
+          <span class="material-symbols-outlined">logout</span><span>ออก</span>
+        </button>
+      </nav>
+
+      <div class="fx-main">
+        <header class="fx-top fr-top">
+          <div class="fx-top-title">
+            <h1>ตรวจรายวัน</h1>
+            <p id="frSub">กำลังโหลด…</p>
+          </div>
+          <div class="fr-tools">
+            <input type="date" id="frDate" class="fr-input" aria-label="วันที่" />
+            <select id="frDept" class="fr-input" aria-label="แผนก"></select>
+          </div>
+        </header>
+
+        <main class="fr-body">
+          <div class="fr-tabs" id="frTabs" role="tablist"></div>
+
+          <div class="fr-kpis">
+            <div class="fx-card fr-kpi"><span>รอตรวจสอบ</span><b><span id="kPending">0</span> <small>รายการ</small></b></div>
+            <div class="fx-card fr-kpi"><span>ของเสียทั้งวัน</span><b><span id="kTotal">0</span> <small>kg</small></b><em>ไม่รวมที่ยกเลิก</em></div>
+            <div class="fx-card fr-kpi"><span>เครื่องที่เสียมากสุด</span><b id="kTop">-</b><em id="kTopSub"></em></div>
+          </div>
+
+          <section class="fx-card fr-list">
+            <div class="fr-list-head">
+              <b id="frListTitle">รายการรอตรวจสอบ</b>
+              <span class="fx-hint" id="frListHint">แก้ไขหรือยกเลิกได้ก่อนส่งบัญชี</span>
+              <span class="fx-grow"></span>
+              <button type="button" class="fx-btn fx-btn-sm" id="frCancelSel" hidden>ยกเลิกที่เลือก</button>
+              <button type="button" class="fx-btn fx-btn-pri" id="frSend" hidden>ส่งบัญชีที่เลือก (0)</button>
+            </div>
+            <div class="fr-table-wrap">
+              <table class="fr-table">
+                <thead>
+                  <tr>
+                    <th class="fr-ck"><input type="checkbox" id="frAll" aria-label="เลือกทั้งหมด" /></th>
+                    <th>เวลา · กะ</th><th>เครื่อง</th><th>ผู้บันทึก</th><th>ปัญหา</th>
+                    <th class="num">ของเสีย (kg)</th><th>สถานะ</th><th></th>
+                  </tr>
+                </thead>
+                <tbody id="frRows"><tr><td colspan="8" class="fq-state">กำลังโหลด…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- แก้ไขรายการ -->
+    <div class="fx-modal" id="frEdit" hidden>
+      <div class="fx-modal-box fr-edit-box" role="dialog" aria-modal="true" aria-labelledby="frEditTitle">
+        <h2 id="frEditTitle">แก้ไขรายการ</h2>
+        <p class="fx-hint" id="frEditWho"></p>
+        <div class="fr-edit-grid">
+          <div class="fx-field"><label for="feTime">วัน-เวลาที่พบปัญหา</label><input type="datetime-local" id="feTime" /></div>
+          <div class="fx-field"><label for="feMachine">เครื่องจักร</label><select id="feMachine"></select></div>
+          <div class="fx-field fr-span"><span class="fx-label">กะ</span><div class="fx-chips" id="feShifts"></div></div>
+        </div>
+        <div class="fx-items" id="feItems"></div>
+        <button type="button" class="fx-btn fx-btn-sm" id="feAdd"><span class="material-symbols-outlined">add</span> เพิ่มปัญหา</button>
+        <div class="fx-field"><label for="feNote">หมายเหตุ</label><input type="text" id="feNote" maxlength="500" /></div>
+        <div class="fr-edit-foot">
+          <span class="fx-hint">รวม <b id="feTotal">0.00</b> kg</span>
+          <span class="fx-grow"></span>
+          <button type="button" class="fx-btn" id="feClose">ปิด</button>
+          <button type="button" class="fx-btn fx-btn-pri" id="feSave">บันทึกการแก้ไข</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="fx-toast" id="fxToast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/factory/daily-review.js"></script>
+  </body>
+</html>

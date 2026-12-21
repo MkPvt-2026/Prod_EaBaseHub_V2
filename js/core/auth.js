@@ -321,7 +321,7 @@ console.log("✅ auth.js loaded");
     scope.querySelectorAll("a[href], [onclick*='location.href']").forEach((el) => els.push(el));
     els.forEach((el) => {
       const tp = targetPath(el);
-      if (!tp || canAccessPage(role, tp)) return;
+      if (!tp || (canAccessPage(role, tp) && (!window.EA_FACTORY_OK || window.EA_FACTORY_OK(tp)))) return;
       // โลโก้ที่ลิงก์ไปหน้าที่ role ไม่มีสิทธิ์ → พาไปหน้าแรกของ role ตัวเองแทน (ไม่ซ่อนโลโก้)
       if (el.matches(".sidebar-logo, .logo a, a.logo, a.brand")) { el.setAttribute("href", getDefaultPage(role)); el.title = "หน้าแรก"; return; }
       const inMenu = el.closest(MENU_SCOPE) || el.matches(ITEM) || el.closest(ITEM);
@@ -351,11 +351,14 @@ console.log("✅ auth.js loaded");
       }
       const role = normalizeRole(profile.role);
       window.EA_ROLE = role;
-      if (!canAccessPage(role, path)) {
+      // ระบบบันทึกของเสีย: สิทธิ์รายคน (profiles.factory_apps) นอกเหนือจาก role
+      const factoryOk = (p) => typeof factoryPageAllowed !== "function" || factoryPageAllowed(profile, p);
+      if (!canAccessPage(role, path) || !factoryOk(path)) {
         console.warn("🚫 ไม่มีสิทธิ์เข้าหน้านี้:", role, path);
         go(getDefaultPage(role));
         return;
       }
+      window.EA_FACTORY_OK = factoryOk;
       filterMenus(role, document);
       new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) filterMenus(role, n); })))
         .observe(document.documentElement, { childList: true, subtree: true });

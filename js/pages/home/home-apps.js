@@ -32,6 +32,7 @@ let haMine = [];
 let haFeat = [];
 let haBadges = {};
 let haUserId = null;
+let haProfile = null; // ใช้ตรวจสิทธิ์รายคนของระบบของเสีย
 
 function haAppsForRole(role) {
   if (typeof APPS === "undefined") return [];
@@ -39,6 +40,7 @@ function haAppsForRole(role) {
     const page = a[4];
     if (typeof isRegisteredPage === "function" && !isRegisteredPage(page)) return false;
     if (a[7] && role !== "admin" && !a[7].includes(role)) return false;
+    if (typeof factoryPageAllowed === "function" && !factoryPageAllowed(haProfile, page)) return false;
     return typeof canAccessPage === "function" ? canAccessPage(role, page) : true;
   });
 }
@@ -111,6 +113,7 @@ async function initHomeApps() {
     if (!session || !profile) return;
 
     const role = typeof normalizeRole === "function" ? normalizeRole(profile.role) : profile.role;
+    haProfile = profile;
     haUserId = session.user.id;
     haMine = haAppsForRole(role);
 

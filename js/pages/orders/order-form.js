@@ -451,6 +451,13 @@ async function init() {
   me = await soLoadMe();
   if (!me) return;
 
+  // 21 ธ.ค. 69: เซลไม่ต้องคีย์ใบแล้ว ประสานงานขายคีย์ให้ → ใบใหม่/สั่งซ้ำ พาไปหน้าดูสถานะ
+  // (เปิดใบเดิมด้วย ?id= ยังได้ เพื่อดูรายการ คุยกับประสานงาน และแก้ใบร่าง/ตีกลับที่ค้างจากระบบเดิม)
+  if (!orderIdParam) {
+    location.replace("/pages/orders/my-orders.html?new=1");
+    return;
+  }
+
   $("saleName").value = me.name;
   $("orderDate").value = soToday();
 

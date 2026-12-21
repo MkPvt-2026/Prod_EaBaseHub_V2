@@ -15,6 +15,7 @@
 const ROLE_LABEL = {
   admin: "ผู้ดูแลระบบ", adminQc: "QC", manager: "ผู้จัดการ", executive: "ผู้บริหาร",
   sales: "พนักงานขาย", salesCoordinator: "ประสานงานขาย", marketing: "การตลาด", accounting: "บัญชี", user: "ผู้ใช้งาน",
+  factoryStaff: "พนักงานโรงงาน", factorySupervisor: "หัวหน้างานโรงงาน",
 };
 
 const $ap = (id) => document.getElementById(id);
@@ -22,6 +23,7 @@ const apEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;",
 const apPath = (p) => (typeof normalizePath === "function" ? normalizePath(p) : String(p));
 
 let apMine = [];
+let apProfile = null; // ใช้ตรวจสิทธิ์รายคนของระบบของเสีย
 let apBadges = {};
 
 // แอปที่ role นี้เห็น: ต้องอยู่ใน PAGE_ACCESS (ติดตั้งแล้ว) และ role เข้าได้
@@ -30,6 +32,7 @@ function appsForRole(role) {
     const page = a[4];
     if (typeof isRegisteredPage === "function" && !isRegisteredPage(page)) return false;
     if (a[7] && role !== "admin" && !a[7].includes(role)) return false;
+    if (typeof factoryPageAllowed === "function" && !factoryPageAllowed(apProfile, page)) return false;
     return typeof canAccessPage === "function" ? canAccessPage(role, page) : true;
   });
 }
@@ -43,7 +46,7 @@ function appHtml(a) {
         <span class="material-symbols-outlined">${apEsc(icon)}</span>
         ${n ? `<b class="ap-badge" data-ea-key="${apEsc([href, ...(a[6] || [])].map(apPath).join("|"))}">${n > 99 ? "99+" : n}</b>` : ""}
       </span>
-      <span class="ap-name">${apEsc(name)}</span>
+      <span class="ap-name">${apEsc(name)}${typeof AP_EN !== "undefined" && AP_EN[href] ? `<small class="ap-en">${apEsc(AP_EN[href])}</small>` : ""}</span>
     </a>`;
 }
 
@@ -51,7 +54,7 @@ function render() {
   const box = $ap("apGroups");
   const kw = ($ap("apSearch").value || "").trim().toLowerCase();
   const list = kw
-    ? apMine.filter((a) => (a[0] + " " + (a[5] || "") + " " + AP_GROUPS[a[3]].name).toLowerCase().includes(kw))
+    ? apMine.filter((a) => (a[0] + " " + (a[5] || "") + " " + AP_GROUPS[a[3]].name + " " + ((typeof AP_EN !== "undefined" && AP_EN[a[4]]) || "")).toLowerCase().includes(kw))
     : apMine;
 
   if (!list.length) {
@@ -102,6 +105,7 @@ async function initApps() {
     if (!session || !profile) return; // auth.js พาไปหน้า login ให้เอง
 
     const role = typeof normalizeRole === "function" ? normalizeRole(profile.role) : profile.role;
+    apProfile = profile;
     const home = typeof getDefaultPage === "function" ? getDefaultPage(role) : "/index.html";
     ["apLogo", "apRailHome", "apBack", "apTabHome"].forEach((id) => { const el = $ap(id); if (el) el.href = home; });
 

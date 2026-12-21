@@ -1,0 +1,74 @@
+/* acc-home.css — หน้าแรกฝ่ายบัญชี (21 ธ.ค. 69) · แท็บเล็ตแนวนอนเป็นหลัก */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Kanit, system-ui, sans-serif; background: #f6f5f1; color: #1f2937; font-size: 14px; }
+a { color: inherit; text-decoration: none; }
+.material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
+.ah-app { display: flex; min-height: 100vh; }
+.ah-grow { flex: 1; }
+
+
+.ah-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ah-top { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 22px; background: #fff; border-bottom: 1px solid #ebe7de; position: sticky; top: 0; z-index: 5; }
+.ah-top h1 { font-size: 18px; font-weight: 500; margin: 0; }
+.ah-ib { width: 38px; height: 38px; border: 1px solid #e5e1d8; border-radius: 10px; display: grid; place-items: center; color: #4b5563; position: relative; }
+.ah-me { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ah-av { width: 34px; height: 34px; border-radius: 50%; background: #f3e6cc; color: #6b4a12; display: grid; place-items: center; font-weight: 500; }
+
+.ah-body { padding: 18px 24px 28px; }
+.ah-hello h2 { font-size: 22px; font-weight: 500; margin: 0; }
+.ah-hello p { color: #6b7280; font-size: 13.5px; margin: 2px 0 0; }
+.ah-card { background: #fff; border: 1px solid #ebe7de; border-radius: 14px; }
+.ah-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0; }
+.ah-kpi { padding: 12px 16px; display: flex; flex-direction: column; }
+a.ah-kpi:hover { border-color: #d9cfbb; }
+.ah-kpi .k { font-size: 13px; color: #6b7280; }
+.ah-kpi .v { font-size: 26px; font-weight: 500; margin-top: 2px; }
+.ah-kpi .v small { font-size: 13px; color: #6b7280; font-weight: 400; margin-left: 5px; }
+.ah-kpi .s { font-size: 12.5px; color: #6b7280; }
+.ah-kpi.off .v { color: #9ca3af; }
+.ah-kpi.over .v { color: #b91c1c; }
+
+.ah-panel { padding: 14px 18px; display: flex; flex-wrap: wrap; row-gap: 14px; }
+.ah-grp { padding: 0 16px; border-left: 1px solid #f0ece4; }
+.ah-grp:first-child { padding-left: 0; border-left: 0; }
+.ah-grp h3 { font-size: 13.5px; font-weight: 500; color: #374151; margin: 0 0 10px; display: flex; align-items: center; gap: 7px; }
+.ah-grp h3 i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.ah-apps { display: flex; gap: 6px; }
+.ah-ap { width: 128px; text-align: center; padding: 4px 2px 6px; border-radius: 12px; background: none; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.ah-ap:hover { background: #faf8f3; }
+.ah-ic { width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center; margin: 0 auto 6px; position: relative; }
+.ah-ic .material-symbols-outlined { font-size: 27px; }
+.ah-ap b { display: block; font-weight: 400; font-size: 13.5px; line-height: 1.25; }
+.ah-ap small { display: block; color: #9ca3af; font-size: 11.5px; margin-top: 1px; }
+.ah-badge { position: absolute; top: -5px; right: -7px; background: #dc2626; color: #fff; font-size: 11px; border-radius: 999px; min-width: 19px; height: 19px; padding: 0 5px; display: grid; place-items: center; font-weight: 500; }
+.ah-lockm { position: absolute; bottom: -4px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid #e5e7eb; display: grid; place-items: center; color: #6b7280; }
+.ah-lockm .material-symbols-outlined { font-size: 14px; }
+.ah-ap.lock .ah-ic, .ah-ap.soon .ah-ic { background: #f1f2f4 !important; color: #a3a8b0 !important; }
+.ah-ap.lock b, .ah-ap.soon b { color: #9ca3af; }
+.ah-tag { display: inline-block; font-size: 10.5px; border-radius: 999px; padding: 1px 7px; background: #f4f4f5; color: #71717a; border: 1px solid #e4e4e7; margin-top: 3px; }
+
+.ah-row2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin-top: 12px; }
+.ah-list { padding: 12px 16px; }
+.ah-list h4 { font-size: 14px; font-weight: 500; margin: 0 0 6px; }
+.ah-li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid #f3f1ec; font-size: 13.5px; }
+a.ah-li:hover { color: #6b4a12; }
+.ah-li span { color: #6b7280; text-align: right; }
+.ah-li .over { color: #b91c1c; }
+.ah-empty { color: #9ca3af; font-size: 13px; margin: 6px 0; }
+
+.ah-ov { position: fixed; inset: 0; background: rgba(17, 24, 39, .38); display: grid; place-items: center; z-index: 50; }
+.ah-ov[hidden] { display: none; }
+.ah-dlg { width: min(400px, 92vw); background: #fff; border-radius: 18px; padding: 24px; text-align: center; }
+.ah-dlg .big { width: 60px; height: 60px; border-radius: 50%; background: #f3f4f6; display: grid; place-items: center; margin: 0 auto 12px; color: #6b7280; }
+.ah-dlg .big .material-symbols-outlined { font-size: 30px; }
+.ah-dlg h3 { font-size: 18px; font-weight: 500; margin: 0; }
+.ah-dlg p { color: #6b7280; font-size: 13.5px; margin: 6px 0 18px; line-height: 1.5; }
+.ah-btn { border: 0; border-radius: 10px; padding: 9px 22px; font: inherit; font-weight: 500; background: #6b4a12; color: #fff; cursor: pointer; }
+.ah-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; border-radius: 12px; padding: 10px 16px; font-size: 13.5px; z-index: 60; }
+.ah-toast[hidden] { display: none; }
+
+@media (max-width: 760px) {
+  .ah-kpis, .ah-row2 { grid-template-columns: 1fr; }
+  .ah-grp { border-left: 0; padding: 0; width: 100%; }
+  .ah-body { padding: 14px; }
+}

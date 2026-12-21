@@ -10,12 +10,16 @@
 //    - Admin เปิดได้ทุกหน้าเสมอ (ไม่ต้องใส่) แต่เมนูของ Admin แสดงเฉพาะงาน Admin (nav-admin.html)
 //    - หน้าที่ "ไม่อยู่ในรายการ" และไม่ใช่หน้าสาธารณะ = Admin เท่านั้น (กันหน้าใหม่ที่ลืมกำหนดสิทธิ์)
 //
-// ⚠️ role ต้องตรงกับ profiles.role: admin, adminQc, manager, executive, sales, salesCoordinator, marketing, accounting, user
+// ⚠️ role ต้องตรงกับ profiles.role: admin, adminQc, manager, executive, sales, salesCoordinator, marketing, accounting, user,
+//    factoryStaff (พนักงานโรงงาน), factorySupervisor (หัวหน้างานโรงงาน)
 //    (สะกดต่างกัน เช่น sale / adminqc ระบบปรับให้เอง)
 // ⚠️ นี่คือการกันบนหน้าเว็บ — ข้อมูลจริงต้องกันด้วย RLS ของ Supabase ด้วย
 // ======================================================
 
-const ROLES_ALL = ["admin", "adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user"];
+const ROLES_ALL = ["admin", "adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user", "factoryStaff", "factorySupervisor"];
+
+// ตำแหน่งที่ให้สิทธิ์ระบบของเสียรายคนได้ (ทุกตำแหน่ง ยกเว้นผู้สมัครที่ยังไม่อนุมัติ)
+const FACTORY_ROLES = ROLES_ALL.filter((r) => r !== "user");
 
 // หน้าแรกของแต่ละ role (ต้องเป็นหน้าที่ role นั้นเข้าได้)
 const ROLE_HOME = {
@@ -24,10 +28,12 @@ const ROLE_HOME = {
   manager: "/pages/marketing/marketingHome.html",
   executive: "/pages/executive/executive-Hub.html",
   sales: "/index.html",
-  salesCoordinator: "/pages/orders/coord-home.html",
+  salesCoordinator: "/pages/orders/coord-entry.html", // 21 ธ.ค. 69: เข้าระบบแล้วเปิดหน้าคีย์ใบสั่งขายเลย
   marketing: "/pages/marketing/marketingHome.html",
-  accounting: "/pages/Accounting/credit-limit-finance.html",
+  accounting: "/pages/Accounting/acc-home.html", // หน้าแรกฝ่ายบัญชี (21 ธ.ค. 69)
   user: "/index.html",
+  factoryStaff: "/pages/factory/waste-entry.html",
+  factorySupervisor: "/pages/factory/daily-review.html",
 };
 
 // หน้าที่ไม่ต้องล็อกอิน / ไม่ตรวจสิทธิ์
@@ -41,13 +47,23 @@ const PUBLIC_PAGES = [
   "/pages/auth/pending-approval.html",
   "/UnderDev.html",
   "/commingSoon.html",
+  "/pages/factory/waste-entry.html", // บันทึกของเสีย: สแกน QR แผนกแล้วบันทึกได้โดยไม่ล็อกอิน (สิทธิ์จริงตรวจในฟังก์ชัน Supabase)
 ];
 const PUBLIC_PREFIX = ["/pages/components/nav-"]; // ชิ้นส่วนเมนูที่ fetch มาใส่หน้า
 
 // หน้า → role ที่เข้าได้ (นอกจาก Admin)
 const PAGE_ACCESS = {
   // ---------- หน้า "แอปทั้งหมด" (ทุกตำแหน่ง · แต่ละคนเห็นเฉพาะแอปที่ตัวเองเข้าได้) ----------
-  "/pages/apps/apps.html":                      ["adminQc", "manager", "executive", "sales", "marketing", "accounting", "user"], // ประสานงานขายไม่ใช้ (18 ธ.ค. 69)
+  "/pages/apps/apps.html":                      [], // Admin เท่านั้น (21 ธ.ค. 69) — ทุกฝ่ายใช้แอปรวมบนหน้าแรกของตัวเอง · ปุ่ม "แอปทั้งหมด" ในเมนูข้างจึงซ่อนเองสำหรับ role อื่น
+
+  // ---------- โรงงาน · ระบบบันทึกของเสีย (21 ธ.ค. 69) ----------
+  // ทุกตำแหน่งเปิดหน้าได้ แต่ใครใช้แอปไหนได้ ตั้งรายคนในหน้าผู้ใช้งาน (profiles.factory_apps) → ดู FACTORY_PAGE_APP ด้านล่าง
+  // หน้าบันทึกเป็นหน้าสาธารณะ (อยู่ใน PUBLIC_PAGES) · ใส่ไว้ที่นี่ด้วยเพื่อให้แสดงในหน้าแอปทั้งหมด
+  "/pages/factory/waste-entry.html":            FACTORY_ROLES,
+  "/pages/factory/daily-review.html":           FACTORY_ROLES, // ตรวจรายวัน / ส่งบัญชี (หัวหน้างาน)
+  "/pages/factory/qr-print.html":               FACTORY_ROLES, // พิมพ์ QR แผนก/เครื่อง
+  "/pages/factory/scrap-review.html":           FACTORY_ROLES, // ตรวจรับของเสีย (ฝ่ายบัญชี)
+  "/pages/Accounting/acc-home.html":            ["accounting"], // หน้าแรกฝ่ายบัญชี
 
   // ---------- เซลล์ ----------
   "/index.html":                                ["sales", "manager", "user"],
@@ -92,6 +108,8 @@ const PAGE_ACCESS = {
   // ---------- ประสานงานขาย (รับใบสั่งซื้อไปคีย์เข้า Express) ----------
   "/pages/orders/coord-home.html":              ["salesCoordinator"],
   "/pages/orders/order-queue.html":             ["salesCoordinator"],
+  "/pages/orders/coord-entry.html":             ["salesCoordinator"], // คีย์ใบสั่งขาย (แทนสมุด) · 21 ธ.ค. 69
+  "/pages/orders/coord-book.html":              ["salesCoordinator"], // สมุดใบสั่งขาย · ใส่เลขบิล Express
   "/pages/orders/coord-lookup.html":            ["salesCoordinator"], // ข้อมูลอ้างอิง (ดูอย่างเดียว): ประวัติการสั่ง · สินค้า · ร้านค้า · ประชาสัมพันธ์
 
   // ---------- Manager / การตลาด ----------
@@ -194,7 +212,66 @@ function isRegisteredPage(path) {
   return Object.prototype.hasOwnProperty.call(_ACCESS, normalizePath(path));
 }
 
-// ปุ่ม "แอปทั้งหมด" ในเมนูซ้ายของทุกหน้า (js/components/apps-link.js)
+// ======================================================
+// 🏭 ระบบบันทึกของเสีย — สิทธิ์รายคน (ตรงกับฟังก์ชัน factory_my_apps ใน sql/migrations/011)
+//   profiles.factory_apps ว่าง → ค่าตาม Role: พนักงานโรงงาน = entry · หัวหน้างานโรงงาน = entry, review · Admin = ทุกแอป
+// ======================================================
+const FACTORY_APPS = [
+  { k: "entry",      label: "บันทึกของเสีย",        help: "พนักงานหน้างาน" },
+  { k: "review",     label: "ตรวจของเสียรายวัน",     help: "หัวหน้างาน · ส่งบัญชี" },
+  { k: "accounting", label: "ตรวจรับของเสีย",        help: "บัญชี · กรอกผลิตดี" },
+  { k: "summary",    label: "รายงานของเสีย",         help: "ดูอย่างเดียว" },
+  { k: "settings",   label: "ตั้งค่าโรงงาน",          help: "แผนก เครื่อง อาการ QR" },
+];
+// หน้า → แอปที่ต้องมี (มีอย่างใดอย่างหนึ่งก็เปิดได้)
+const FACTORY_PAGE_APP = {
+  "/pages/factory/waste-entry.html":  ["entry"],
+  "/pages/factory/daily-review.html": ["review"],
+  "/pages/factory/qr-print.html":     ["review", "settings"],
+  "/pages/factory/scrap-review.html": ["accounting"],
+};
+const _FACTORY_PAGE = Object.fromEntries(Object.entries(FACTORY_PAGE_APP).map(([k, v]) => [normalizePath(k), v]));
+
+function factoryAppsOf(profile) {
+  if (!profile) return [];
+  const r = normalizeRole(profile.role);
+  if (r === "admin") return FACTORY_APPS.map((a) => a.k);
+  if (Array.isArray(profile.factory_apps)) return profile.factory_apps;
+  if (r === "factoryStaff") return ["entry"];
+  if (r === "factorySupervisor") return ["entry", "review"];
+  return [];
+}
+// 🧾 แอปฝ่ายบัญชี — สิทธิ์รายคน (ตรงกับฟังก์ชัน acc_my_apps ใน sql/migrations/012)
+//   profiles.acc_apps ว่าง → ค่าตาม Role: บัญชี = credit · Admin = ทุกแอป
+const ACC_APPS = [
+  { k: "credit", label: "ตรวจวงเงินเฉพาะบิล", help: "เฉพาะ Role บัญชี" },
+];
+const ACC_PAGE_APP = {
+  "/pages/Accounting/credit-limit-finance.html":  ["credit"],
+  "/pages/Accounting/credit-limit-finance2.html": ["credit"],
+};
+const _ACC_PAGE = Object.fromEntries(Object.entries(ACC_PAGE_APP).map(([k, v]) => [normalizePath(k), v]));
+
+function accAppsOf(profile) {
+  if (!profile) return [];
+  const r = normalizeRole(profile.role);
+  if (r === "admin") return ACC_APPS.map((a) => a.k);
+  if (Array.isArray(profile.acc_apps)) return profile.acc_apps;
+  if (r === "accounting") return ["credit"];
+  return [];
+}
+
+// หน้านี้ผู้ใช้คนนี้ใช้ได้ไหม ตามสิทธิ์รายคน (ระบบของเสีย + แอปบัญชี) · หน้าอื่น → true
+function factoryPageAllowed(profile, path) {
+  const p = normalizePath(path);
+  const needF = _FACTORY_PAGE[p];
+  if (needF && !needF.some((k) => factoryAppsOf(profile).includes(k))) return false;
+  const needA = _ACC_PAGE[p];
+  if (needA && !needA.some((k) => accAppsOf(profile).includes(k))) return false;
+  return true;
+}
+
+// ปุ่ม "แอปทั้งหมด" ในเมนูซ้ายของทุกหน้า (js/components/apps-link.js) · ตอนนี้เห็นเฉพาะ Admin (auth.js ซ่อนลิงก์ที่ไม่มีสิทธิ์)
 (function loadAppsLink() {
   if (typeof document === "undefined" || window.__eaAppsLink) return;
   window.__eaAppsLink = true;

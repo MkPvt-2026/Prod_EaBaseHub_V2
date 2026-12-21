@@ -6,78 +6,43 @@
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>ใบสั่งซื้อของฉัน · EABaseHub</title>
+    <title>ใบสั่งขายของฉัน · EABaseHub</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/base/layout.css" />
-    <link rel="stylesheet" href="/css/base/role-colors.css" />
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
-    <link rel="stylesheet" href="/css/pages/orders/orders.css" />
+    <link rel="stylesheet" href="/css/pages/orders/my-orders.css" />
   </head>
 
-  <body class="role-sale">
-    <header class="app-header ui-role-bar">
-      <div class="logo">
-        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
-        <h2>EABaseHub</h2>
+  <body class="mo">
+    <header class="mo-top">
+      <a class="mo-back" href="/index.html" aria-label="กลับหน้าแรก">‹</a>
+      <h1 id="moTitle">ใบสั่งขายของฉัน</h1>
+      <span class="sp"></span>
+      <select id="moSale" class="mo-sel" hidden></select>
+      <div class="mo-seg" id="moPeriod">
+        <button type="button" data-p="7" class="on">7 วัน</button>
+        <button type="button" data-p="30">30 วัน</button>
+        <button type="button" data-p="90">3 เดือน</button>
       </div>
-      <div class="user-box">
-        <div class="user-avatar">👤</div>
-        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
-        <button id="logoutBtn" class="logout-btn">ออกจากระบบ</button>
-      </div>
+      <div class="mo-av" id="moAv" title="">?</div>
     </header>
 
-    <nav class="app-nav">
-      <a href="/index.html">หน้าแรก</a>
-      <a href="/pages/reports/report.html">รายงานเยี่ยมร้านค้า</a>
-      <a href="/pages/orders/my-orders.html" class="active">สั่งซื้อสินค้า</a>
-      <a href="/pages/forms/formClaim.html">แจ้งเคลมสินค้า</a>
-      <a href="/pages/forms/formHub.html">แบบฟอร์ม</a>
-      <a href="/pages/forms/shopUser.html">ร้านของฉัน</a>
-    </nav>
-
-    <div class="so-container">
-      <div class="so-page-head">
-        <div>
-          <h1>ใบสั่งซื้อของฉัน</h1>
-          <p>สร้างใบใหม่ หรือสั่งซ้ำจากออเดอร์เก่า แล้วส่งให้ประสานงานขายคีย์เข้า Express</p>
+    <main class="mo-body">
+      <section class="mo-left">
+        <div class="mo-note" id="moNote">ประสานงานขายเป็นคนคีย์ใบให้ ถ้าจะสั่งเพิ่ม โทรหรือ LINE หาประสานงานได้เลย</div>
+        <div class="mo-bar">
+          <div class="mo-seg" id="moStatus">
+            <button type="button" data-s="all" class="on">ทั้งหมด <i data-n="all"></i></button>
+            <button type="button" data-s="wait">รอเปิดบิล <i data-n="wait"></i></button>
+            <button type="button" data-s="ok">เปิดบิลแล้ว <i data-n="ok"></i></button>
+            <button type="button" data-s="cx">ยกเลิก <i data-n="cx"></i></button>
+          </div>
+          <input id="moQ" class="mo-q" type="search" placeholder="ค้นหาร้าน เลขใบ เลขบิล" autocomplete="off" />
         </div>
-        <a class="so-btn primary" href="/pages/orders/order-form.html">+ สร้างใบสั่งซื้อใหม่</a>
-      </div>
-
-      <div class="so-tabs" id="statusTabs">
-        <button class="so-tab active" data-status="all">ทั้งหมด <span class="cnt" data-cnt="all">0</span></button>
-        <button class="so-tab" data-status="draft">ร่าง <span class="cnt" data-cnt="draft">0</span></button>
-        <button class="so-tab" data-status="returned">ตีกลับ <span class="cnt" data-cnt="returned">0</span></button>
-        <button class="so-tab" data-status="waiting">รอคีย์ <span class="cnt" data-cnt="waiting">0</span></button>
-        <button class="so-tab" data-status="keyed">คีย์แล้ว <span class="cnt" data-cnt="keyed">0</span></button>
-      </div>
-
-      <div class="so-toolbar">
-        <input id="searchInput" class="so-input" placeholder="ค้นหาเลขที่ใบ หรือชื่อร้าน..." />
-      </div>
-
-      <div class="so-panel">
-        <table class="so-table">
-          <thead>
-            <tr>
-              <th>เลขที่ใบ</th>
-              <th>วันที่สั่ง</th>
-              <th>ร้านค้า</th>
-              <th class="num">รายการ</th>
-              <th>สถานะ</th>
-              <th>เลขที่ Express</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="orderTableBody">
-            <tr><td colspan="7" class="so-empty">กำลังโหลด...</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+        <div class="mo-list" id="moList"><div class="mo-empty">กำลังโหลด...</div></div>
+      </section>
+      <aside class="mo-det" id="moDet"><div class="mo-empty">เลือกใบทางซ้ายเพื่อดูรายการสินค้า</div></aside>
+    </main>
 
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/userService.js"></script>

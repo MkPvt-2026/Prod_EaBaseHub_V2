@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f6f5f1!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#6b4a12" />
+    <title>หน้าแรก ฝ่ายบัญชี · EABaseHub</title>
+    <!-- หน้าแรกฝ่ายบัญชี (21 ธ.ค. 69) · แอปแสดงตามสิทธิ์รายคน (roleConfig.js accAppsOf / factoryAppsOf)
+         แอปที่ไม่มีสิทธิ์ = สีเทา + กุญแจ · กดแล้วขึ้น "คุณไม่มีสิทธิ์เข้าถึง" -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="/css/components/acc-rail.css" />
+    <link rel="stylesheet" href="/css/pages/Accounting/acc-home.css" />
+  </head>
+  <body>
+    <div class="ah-app">
+      <nav class="acr" data-acc-rail></nav>
+
+      <div class="ah-main">
+        <header class="ah-top">
+          <h1>หน้าแรก · ฝ่ายบัญชี</h1>
+          <span class="ah-grow"></span>
+          <a class="ah-ib" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน"><span class="material-symbols-outlined">notifications</span></a>
+          <div class="ah-me"><span class="ah-av" id="ahAv">?</span><span id="ahName">กำลังโหลด…</span></div>
+        </header>
+
+        <main class="ah-body">
+          <div class="ah-hello"><h2 id="ahHello">สวัสดี</h2><p id="ahSub">กำลังโหลด…</p></div>
+
+          <div class="ah-kpis">
+            <a class="ah-card ah-kpi" id="kScrap" href="/pages/factory/scrap-review.html"><span class="k">ของเสียรอตรวจรับ</span><b class="v"><span id="kScrapN">–</span><small id="kScrapKg"></small></b><span class="s" id="kScrapS">ส่งมาจากหัวหน้างาน</span></a>
+            <div class="ah-card ah-kpi" id="kPct"><span class="k">% ของเสียเดือนนี้</span><b class="v"><span id="kPctN">–</span><small>%</small></b><span class="s" id="kPctS">คิดจากรายการที่บัญชีตรวจแล้ว</span></div>
+            <a class="ah-card ah-kpi" id="kCredit" href="/pages/Accounting/credit-limit-finance.html"><span class="k">ขอวงเงินเฉพาะบิล รอตรวจ</span><b class="v"><span id="kCreditN">–</span><small>รายการ</small></b><span class="s" id="kCreditS">เซลส่งมารอบัญชีตรวจ</span></a>
+          </div>
+
+          <section class="ah-card ah-panel" id="ahApps" aria-label="แอป"></section>
+
+          <div class="ah-row2">
+            <section class="ah-card ah-list"><h4>งานที่รอคุณ</h4><div id="ahTodo"><p class="ah-empty">กำลังโหลด…</p></div></section>
+            <section class="ah-card ah-list"><h4>ของเสียเดือนนี้ แยกแผนก</h4><div id="ahDept"><p class="ah-empty">กำลังโหลด…</p></div></section>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <div class="ah-ov" id="ahDeny" hidden>
+      <div class="ah-dlg" role="dialog" aria-modal="true" aria-labelledby="ahDenyT">
+        <div class="big"><span class="material-symbols-outlined">lock</span></div>
+        <h3 id="ahDenyT">คุณไม่มีสิทธิ์เข้าถึง</h3>
+        <p id="ahDenyP"></p>
+        <button type="button" class="ah-btn" id="ahDenyOk">ตกลง</button>
+      </div>
+    </div>
+    <div class="ah-toast" id="ahToast" role="status" aria-live="polite" hidden></div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/components/acc-rail.js"></script>
+    <script src="/js/pages/Accounting/acc-home.js"></script>
+  </body>
+</html>

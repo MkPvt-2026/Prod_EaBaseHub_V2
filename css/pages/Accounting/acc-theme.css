@@ -1,0 +1,54 @@
+/* acc-theme.css — หน้าตาชุดเดียวของฝ่ายบัญชี (21 ธ.ค. 69)
+   ยึดหน้าแรกบัญชีเป็นแบบ: พื้น #f6f5f1 · หัวหน้าสีขาวสูง 56px · การ์ดขาวขอบ #ebe7de มุม 14px · สีหลักน้ำตาล #6b4a12
+   ใช้กับ <body class="acc-ui"> ในหน้า: ตรวจวงเงินเฉพาะบิล · ตรวจรับของเสีย  (หน้าแรกบัญชีใช้ค่าเดียวกันใน acc-home.css) */
+body.acc-ui {
+  --acc-brown: #6b4a12; --acc-brown-h: #5a3d0e; --acc-soft: #f6efe2; --acc-border: #e6d5b5;
+  --acc-bg: #f6f5f1; --acc-line: #ebe7de;
+  /* หน้าวงเงิน (role-colors.css / sidebar-accounting.css) */
+  --role-color: var(--acc-brown); --role-hover: var(--acc-brown-h); --role-soft: var(--acc-soft);
+  --role-border: var(--acc-border); --role-text: var(--acc-brown); --role-light: var(--acc-soft);
+  --acc-page: var(--acc-bg);
+  /* หน้าตรวจรับของเสีย (factory.css) */
+  --fx-g900: #4a3209; --fx-g800: var(--acc-brown-h); --fx-g700: var(--acc-brown); --fx-g50: var(--acc-soft); --fx-g100: var(--acc-border);
+  --fx-bg: var(--acc-bg); --fx-line: var(--acc-line);
+  background: var(--acc-bg) !important;
+}
+
+/* ---------- หัวหน้า ---------- */
+body.acc-ui .app-header,
+body.acc-ui .fx-top {
+  background: #fff !important; border-bottom: 1px solid var(--acc-line) !important; box-shadow: none !important;
+  min-height: 56px; padding: 6px 22px !important; backdrop-filter: none !important;
+}
+body.acc-ui .app-header .header-icon,
+body.acc-ui .app-header .page-header-badge,
+body.acc-ui .app-header .header-date-pill { display: none !important; }
+body.acc-ui .app-header .header-system-name,
+body.acc-ui .fx-top-title h1 { font-size: 18px !important; font-weight: 500 !important; color: #1f2937 !important; gap: 0 !important; }
+body.acc-ui .app-header .header-subtitle,
+body.acc-ui .fx-top-title p { font-size: 12.5px !important; color: #6b7280 !important; }
+body.acc-ui .header-user-avatar { background: #f3e6cc !important; }
+body.acc-ui .header-user-avatar .material-symbols-outlined { color: var(--acc-brown) !important; }
+body.acc-ui .header-user-name { color: #1f2937 !important; font-weight: 400 !important; }
+
+/* ---------- การ์ด ---------- */
+body.acc-ui .ed-card,
+body.acc-ui .fx-card { background: #fff !important; border: 1px solid var(--acc-line) !important; border-radius: 14px !important; box-shadow: none !important; }
+body.acc-ui .app-content { padding: 18px 24px !important; }
+body.acc-ui .fr-body { padding: 18px 24px; }
+
+/* ---------- ปุ่ม / แท็บ ---------- */
+body.acc-ui .fx-btn-pri,
+body.acc-ui .er-btn.is-pri,
+body.acc-ui .er-btn.pri { background: var(--acc-brown) !important; border-color: var(--acc-brown) !important; color: #fff !important; }
+body.acc-ui .fx-chip.on,
+body.acc-ui .cf-tabs button.is-on { background: var(--acc-soft) !important; border-color: var(--acc-border) !important; color: var(--acc-brown) !important; }
+body.acc-ui .cf-tabs button.is-on em { background: var(--acc-brown) !important; }
+body.acc-ui .fr-link { color: var(--acc-brown); }
+body.acc-ui .fr-link:hover { background: var(--acc-soft); }
+body.acc-ui .pill.ok { background: #e8f3ec; color: #166534; } /* ผ่านเกณฑ์ยังเป็นสีเขียว */
+
+/* หัวข้อ + คำอธิบายบรรทัดเดียว แบบหน้าแรก/ตรวจรับของเสีย */
+body.acc-ui .app-header .header-left { display: flex !important; flex-direction: row !important; align-items: baseline !important; gap: 10px !important; }
+body.acc-ui .app-header .header-subtitle { padding: 0 !important; margin: 0 !important; }
+body.acc-ui .fr-kpi b { font-weight: 500; }

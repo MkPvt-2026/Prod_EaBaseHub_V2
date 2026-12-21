@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>คีย์ใบสั่งขาย · EABaseHub</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/orders/coord.css" />
+    <link rel="stylesheet" href="/css/pages/orders/coord-entry.css" />
+  </head>
+
+  <body class="cz">
+    <div class="cz-app">
+      <nav class="cz-rail" aria-label="เมนู">
+        <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+        <a href="/pages/orders/coord-home.html" class="cz-tip" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+        <a href="/pages/orders/coord-entry.html" class="cz-tip on" data-tip="คีย์ใบสั่งขาย (N)" aria-label="คีย์ใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+        <a href="/pages/orders/coord-book.html" class="cz-tip" data-tip="สมุดใบสั่งขาย (B)" aria-label="สมุดใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></a>
+        <a href="/pages/orders/order-queue.html" id="czQueueLink" class="cz-tip" data-tip="คิวใบจากเซล (แบบเดิม)" aria-label="คิวใบจากเซล"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+        <span class="sp"></span>
+        <button type="button" id="czLogout" class="cz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
+      </nav>
+
+      <div class="cz-main">
+        <header class="cz-top">
+          <h1>คีย์ใบสั่งขาย</h1>
+          <div class="cz-today" id="keToday"></div>
+          <span class="sp"></span>
+          <label class="cz-search" title="ค้นหาในสมุด (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input id="czSearch" type="search" placeholder="ค้นหาเลขใบ ร้าน เซล เลขบิล" autocomplete="off" />
+            <span class="kbd">/</span>
+          </label>
+          <a class="cz-ibtn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="ea-badge" id="bellBadge" hidden>0</span>
+          </a>
+          <div class="cz-me"><div class="av" id="czMeAv">?</div><span id="czMeName">กำลังโหลด...</span></div>
+        </header>
+
+        <div class="ke-wrap">
+          <div class="ke-form">
+            <div class="ke-edit" id="keEditBar" hidden></div>
+
+            <div class="ke-card ke-hd">
+              <div>
+                <div class="ke-lbl"><span class="kbd">F2</span> เซล</div>
+                <select id="keSale" class="ke-sel"><option value="">กำลังโหลด...</option></select>
+              </div>
+              <div class="ke-shop">
+                <div class="ke-lbl"><span class="kbd">F3</span> ร้าน <span id="keShopHint">· ชื่อหรือรหัสร้าน (ร้านของเซลคนนี้ขึ้นก่อน)</span></div>
+                <input id="keShopQ" class="ke-in" placeholder="พิมพ์ชื่อร้าน หรือรหัสร้าน" autocomplete="off" />
+                <div id="keShopPick" class="ke-shop-pick" hidden></div>
+                <div id="keShopAc" class="ke-ac" hidden></div>
+              </div>
+              <div>
+                <div class="ke-lbl">วันที่สั่ง</div>
+                <input id="keDate" type="date" class="ke-in" />
+              </div>
+              <div class="ke-delw">
+                <div class="ke-lbl">ต้องการรับของ</div>
+                <div class="ke-del" id="keDel">
+                  <button type="button" class="ke-chip on" data-d="">ไม่ระบุ</button>
+                  <button type="button" class="ke-chip" data-d="tomorrow">พรุ่งนี้</button>
+                  <button type="button" class="ke-chip" data-d="pick">เลือกวัน</button>
+                  <input id="keDelDate" type="date" hidden />
+                </div>
+              </div>
+              <div class="ke-info" id="keInfo"><span class="empty">เลือกร้านแล้ว ที่อยู่ส่ง ผู้ติดต่อ และขนส่งประจำจะขึ้นมาเอง</span></div>
+            </div>
+
+            <div class="ke-card ke-lines">
+              <div class="ke-lh">
+                <h3>รายการสินค้า <span id="keCount">0</span></h3>
+                <span class="hint">พิมพ์รหัส Express หรือชื่อ → Enter → ใส่จำนวน → Enter ขึ้นบรรทัดใหม่</span>
+                <span class="sp"></span>
+              </div>
+              <div class="ke-tw">
+                <table class="ke-t">
+                  <thead><tr><th>#</th><th style="width:150px">รหัส Express</th><th>สินค้า</th><th class="r" style="width:110px">จำนวน</th><th style="width:90px">หน่วย</th><th>หมายเหตุ</th><th style="width:36px"></th></tr></thead>
+                  <tbody id="keLines"></tbody>
+                  <tbody>
+                    <tr class="ke-entry">
+                      <td class="n" id="keEntryNo">1</td>
+                      <td colspan="2" class="ke-pick">
+                        <input id="keProdQ" class="ke-in" placeholder="พิมพ์รหัส Express หรือชื่อสินค้า" autocomplete="off" />
+                        <div id="keProdAc" class="ke-ac" hidden></div>
+                      </td>
+                      <td class="r"><input id="keEntryQty" class="ke-q" type="number" min="0" step="any" inputmode="decimal" /></td>
+                      <td class="muted" id="keEntryUnit"></td>
+                      <td class="muted" id="keEntryName" style="font-size:12.5px"></td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="ke-foot">
+                <input id="keNote" class="ke-in note" placeholder="หมายเหตุใบ เช่น ขอสีฟ้าเท่านั้น" />
+                <input id="keBill" class="ke-in bill" placeholder="เลขบิล Express (ถ้ามีแล้ว)" autocomplete="off" />
+                <span class="sp"></span>
+                <button type="button" class="btn g big" id="keClear">ล้าง</button>
+                <button type="button" class="btn p big" id="keSave">บันทึก แล้วคีย์ใบต่อไป <span class="kbd">Ctrl+Enter</span></button>
+              </div>
+            </div>
+          </div>
+
+          <aside class="ke-book">
+            <div class="bh">
+              <h3>สมุดวันนี้</h3><span class="muted" style="font-size:13px" id="keBookN"></span>
+              <span class="sp"></span>
+              <button type="button" class="ke-chip on" data-bf="all">ทั้งหมด</button>
+              <button type="button" class="ke-chip" data-bf="wait">รอเลขบิล <span id="keBookWait">0</span></button>
+            </div>
+            <div class="bl" id="keBook"><div class="ke-empty">กำลังโหลด...</div></div>
+            <div class="ke-keys">
+              <span><span class="kbd">F2</span> เซล</span><span><span class="kbd">F3</span> ร้าน</span>
+              <span><span class="kbd">Ctrl+Enter</span> บันทึก+ใบใหม่</span><span><span class="kbd">Ctrl+D</span> ดึงใบล่าสุด</span>
+              <span><span class="kbd">Alt+B</span> ใส่เลขบิล</span>
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/services/ea-badges.js"></script>
+    <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/coord-common.js"></script>
+    <script src="/js/pages/orders/coord-entry.js"></script>
+  </body>
+</html>

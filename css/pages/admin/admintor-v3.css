@@ -76,6 +76,21 @@
 .at3-mh h3 { flex: 1; margin: 0; font-size: 16.5px; font-weight: 500; }
 .at3-mb { padding: 14px 18px; overflow-y: auto; }
 .at3-mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--as-line); }
+/* สิทธิ์ระบบบันทึกของเสีย (หน้าแก้ไขผู้ใช้) */
+.at3-fx { margin-top: 14px; border: 1px solid var(--as-line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.at3-fx-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.at3-fx-h b { font-weight: 500; color: var(--as-text); }
+.at3-fx-h span { font-size: 13px; color: var(--as-label); }
+.at3-fx-h small { font-size: 12px; color: var(--as-dim); }
+.at3-fx-apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.at3-fx-app { display: flex; align-items: center; gap: 8px; border: 1px solid var(--as-line); border-radius: 10px; padding: 9px 12px; cursor: pointer; color: var(--as-text); font-size: 14px; }
+.at3-fx-app input { width: 18px; height: 18px; accent-color: var(--as-ac); margin: 0; }
+.at3-fx-app small { color: var(--as-dim); font-size: 12px; }
+.at3-fx-app.on { border-color: var(--as-ac); background: var(--as-acbg); }
+.at3-fx-depts { display: flex; flex-wrap: wrap; gap: 6px; }
+.at3-fx-dept { border: 1px solid var(--as-line); background: none; color: var(--as-text); border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.at3-fx-dept.on { border-color: var(--as-ac); background: var(--as-acbg); }
+@media (max-width: 640px) { .at3-fx-apps { grid-template-columns: 1fr; } }
 .at3-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
 .at3-f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .at3-f.full, .at3-note.full { grid-column: 1 / -1; }

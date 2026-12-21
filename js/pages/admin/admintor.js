@@ -23,6 +23,9 @@
 //  - แต่ละแถวเหลือปุ่ม "แก้ไข" + เมนู ⋯ (ระงับ/เปิดใช้ · ส่งลิงก์ตั้งรหัสผ่านใหม่ · ลบ)
 //  - ตัวกรองสถานะเป็นปุ่มเลือก (ทั้งหมด / ใช้งานได้ / รออนุมัติ / ระงับ) + เลือก Role
 //  - v3.1: เพิ่ม Role "ประสานงานขาย" (salesCoordinator) ให้เลือกตอนเพิ่ม/แก้ไขผู้ใช้
+//  - v3.2: เพิ่ม Role โรงงาน "พนักงานโรงงาน" (factoryStaff) · "หัวหน้างานโรงงาน" (factorySupervisor) (21 ธ.ค. 69)
+//  - v3.4: กล่องสิทธิ์เพิ่ม "แอปฝ่ายบัญชี" (profiles.acc_apps · sql/migrations/012)
+//  - v3.3: กล่อง "ระบบบันทึกของเสีย" ในหน้าแก้ไขผู้ใช้ — เลือกแอปของเสีย + แผนกที่ดูแลรายคน (profiles.factory_apps / factory_depts)
 //  - เปิดจากหน้าหลักได้: ?add=1 · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
 // ============================================================
 "use strict";
@@ -35,6 +38,8 @@ const ROLES = [
   { v: "executive", label: "Executive", icon: "workspace_premium", help: "ผู้บริหาร — ภาพรวม และอนุมัติขั้นสุดท้าย" },
   { v: "accounting", label: "Accounting", icon: "account_balance", help: "บัญชี — วงเงินลูกค้า" },
   { v: "adminQc", label: "Admin QC", icon: "verified_user", help: "QC — งานเคลมและตรวจคุณภาพ" },
+  { v: "factoryStaff", label: "พนักงานโรงงาน", icon: "precision_manufacturing", help: "โรงงาน — บันทึกของเสียของแผนกที่ดูแล" },
+  { v: "factorySupervisor", label: "หัวหน้างานโรงงาน", icon: "engineering", help: "โรงงาน — บันทึกของเสีย พิมพ์ QR แผนก (หน้าตรวจรายวันมาในรอบถัดไป)" },
   { v: "admin", label: "Admin", icon: "shield", help: "ผู้ดูแลระบบ — เข้าได้ทุกหน้า จัดการผู้ใช้" },
   { v: "user", label: "User (ยังไม่กำหนด)", icon: "person", help: "ยังไม่มีหน้าที่ใช้งานได้ — ใช้กับผู้สมัครที่ยังไม่อนุมัติ" },
 ];
@@ -139,7 +144,16 @@ function setupFilters() {
 async function loadUsers() {
   closeMenu();
   $("userTable").innerHTML = `<tr><td colspan="7" class="as-empty">กำลังโหลด...</td></tr>`;
-  let res = await supabaseClient.from("profiles").select("id, email, username, display_name, role, status, area, manager_id, created_at").order("created_at", { ascending: false });
+  // คอลัมน์สิทธิ์ระบบของเสีย (sql/migrations/011) — ถ้ายังไม่ได้รัน SQL ก็ทำงานต่อได้ แค่ซ่อนกล่องสิทธิ์
+  let res = await supabaseClient.from("profiles").select("id, email, username, display_name, role, status, area, manager_id, created_at, factory_apps, factory_depts, acc_apps").order("created_at", { ascending: false });
+  if (res.error && /acc_apps/.test(res.error.message || "")) {
+    window._noAccCol = true; // ยังไม่ได้รัน 012 → ซ่อนส่วนแอปบัญชี
+    res = await supabaseClient.from("profiles").select("id, email, username, display_name, role, status, area, manager_id, created_at, factory_apps, factory_depts").order("created_at", { ascending: false });
+  }
+  if (res.error && /factory_/.test(res.error.message || "")) {
+    window._noFactoryCols = true;
+    res = await supabaseClient.from("profiles").select("id, email, username, display_name, role, status, area, manager_id, created_at").order("created_at", { ascending: false });
+  }
   if (res.error && /manager_id/.test(res.error.message || "")) {
     // ฐานข้อมูลยังไม่มีคอลัมน์ manager_id → ทำงานต่อได้ แต่ซ่อนช่องหัวหน้าทีม
     window._noManagerCol = true;
@@ -375,6 +389,7 @@ function openEditModal(id, approving) {
   if (!roleMeta(u.role) && u.role) notes.push(`Role “${u.role}” ไม่มีในระบบ — กรุณาเลือก Role ใหม่`);
   $("editNote").hidden = !notes.length; $("editNote").innerHTML = notes.map(esc).join("<br>");
   $("editErr").hidden = true;
+  fillFactoryPerm(u);
   onEditRoleChange();
   $("editModal").hidden = false;
   setTimeout(() => (approving ? $("editRole") : $("editDisplayName")).focus(), 50);
@@ -385,6 +400,87 @@ function onEditRoleChange() {
   $("managerField").classList.toggle("is-dim", !["sales", "marketing"].includes($("editRole").value) && !window._noManagerCol);
 }
 function closeEditModal() { $("editModal").hidden = true; _editId = null; }
+
+// ============================================================
+// สิทธิ์ระบบบันทึกของเสีย (รายคน)
+//   factory_apps ว่าง (null) = ใช้ค่าตาม Role (roleConfig.js factoryAppsOf) → พอกดบันทึกจะจดค่าที่เลือกไว้จริง
+//   factory_depts ว่าง = ทุกแผนก
+// ============================================================
+let _fxDepts = null;    // [{code,name}]
+let _fxPermDirty = false;
+let _accPermDirty = false;
+async function loadFactoryDepts() {
+  if (_fxDepts) return _fxDepts;
+  const { data, error } = await supabaseClient.from("factory_departments").select("code, name, sort_order, is_active").order("sort_order");
+  _fxDepts = error ? [] : (data || []).filter((d) => d.is_active);
+  return _fxDepts;
+}
+function fillFactoryPerm(u) {
+  const box = $("fxPerm");
+  if (!box) return;
+  box.hidden = !!window._noFactoryCols || typeof FACTORY_APPS === "undefined";
+  if (box.hidden) return;
+  _fxPermDirty = false;
+  const apps = typeof factoryAppsOf === "function" ? factoryAppsOf(u) : (u.factory_apps || []);
+  $("fxApps").innerHTML = FACTORY_APPS.map((a) =>
+    `<label class="at3-fx-app${apps.includes(a.k) ? " on" : ""}"><input type="checkbox" value="${a.k}"${apps.includes(a.k) ? " checked" : ""} />
+       <span>${esc(a.label)} <small>· ${esc(a.help)}</small></span></label>`).join("");
+  $("fxPermHint").textContent = Array.isArray(u.factory_apps) ? "เลือกได้หลายอย่าง · ไม่เลือก = ไม่เห็นแอปของเสีย"
+    : "ตอนนี้ใช้ค่าตาม Role · เลือกได้หลายอย่าง · ไม่เลือก = ไม่เห็นแอปของเสีย";
+  // แอปฝ่ายบัญชี (acc_apps)
+  const accOn = !window._noAccCol && typeof ACC_APPS !== "undefined";
+  $("accPermH").hidden = $("accApps").hidden = !accOn;
+  if (accOn) {
+    const acc = typeof accAppsOf === "function" ? accAppsOf(u) : (u.acc_apps || []);
+    $("accApps").innerHTML = ACC_APPS.map((a) =>
+      `<label class="at3-fx-app${acc.includes(a.k) ? " on" : ""}"><input type="checkbox" value="${a.k}"${acc.includes(a.k) ? " checked" : ""} />
+         <span>${esc(a.label)} <small>· ${esc(a.help)}</small></span></label>`).join("");
+  }
+  _accPermDirty = false;
+  const mine = Array.isArray(u.factory_depts) ? u.factory_depts : [];
+  const draw = (list) => {
+    $("fxDepts").innerHTML = `<button type="button" class="at3-fx-dept${mine.length ? "" : " on"}" data-all>ทุกแผนก</button>` +
+      list.map((d) => `<button type="button" class="at3-fx-dept${mine.includes(d.code) ? " on" : ""}" data-code="${esc(d.code)}">${esc(d.name)}</button>`).join("");
+  };
+  draw(_fxDepts || []);
+  if (!_fxDepts) loadFactoryDepts().then((l) => { if (_editId === u.id) draw(l); });
+}
+function readFactoryPerm(role) {
+  if (window._noFactoryCols || !$("fxPerm") || $("fxPerm").hidden) return {};
+  const u = allUsers.find((x) => x.id === _editId) || {};
+  const apps = [...$("fxApps").querySelectorAll("input:checked")].map((i) => i.value);
+  const depts = [...$("fxDepts").querySelectorAll(".at3-fx-dept.on[data-code]")].map((b) => b.dataset.code);
+  const out = { factory_depts: depts.length ? depts : null };
+  // ไม่ได้แตะกล่องสิทธิ์ + เดิมใช้ค่าตาม Role → คงไว้เป็นค่าตาม Role (เปลี่ยน Role แล้วสิทธิ์ตามไปเอง)
+  if (_fxPermDirty || Array.isArray(u.factory_apps)) out.factory_apps = apps;
+  if (role === "admin") delete out.factory_apps; // Admin ใช้ได้ทุกแอปเสมอ
+  if (!window._noAccCol && !$("accApps").hidden && role !== "admin" && (_accPermDirty || Array.isArray(u.acc_apps))) {
+    out.acc_apps = [...$("accApps").querySelectorAll("input:checked")].map((i) => i.value);
+  }
+  return out;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest(".at3-fx-dept");
+  if (!b) return;
+  _fxPermDirty = true;
+  if (b.hasAttribute("data-all")) {
+    $("fxDepts").querySelectorAll(".at3-fx-dept").forEach((x) => x.classList.toggle("on", x === b));
+  } else {
+    b.classList.toggle("on");
+    const any = $("fxDepts").querySelector(".at3-fx-dept.on[data-code]");
+    $("fxDepts").querySelector("[data-all]").classList.toggle("on", !any);
+  }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.closest && e.target.closest("#accApps")) {
+    _accPermDirty = true;
+    e.target.closest(".at3-fx-app").classList.toggle("on", e.target.checked);
+    return;
+  }
+  if (!e.target.closest || !e.target.closest("#fxApps")) return;
+  _fxPermDirty = true;
+  e.target.closest(".at3-fx-app").classList.toggle("on", e.target.checked);
+});
 
 async function saveUser() {
   if (_busy || !_editId) return;
@@ -408,6 +504,7 @@ async function saveUser() {
     area: $("editArea").value.trim() || null,
   };
   if (!window._noManagerCol) patch.manager_id = $("editManager").value || null;
+  Object.assign(patch, readFactoryPerm(role));
   if (role !== "admin" && wasActiveAdmin && !confirm(`ลด Role ของ ${nameOf(u)} จาก Admin เป็น ${ROLE_BY[role.toLowerCase()]?.label}?`)) return;
 
   const btn = $("saveBtn"); btn.disabled = true;

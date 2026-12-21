@@ -96,6 +96,7 @@ a { color: inherit; }
   background: #ef4444; color: #fff; font-size: 13px; font-weight: 600; display: grid; place-items: center; border: 2.5px solid #fff;
 }
 .ap-name { font-size: 14px; font-weight: 500; line-height: 1.25; min-height: 36px; color: var(--ap-ink); }
+.ap-en { display: block; font-size: 11.5px; font-weight: 400; color: #9ca3af; margin-top: 1px; }
 
 .ap-state { width: 100%; padding: 48px 16px; text-align: center; color: var(--ap-mute); background: #fff; border: 1px dashed var(--ap-line); border-radius: 20px; }
 .ap-state button { font: inherit; margin-left: 8px; padding: 6px 14px; border-radius: 10px; border: 0; background: var(--ap-g700); color: #fff; cursor: pointer; }
