@@ -124,20 +124,112 @@
     }
   }
 
+  // ---- แอปรวม (บนสุดของหน้าแรก) — ชุดเดียวกับหน้าแรกแอดมิน ----
+  // แสดงเฉพาะแอปที่ role เปิดได้ (roleConfig.js) · เรียงกลุ่มตามความสำคัญ
+  // จัดกลุ่มเป็นแถว ไม่ตัดกลุ่มกลางแถว และเลือกจำนวนคอลัมน์ที่ทำให้แถวเต็มชิดขอบทั้งสองข้างมากที่สุด
+  // ✏️ เพิ่ม/แก้แอป → แก้ HOME_APPS ที่เดียว [ชื่อ, ไอคอน Material Symbols, สี, หน้า, หน้าอื่นที่นับเป็นแอปนี้ (ตัวเลขแจ้งเตือน)]
+  const HOME_APPS = [
+    { area: "ดูแลทีม", g: "วิเคราะห์การขาย", items: [
+      ["วิเคราะห์ร้านค้า", "storefront", "#0D9488", "/pages/marketing/mk-shops.html"],
+      ["ผลงานเซล", "groups", "#16A34A", "/pages/marketing/mk-sales.html"],
+      ["วิเคราะห์สินค้า", "inventory_2", "#EA580C", "/pages/marketing/mk-products.html"],
+      ["ภาพรวมทีม", "leaderboard", "#7C3AED", "/pages/dashboard/managerDashboard.html"],
+    ] },
+    { area: "ดูแลทีม", g: "งานอนุมัติ", items: [
+      ["งานอนุมัติ", "approval", "#2563EB", "/pages/marketing/mk-approvals.html"],
+      ["อนุมัติราคาพิเศษ", "price_check", "#D97706", "/pages/forms/special-price-manager.html"],
+      ["อนุมัติเปิดร้าน", "domain_add", "#0891B2", "/pages/forms/new-shop-manager.html"],
+      ["อนุมัติวงเงิน", "credit_score", "#0369A1", "/pages/forms/credit-limit-approval.html"],
+    ] },
+    { area: "ดูแลทีม", g: "ทีมขาย / การตลาด", items: [
+      ["รายงานเข้าร้านของทีม", "assignment_turned_in", "#4F46E5", "/pages/reports/reportTracker.html"],
+      ["ประชาสัมพันธ์", "celebration", "#DB2777", "/pages/marketing/announcements.html"],
+      ["นำเข้ายอดขาย", "upload_file", "#475569", "/pages/components/importData.html"],
+      ["ภาพรวม QC", "monitoring", "#DC2626", "/pages/dashboard/QcDashboard.html"],
+    ] },
+    { area: "งานขายของฉัน", g: "ร้านค้า & ขาย", items: [
+      ["ร้านค้าของฉัน", "storefront", "#0D9488", "/pages/forms/shopUser.html"],
+      ["ใบสั่งขาย", "shopping_cart", "#2563EB", "/pages/orders/my-orders.html"],
+      ["รายงานเยี่ยมร้าน", "edit_document", "#16A34A", "/pages/reports/report.html"],
+      ["แผนงาน / ผลงาน", "event_note", "#65A30D", "/pages/forms/formPlan.html"],
+      ["ยอดขายของฉัน", "bar_chart", "#4F46E5", "/pages/marketing/marketingHome.html?scope=mine"],
+      ["แจ้งเคลม", "report", "#DC2626", "/pages/forms/formClaim.html"],
+    ] },
+    { area: "งานขายของฉัน", g: "ขออนุมัติ / เอกสาร", items: [
+      ["ขอเปิดร้านใหม่", "add_business", "#0891B2", "/pages/forms/new-shop-sale.html"],
+      ["ขอราคาพิเศษ", "sell", "#EA580C", "/pages/forms/special-price-sale.html"],
+      ["ขอวงเงินชั่วคราว", "credit_card", "#0369A1", "/pages/forms/credit-limit-sale.html"],
+      ["เบิกเงิน / ฟอร์ม", "receipt_long", "#D97706", "/pages/forms/formHub.html"],
+    ] },
+    { area: "งานขายของฉัน", g: "สื่อสาร", items: [
+      ["แจ้งเตือน", "notifications", "#7C3AED", "/pages/components/notifications.html"],
+      ["ข้อความ", "chat", "#DB2777", "/pages/dashboard/messages-New.html"],
+    ] },
+  ];
+  const TILE_MIN = 104; // ความกว้างขั้นต่ำของแอป 1 ช่อง (px)
+
+  function packApps(groups, n) {
+    // แบ่งกลุ่มที่ยาวเกิน n · วางกลุ่มลงแถว (ไม่ตัดกลุ่ม) · คืน { rows, waste }
+    const parts = [];
+    groups.forEach((g) => { for (let i = 0; i < g.items.length; i += n) parts.push({ area: g.area, g: g.g, items: g.items.slice(i, i + n), cont: i > 0 }); });
+    const rows = [];
+    parts.forEach((p) => {
+      const r = rows.find((x) => x.area === p.area && x.used + p.items.length <= n);
+      if (r) { r.parts.push(p); r.used += p.items.length; } else rows.push({ area: p.area, parts: [p], used: p.items.length });
+    });
+    rows.forEach((r) => r.parts.sort((a, b) => groups.findIndex((g) => g.g === a.g) - groups.findIndex((g) => g.g === b.g)));
+    const waste = rows.reduce((s, r) => s + (n - r.used), 0);
+    return { rows, waste };
+  }
+
   function renderApps() {
-    const list = MK.APPS.filter((a) => MK.canOpen(a.href, a.roles));
-    $("apps").innerHTML = list.map((a) => `<a href="${a.href}"><span class="ic" style="background:${a.bg};color:${a.fg}">${MK.icon(a.k)}</span>${esc(a.label)}</a>`).join("") || `<span class="muted">—</span>`;
+    const box = $("mkApps");
+    const groups = HOME_APPS.map((G) => ({ area: G.area, g: G.g, items: G.items.filter((a) => a[3] !== location.pathname && MK.canOpen(a[3])) }))
+      .filter((G) => G.items.length);
+    if (!groups.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const draw = () => {
+      const w = box.clientWidth - 32; // padding ซ้ายขวา
+      const max = Math.max(4, Math.floor(w / TILE_MIN)), total = groups.reduce((s, G) => s + G.items.length, 0);
+      let best = null;
+      for (let n = Math.min(max, total); n >= Math.max(4, Math.ceil(max * 0.55)); n--) {
+        const p = packApps(groups, n), rowsN = p.rows.length;
+        const score = p.waste + rowsN * 4; // แถวน้อยสำคัญกว่า · เท่ากันเลือกคอลัมน์มากกว่า // ช่องว่างน้อยสุดก่อน แล้วจำนวนแถวน้อย
+        if (!best || score < best.score) best = { n, score, ...p };
+      }
+      const tile = (a) => `<a class="mk-app-t" href="${esc(a[3])}" style="--c:${a[2]}"><span class="ic"><span class="material-symbols-outlined" aria-hidden="true">${esc(a[1])}</span><b class="n" data-ea-key="${esc([a[3]].concat(a[4] || []).join("|"))}" hidden></b></span><span class="t">${esc(a[0])}</span></a>`;
+      box.style.setProperty("--cols", best.n);
+      // แถวที่ไม่เต็ม (ยกเว้นแถวสุดท้าย) → ขยายกลุ่มท้ายแถวให้ชิดขอบขวา
+      best.rows.forEach((r, i) => { r.parts.forEach((p) => (p.span = p.items.length)); const lastOfArea = i === best.rows.length - 1 || best.rows[i + 1].area !== r.area; if (!lastOfArea || r.used >= best.n * 0.75) r.parts[r.parts.length - 1].span += best.n - r.used; });
+      let lastArea = "";
+      box.innerHTML = best.rows.map((r) => { const ar = r.parts[0].area !== lastArea ? (lastArea = r.parts[0].area, `<div class="mk-area">${esc(lastArea)}</div>`) : ""; return ar + `<div class="mk-app-row">${r.parts.map((p) =>
+        `<div class="mk-app-g" style="grid-column:span ${p.span}"><div class="gh">${p.cont ? "" : esc(p.g)}</div><div class="gi" style="grid-template-columns:repeat(${p.items.length},minmax(0,1fr))">${p.items.map(tile).join("")}</div></div>`).join("")}</div>`; }).join("");
+    };
+    let lastW = 0, t;
+    const redraw = () => { const w = box.clientWidth; if (w && w !== lastW) { lastW = w; draw(); } };
+    redraw();
+    new ResizeObserver(() => { clearTimeout(t); t = setTimeout(redraw, 120); }).observe(box);
   }
 
   async function init() {
     MK.filterBar($("mkFilter"), { sales: true }, load);
-    const me = await MK.shell("home");
+    // มาจากเมนู "ยอดขายของฉัน" (?scope=mine) → หน้าเดียวกัน แต่ซ่อนกล่องแอป ให้เห็นยอดทันที
+    const mineView = new URLSearchParams(location.search).get("scope") === "mine";
+    const me = await MK.shell(mineView ? "mychart" : "home");
     const h = new Date().getHours();
-    $("hello").textContent = `${h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดี" : "สวัสดีตอนเย็น"} ${String(me.name || "").split(" ")[0]}`.trim();
-    renderApps();
+    if (mineView) {
+      $("hello").textContent = "ยอดขายของฉัน";
+      document.querySelector(".mk-top h1, header h1") && (document.querySelector(".mk-top h1, header h1").textContent = "ยอดขายของฉัน");
+      $("mkApps").hidden = true;
+      $("mkScope")?.remove(); // หน้านี้ล็อกไว้ที่ "ของฉัน" · ดูทีมได้ที่ภาพรวมการขาย
+      document.title = "ยอดขายของฉัน | EABaseHub";
+    } else {
+      $("hello").textContent = `${h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดี" : "สวัสดีตอนเย็น"} ${String(me.name || "").split(" ")[0]}`.trim();
+      renderApps();
+    }
     try {
       anchor = await MK.latestDate();
-      $("helloSub").textContent = `ภาพรวมการขาย · ข้อมูลยอดขายถึง ${MK.thDY(anchor)} (นำเข้าล่าสุด)`;
+      $("helloSub").textContent = `${mineView ? "ยอดจากรหัสเซลของคุณใน Express" : "ภาพรวมการขาย"} · ข้อมูลยอดขายถึง ${MK.thDY(anchor)} (นำเข้าล่าสุด)`;
     } catch (e) {
       anchor = new Date();
       $("helloSub").textContent = "ภาพรวมการขาย";

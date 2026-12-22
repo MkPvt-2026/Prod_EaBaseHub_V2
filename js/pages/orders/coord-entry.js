@@ -23,7 +23,7 @@ let shopInfo = null;       // ที่อยู่/ผู้ติดต่อ/
 let lastOrder = null;      // ใบล่าสุดของร้านนี้ {id, order_no, order_date, n}
 let freq = new Map();      // สินค้าที่ร้านนี้สั่งบ่อย key → จำนวนครั้ง
 let pending = null;        // สินค้าที่เลือกในแถวกรอก รอใส่จำนวน
-let delivery = "";         // "" | tomorrow | pick
+let delivery = "";         // "" (ยังไม่ระบุ) | wait (รอผลิต) | pick (เลือกวัน)
 let editing = null;        // ใบที่กำลังแก้
 let book = [];
 let bookFilter = "all";
@@ -77,12 +77,13 @@ async function loadMaster() {
 
 function fillSales() {
   const sel = $("keSale");
-  const list = team.sales.filter(czActive);
+  // ประสานงานคีย์ได้เฉพาะเซลที่ดูแล + เซลที่ยังไม่มีผู้ดูแล (SQL 015 กันไว้อีกชั้น)
+  const list = team.visibleSales.filter(czActive);
   const mine = team.isAdmin || team.noCol ? [] : list.filter((s) => team.ownerOf(s.id) === me.id);
   const others = list.filter((s) => !mine.includes(s));
   const opt = (s) => `<option value="${soEsc(s.id)}">${soEsc(czName(s))}${s.area ? " · " + soEsc(s.area) : ""}</option>`;
   sel.innerHTML = `<option value="">— เลือกเซล —</option>`
-    + (mine.length ? `<optgroup label="เซลที่ฉันดูแล">${mine.map(opt).join("")}</optgroup><optgroup label="เซลคนอื่น">${others.map(opt).join("")}</optgroup>` : list.map(opt).join(""));
+    + (mine.length && others.length ? `<optgroup label="เซลที่ฉันดูแล">${mine.map(opt).join("")}</optgroup><optgroup label="ยังไม่มีผู้ดูแล">${others.map(opt).join("")}</optgroup>` : list.map(opt).join(""));
   const last = localStorage.getItem(LS_SALE);
   if (last && list.some((s) => s.id === last)) sel.value = last;
 }
@@ -326,19 +327,22 @@ function renderLines() {
 }
 
 // -----------------------------------------------------
-// วันที่ส่ง
+// วันนัดส่ง (delivery_date) · แก้ภายหลังได้ที่หน้านัดส่ง
 // -----------------------------------------------------
-function setDelivery(d, date = "") {
+// รอผลิต: ใส่วันส่งประมาณได้ (ไม่บังคับ) · เลือกวัน: วันส่งจริง
+function setDelivery(d, date) {
   delivery = d;
-  document.querySelectorAll("#keDel .ke-chip").forEach((b) => b.classList.toggle("on", b.dataset.d === d));
   const inp = $("keDelDate");
-  inp.hidden = d !== "pick";
-  if (d === "pick") { if (date) inp.value = date; if (!date) inp.focus(); }
+  if (!d) inp.value = "";
+  else if (date !== undefined) inp.value = date || "";
+  document.querySelectorAll("#keDel .ke-chip").forEach((b) => b.classList.toggle("on", b.dataset.d === d));
+  inp.hidden = !d;
+  inp.classList.toggle("approx", d === "wait");
+  inp.title = d === "wait" ? "วันส่งประมาณ (ไม่ต้องใส่ก็ได้)" : "วันนัดส่ง";
+  if (d === "pick" && !inp.value) inp.focus();
 }
 function deliveryDate() {
-  if (delivery === "tomorrow") { const t = new Date(); t.setDate(t.getDate() + 1); return isoDay(t); }
-  if (delivery === "pick") return $("keDelDate").value || null;
-  return null;
+  return delivery ? ($("keDelDate").value || null) : null;
 }
 
 // -----------------------------------------------------
@@ -389,6 +393,12 @@ async function save() {
     if (error) throw new Error(error.message);
     localStorage.setItem(LS_SALE, saleId());
     const o = Array.isArray(data) ? data[0] : data;
+    // รอผลิต (SQL 016): ตั้ง/ยกเลิกผ่าน so_set_ship หลังบันทึกใบ
+    const wantWait = delivery === "wait";
+    if (o?.id && (wantWait || editing?.wait_mfg)) {
+      const r = await supabaseClient.rpc("so_set_ship", { p_order_id: o.id, p_date: deliveryDate(), p_ship_by: o.ship_by ?? null, p_wait: wantWait });
+      if (r.error) soToast("บันทึกใบแล้ว แต่ตั้ง \"รอผลิต\" ไม่สำเร็จ: " + r.error.message + (/p_wait|so_set_ship/.test(r.error.message) ? " (ยังไม่ได้รัน SQL 016)" : ""), "err");
+    }
     if (editing) {
       soToast(`บันทึก ${o?.order_no || ""} แล้ว`);
       setTimeout(() => (location.href = "/pages/orders/coord-book.html"), 700);
@@ -437,7 +447,8 @@ async function openEdit(id) {
   }
   const s = shops.find((x) => String(x.id) === String(o.shop_id)) || { id: o.shop_id, shop_name: o.shop_name, province: o.province, sale_id: o.sale_id };
   $("keDate").value = o.order_date || soToday();
-  if (o.delivery_date) setDelivery("pick", o.delivery_date);
+  if (o.wait_mfg) setDelivery("wait", o.delivery_date || "");
+  else if (o.delivery_date) setDelivery("pick", o.delivery_date);
   $("keNote").value = o.note || "";
   $("keBill").value = o.express_doc_no || "";
   lines = (lRes.data || []).map((l) => ({
@@ -597,7 +608,8 @@ function bind() {
     if (rm) { lines.splice(Number(rm.dataset.rm), 1); renderLines(); }
   });
 
-  $("keDel").addEventListener("click", (e) => { const b = e.target.closest(".ke-chip"); if (b) setDelivery(b.dataset.d); });
+  // กดปุ่มที่เลือกอยู่ซ้ำ = ยกเลิก (ยังไม่ระบุ)
+  $("keDel").addEventListener("click", (e) => { const b = e.target.closest(".ke-chip"); if (b) setDelivery(b.dataset.d === delivery ? "" : b.dataset.d); });
   $("keInfo").addEventListener("click", (e) => { if (e.target.closest("#keLast")) pullLastOrder(); });
   $("keSave").addEventListener("click", save);
   $("keClear").addEventListener("click", () => { if (editing) location.href = "/pages/orders/coord-entry.html"; else if (!lines.length || confirm("ล้างใบนี้?")) newOrder(); });
@@ -639,8 +651,13 @@ async function init() {
   bind();
   renderLines();
   const id = params.get("id");
+  const shopParam = params.get("shop");   // มาจากหน้าข้อมูลร้าน "คีย์ใบให้ร้านนี้"
+  const preShop = shopParam && shops.find((s) => String(s.id) === shopParam);
   if (id) await openEdit(id);
-  else if (saleId()) $("keShopQ").focus(); else $("keSale").focus();
+  else if (preShop) {
+    if (preShop.sale_id && team.byId.get(String(preShop.sale_id))) $("keSale").value = String(preShop.sale_id);
+    await pickShop(preShop);
+  } else if (saleId()) $("keShopQ").focus(); else $("keSale").focus();
   await loadBook();
 }
 

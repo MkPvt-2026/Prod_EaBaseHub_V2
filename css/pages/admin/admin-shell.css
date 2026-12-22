@@ -9,16 +9,16 @@
 body.as-body,
 body.as-body.role-admin,
 body.as-body.ui-dark {
-  --as-bg: #10161c;
+  --as-bg: #1c2732;
   --as-side: #0b1015;
   --as-side-line: #1c2630;
-  --as-panel: #18212a;
-  --as-panel2: #1d2832;
-  --as-line: #263341;
-  --as-text: #e6edf3;
-  --as-label: #8fa1b3;
-  --as-dim: #5f7183;
-  --as-ac: #34d399;
+  --as-panel: #25323e;
+  --as-panel2: #2d3b48;
+  --as-line: #384957;
+  --as-text: #edf2f6;
+  --as-label: #a9b8c6;
+  --as-dim: #8a9cad;
+  --as-ac: #4ade9f;
   --as-acbtn: #10b981;
   --as-acbtn-hover: #059669;
   --as-acbg: rgba(52, 211, 153, 0.12);
@@ -39,11 +39,11 @@ body.as-body.ui-dark {
   --admin-hover: #059669;
   --admin-rgb: 16, 185, 129;
   --admin-light: #34d399;
-  --ui-panel: #18212a;
-  --ui-line: #263341;
-  --ui-divider: #263341;
-  --ui-num: #e6edf3;
-  --ui-label: #8fa1b3;
+  --ui-panel: #25323e;
+  --ui-line: #384957;
+  --ui-divider: #384957;
+  --ui-num: #edf2f6;
+  --ui-label: #a9b8c6;
   --ui-hover: rgba(255, 255, 255, 0.04);
   --ui-icon-bg: rgba(52, 211, 153, 0.12);
   --ui-icon: #34d399;
@@ -68,6 +68,11 @@ body.as-body > .app-nav { display: none !important; }
 
 /* ---------- เมนูซ้าย ---------- */
 .as-side {
+  /* แถบเมนูคงสีเข้มเดิม ไม่เปลี่ยนตามพื้นหลังของเนื้อหา */
+  --as-text: #e6edf3;
+  --as-label: #8fa1b3;
+  --as-dim: #5f7183;
+  --as-ac: #34d399;
   position: fixed;
   z-index: 300;
   top: 0;
@@ -147,7 +152,7 @@ body.as-body > .app-nav { display: none !important; }
 .as-top h1 { margin: 0; font-size: 22px; font-weight: 600; color: var(--as-text); }
 .as-top p { margin: 2px 0 0; font-size: 13.5px; color: var(--as-label); }
 .as-me { display: flex; align-items: center; gap: 8px; color: var(--as-label); font-size: 13.5px; white-space: nowrap; }
-.as-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #24313e; color: var(--as-text); font-size: 14px; }
+.as-av { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #384957; color: var(--as-text); font-size: 14px; }
 .as-av.sm { width: 30px; height: 30px; font-size: 13px; }
 
 .as-btn {
@@ -167,7 +172,7 @@ body.as-body > .app-nav { display: none !important; }
   text-decoration: none;
   cursor: pointer;
 }
-.as-btn:hover:not(:disabled) { background: #24313e; }
+.as-btn:hover:not(:disabled) { background: #384957; }
 .as-btn:disabled { opacity: 0.4; cursor: default; }
 .as-btn .material-symbols-outlined { font-size: 19px; }
 .as-btn.pri { background: var(--as-acbtn); border-color: var(--as-acbtn); color: #fff; }
@@ -229,7 +234,7 @@ body.as-body > .app-nav { display: none !important; }
   .as-brand { padding-bottom: 8px; }
   .as-logo { width: 36px; height: 36px; }
   .as-item { min-height: 36px; }
-  .as-mini .as-item { height: 40px; }
+  .as-mini .as-item { height: 36px; min-height: 0; }
   .as-gh { padding-top: 6px; }
 }
 
@@ -256,3 +261,12 @@ body.as-body > .app-nav { display: none !important; }
 .as-body .at-table tr.is-me td:first-child { box-shadow: none !important; }
 .as-body .sidebar-nav-item.active::before,
 .as-body .menu-item.active::before { display: none !important; }
+
+/* ---------- ส่วนที่หน้าเดิมใส่สีเข้มตายตัว → ใช้สีชุดเดียวกับพื้นหลัง ---------- */
+.as-body .at-table th { background: var(--as-panel2); }
+.as-body .at-modal-box,
+.as-body .confirm-box,
+.as-body .ps-drawer { background: var(--as-panel); }
+.as-body .ps-cat-act button,
+.as-body .at select option,
+.as-body .at-modal select option { background: var(--as-panel2); }

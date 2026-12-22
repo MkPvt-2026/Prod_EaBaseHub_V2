@@ -174,8 +174,8 @@ textarea { resize:vertical; min-height:100px; }
     <link rel="stylesheet" href="/css/pages/admin/admin-shell.css" />
     <style>
       /* สีชุดเดียวกับหน้า Admin อื่น (admin-shell.css) */
-      body.as-body { --bg: #10161c; --card: #18212a; --card2: #1d2832; --inp: #10161c; --accent: #10b981; --border: #263341; --text: #e6edf3; background-image: none !important; }
-      body.as-body > header { display: flex !important; background: rgba(16, 22, 28, 0.94); }
+      body.as-body { --bg: var(--as-bg); --card: var(--as-panel); --card2: var(--as-panel2); --inp: var(--as-bg); --accent: #10b981; --border: var(--as-line); --text: var(--as-text); background-image: none !important; }
+      body.as-body > header { display: flex !important; background: var(--as-bg); }
       body.as-body .back-btn { display: none; }
     </style>
   </head>

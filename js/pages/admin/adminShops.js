@@ -51,7 +51,10 @@ const byId = () => new Map(users.map((u) => [u.id, u]));
 const ownerOf = (s, m) => (s.sale_id ? m.get(s.sale_id) : null);
 const isOrphan = (s, m) => !ownerOf(s, m);                                    // ไม่มีเซลล์ หรือเซลล์ถูกลบไปแล้ว
 const isBlocked = (s, m) => { const o = ownerOf(s, m); return !!o && !isActive(o); };
-const movable = () => users.filter((u) => roleKey(u.role) === "sales" && isActive(u)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
+// คนที่ดูแลร้านได้: เซล + Manager/การตลาด (Manager มีร้านของตัวเอง · 22 ธ.ค.)
+const OWNER_ROLES = ["sales", "manager", "marketing"];
+const canOwn = (u) => OWNER_ROLES.includes(roleKey(u.role));
+const movable = () => users.filter((u) => canOwn(u) && isActive(u)).sort((a, b) => nameOf(a).localeCompare(nameOf(b), "th"));
 const saleOptions = (first) => `<option value="">${first}</option>` + movable().map((u) => `<option value="${esc(u.id)}">${esc(nameOf(u))}${u.username ? " · " + esc(u.username) : ""}${u.area ? " · " + esc(u.area) : ""}</option>`).join("");
 
 // ============================================================
@@ -92,7 +95,7 @@ function renderSide() {
   const cnt = {};
   let orphan = 0, blocked = 0;
   shops.forEach((s) => { if (isOrphan(s, m)) orphan++; else { cnt[s.sale_id] = (cnt[s.sale_id] || 0) + 1; if (isBlocked(s, m)) blocked++; } });
-  const people = users.filter((u) => roleKey(u.role) === "sales" || cnt[u.id])
+  const people = users.filter((u) => canOwn(u) || cnt[u.id])
     .filter((u) => !q || [u.display_name, u.username, u.area].join(" ").toLowerCase().includes(q))
     .sort((a, b) => (isActive(b) - isActive(a)) || nameOf(a).localeCompare(nameOf(b), "th"));
   const item = (k, label, n, sub, warn, off) => `<button type="button" class="sh-item${_group === k ? " is-on" : ""}${off ? " is-off" : ""}" onclick="setGroup('${esc(k)}')">

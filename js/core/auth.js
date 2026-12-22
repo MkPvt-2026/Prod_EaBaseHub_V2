@@ -362,6 +362,15 @@ console.log("✅ auth.js loaded");
       filterMenus(role, document);
       new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1) filterMenus(role, n); })))
         .observe(document.documentElement, { childList: true, subtree: true });
+      // Manager / การตลาด: หน้าเดิมที่ใช้ร่วมกับเซล → ครอบด้วยเมนู/แถบบนชุด Manager (js/components/mk-shell.js · 22 ธ.ค. 69)
+      if ((role === "manager" || role === "marketing") && !document.getElementById("mkRail")) {
+        await new Promise((res) => {
+          const s = document.createElement("script");
+          s.src = "/js/components/mk-shell.js"; s.onload = res; s.onerror = res;
+          (document.head || document.documentElement).appendChild(s);
+          setTimeout(res, 1500);
+        });
+      }
       reveal();
     } catch (e) {
       console.error("Access guard:", e);

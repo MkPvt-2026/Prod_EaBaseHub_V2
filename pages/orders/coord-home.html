@@ -10,6 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/css/pages/orders/coord.css" />
+    <link rel="stylesheet" href="/css/pages/orders/coord-entry.css" />
   </head>
 
   <body class="cz">
@@ -20,6 +21,9 @@
         <a href="/pages/orders/coord-home.html" class="cz-tip on" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
         <a href="/pages/orders/coord-entry.html" class="cz-tip" data-tip="คีย์ใบสั่งขาย (N)" aria-label="คีย์ใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
         <a href="/pages/orders/coord-book.html" class="cz-tip" data-tip="สมุดใบสั่งขาย (B)" aria-label="สมุดใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></a>
+        <a href="/pages/orders/coord-ship.html" class="cz-tip" data-tip="นัดส่ง" aria-label="นัดส่ง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></a>
+        <a href="/pages/orders/coord-shops.html" class="cz-tip" data-tip="ข้อมูลร้าน" aria-label="ข้อมูลร้าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></a>
+        <a href="/pages/orders/coord-claims.html" class="cz-tip" data-tip="สินค้าส่งเคลม" aria-label="สินค้าส่งเคลม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4"/></svg></a>
         <a href="/pages/orders/order-queue.html" id="czQueueLink" class="cz-tip" data-tip="คิวใบจากเซล (แบบเดิม)" aria-label="คิวใบจากเซล"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
         <span class="sp"></span>
         <button type="button" id="czLogout" class="cz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
@@ -47,23 +51,30 @@
             <div class="notice" id="noColNotice" hidden>ยังไม่ได้แบ่งเซลให้ประสานงานแต่ละคน (ต้องรัน <b>sql/sales_orders.sql</b> รอบใหม่) ตอนนี้ทุกคนเห็นทุกใบเหมือนเดิม</div>
 
             <div class="stats">
-              <a class="stat" href="/pages/orders/order-queue.html?tab=submitted"><small>รอคีย์</small><b id="sWait">–</b></a>
-              <a class="stat" href="/pages/orders/order-queue.html?tab=processing"><small>คุณกำลังคีย์</small><b id="sMine">–</b></a>
-              <a class="stat" href="/pages/orders/order-queue.html?tab=returned"><small>ตีกลับ รอเซลแก้</small><b id="sRet">–</b></a>
-              <a class="stat" href="/pages/orders/order-queue.html?tab=keyed"><small>คีย์เสร็จวันนี้</small><b id="sDone">–</b></a>
-              <div class="stat" id="sOldBox"><small>รอนานสุด</small><b id="sOld">–</b></div>
+              <a class="stat" href="/pages/orders/order-queue.html?tab=submitted"><small>ใบจากเซลค้าง (แบบเดิม)</small><b id="sWait">–</b></a>
+              <a class="stat" href="/pages/orders/coord-book.html?status=wait"><small>รอใส่เลขบิล (ของฉัน)</small><b id="sMine">–</b></a>
+              <a class="stat" href="/pages/orders/order-queue.html?tab=returned"><small>ตีกลับ รอเซลแก้ (แบบเดิม)</small><b id="sRet">–</b></a>
+              <a class="stat" href="/pages/orders/coord-book.html"><small>เปิดบิลแล้ววันนี้</small><b id="sDone">–</b></a>
+              <div class="stat" id="sOldBox"><small>ใบเดิมรอนานสุด</small><b id="sOld">–</b></div>
             </div>
 
-            <!-- แอป (17 ธ.ค. 69) -->
+            <!-- แอป (21 ธ.ค. 69 รอบ 2: คีย์ใบเอง · นัดส่ง · ข้อมูลร้าน · ดูเคลม · ราคา/สต็อกเร็วๆ นี้) -->
             <div class="appsbox">
-              <div class="ag"><h4><i style="background:#2563EB"></i>งานใบสั่งซื้อ</h4><div class="ics">
-                <a class="ap" href="/pages/orders/order-queue.html"><span class="ic" style="background:#DBEAFE;color:#1D4ED8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span class="b" id="apQueue" hidden>0</span>คิวใบสั่งซื้อ</a>
-                <a class="ap" href="/pages/orders/coord-lookup.html?tab=history"><span class="ic" style="background:#E0E7FF;color:#4338CA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4M11 8v3l2 2"/></svg></span>ประวัติการสั่ง</a>
+              <div class="ag"><h4><i style="background:#2563EB"></i>งานใบสั่งขาย</h4><div class="ics">
+                <a class="ap" href="/pages/orders/coord-entry.html"><span class="ic" style="background:#DBEAFE;color:#1D4ED8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>คีย์ใบสั่งขาย</a>
+                <a class="ap" href="/pages/orders/coord-book.html"><span class="ic" style="background:#E0E7FF;color:#4338CA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></span>สมุดใบสั่งขาย</a>
+                <a class="ap" href="/pages/orders/coord-ship.html"><span class="ic" style="background:#CFFAFE;color:#0E7490"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></span>นัดส่ง</a>
               </div></div>
               <div class="sep"></div>
-              <div class="ag"><h4><i style="background:#0D9488"></i>ข้อมูลอ้างอิง (ดูอย่างเดียว)</h4><div class="ics">
+              <div class="ag"><h4><i style="background:#16A34A"></i>ร้านค้า</h4><div class="ics">
+                <a class="ap" href="/pages/orders/coord-shops.html"><span class="ic" style="background:#DCFCE7;color:#15803D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span>ข้อมูลร้าน</a>
+                <a class="ap" href="/pages/orders/coord-claims.html"><span class="ic" style="background:#FFEDD5;color:#C2410C"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4"/></svg></span>สินค้าส่งเคลม</a>
+              </div></div>
+              <div class="sep"></div>
+              <div class="ag"><h4><i style="background:#0D9488"></i>ข้อมูลอ้างอิง</h4><div class="ics">
                 <a class="ap" href="/pages/orders/coord-lookup.html?tab=products"><span class="ic" style="background:#CCFBF1;color:#0F766E"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v12H4zM8 7V5h8v2M8 12h2M8 15h5"/></svg></span>สินค้า + รหัส Express</a>
-                <a class="ap" href="/pages/orders/coord-lookup.html?tab=shops"><span class="ic" style="background:#DCFCE7;color:#15803D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span>ข้อมูลร้านค้า</a>
+                <span class="ap" style="opacity:.55;cursor:default" title="เร็วๆ นี้"><span class="ic" style="background:#F1F5F9;color:#64748B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span>ราคา / โปรโมชัน<small style="display:block;font-size:11px;color:#94A3B8">เร็วๆ นี้</small></span>
+                <span class="ap" style="opacity:.55;cursor:default" title="เร็วๆ นี้"><span class="ic" style="background:#F1F5F9;color:#64748B"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg></span>เช็กสต็อก<small style="display:block;font-size:11px;color:#94A3B8">เร็วๆ นี้</small></span>
               </div></div>
               <div class="sep"></div>
               <div class="ag"><h4><i style="background:#DB2777"></i>สื่อสาร</h4><div class="ics">
@@ -79,7 +90,7 @@
             </div>
             <div class="sales" id="salesCards"></div>
 
-            <div class="sech"><h3>ช่วยดูแทนเพื่อน</h3><span class="muted">เมื่อเพื่อนลาหรือคิวล้น เปิดคิวของเพื่อนแล้วรับงานได้</span></div>
+            <div class="sech" id="helpHead"><h3>ช่วยดูแทนเพื่อน</h3><span class="muted">เมื่อเพื่อนลาหรือคิวล้น เปิดคิวของเพื่อนแล้วรับงานได้</span></div>
             <div class="help" id="helpList"><div class="empty">กำลังโหลด...</div></div>
           </div>
 
@@ -96,7 +107,7 @@
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
     <script src="/js/pages/orders/orders-common.js"></script>
-    <script src="/js/pages/orders/coord-common.js"></script>
+    <script src="/js/pages/orders/coord-common.js?v=20261222e"></script>
     <script src="/js/pages/orders/coord-home.js"></script>
   </body>
 </html>

@@ -97,11 +97,11 @@ function renderScope() {
     pills.push(`<button class="pill on other" data-scope="${team.isAdmin ? "all" : "mine"}" type="button" title="กลับไปคิวของฉัน">${soEsc(scopeLabel(scope))} <i>${openOf(inScope)}</i> <span class="x">✕</span></button>`);
   }
   const opts = [
-    ...team.coords.filter((c) => c.id !== me.id).map((c) => `<option value="coord:${c.id}">คิวของ ${soEsc(czName(c))} (${team.salesOf(c.id).length} เซล)</option>`),
+    ...team.coords.filter((c) => c.id !== me.id && team.isAdmin).map((c) => `<option value="coord:${c.id}">คิวของ ${soEsc(czName(c))} (${team.salesOf(c.id).length} เซล)</option>`),
     `<option value="none">เซลที่ยังไม่มีผู้ดูแล</option>`,
-    team.isAdmin ? "" : `<option value="all">ทุกคน</option>`,
+    team.isAdmin ? "" : `<option value="all">ทุกคนที่ฉันเห็น</option>`,
   ].join("");
-  pills.push(`<select class="pill add" id="otherSel" aria-label="ดูคิวของเพื่อน"><option value="">${team.isAdmin ? "+ เลือกคิว" : "+ ของเพื่อน"}</option>${opts}</select>`);
+  pills.push(`<select class="pill add" id="otherSel" aria-label="ดูคิวอื่น"><option value="">${team.isAdmin ? "+ เลือกคิว" : "+ คิวอื่น"}</option>${opts}</select>`);
   box.innerHTML = pills.join("");
 }
 

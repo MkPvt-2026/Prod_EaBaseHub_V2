@@ -1,0 +1,109 @@
+/* ============================================================
+   rt-calm.css — หน้ารายงานเข้าร้าน ชุดเดียวกับหน้าการตลาด (18 ธ.ค. 69)
+   โหลดต่อจาก reportTracker.css (สไตล์หน้าต่างรายละเอียดเดิม) และ mk-calm.css
+   ============================================================ */
+
+body.rtz { background: var(--bg); color: #0F172A; }
+.rtz h4 { margin: 0; }
+
+/* ---------- ปุ่ม: mk-calm .btn โหลดทีหลัง → คืนสีปุ่มเดิมในหน้าต่างรายละเอียด ---------- */
+.rtz .btn-primary, .rtz .btn-success { background: var(--c); border-color: var(--c); color: #fff; }
+.rtz .btn-primary:hover, .rtz .btn-success:hover { background: var(--ch); box-shadow: none; }
+.rtz .btn-secondary, .rtz .btn-close { background: #fff; border-color: var(--line); color: #475569; }
+.rtz .btn-secondary:hover, .rtz .btn-close:hover { background: #F8FAFC; color: #0F172A; }
+.rtz .btn-plan-form, .rtz .btn-actual-form { background: #fff; border: 1px solid var(--bd); color: var(--c); }
+.rtz .btn-plan-form:hover, .rtz .btn-actual-form:hover { background: var(--soft); box-shadow: none; }
+.rtz .btn-delete { color: var(--dn); }
+
+/* ---------- ตัวเลข (กดเพื่อกรอง) ---------- */
+.rtz .rt-kpi { text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.rtz .rt-kpi:hover { border-color: var(--bd); }
+.rtz .rt-kpi.active { background: var(--soft); border-color: var(--bd); }
+.rtz .rt-kpi.active small, .rtz .rt-kpi.active b { color: var(--c); }
+.rtz .rt-kpi[data-status="unread"] b { color: var(--c); }
+
+/* ---------- แถบช่วงเวลา ---------- */
+.rtz .rt-fbar { flex-wrap: wrap; row-gap: 8px; }
+.rtz .rt-fbar .pills button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; font: inherit; font-size: 13.5px; color: #475569; cursor: pointer; white-space: nowrap; }
+.rtz .rt-fbar .pills button:hover { background: #F8FAFC; }
+.rtz .rt-fbar .pills button.active { background: var(--soft); color: var(--tx); font-weight: 500; }
+.rtz .rt-fbar .sel { max-width: 200px; }
+.rtz .rt-menu { position: relative; }
+.rtz .rt-menu > summary { list-style: none; }
+.rtz .rt-menu > summary::-webkit-details-marker { display: none; }
+.rtz .rt-menu-list { position: absolute; right: 0; top: calc(100% + 6px); background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(15, 23, 42, .1); padding: 6px; z-index: 40; min-width: 240px; display: flex; flex-direction: column; }
+.rtz .rt-menu-list > button { border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 8px; font: inherit; font-size: 13.5px; color: #334155; cursor: pointer; }
+.rtz .rt-menu-list > button:hover { background: var(--soft); color: var(--tx); }
+.rtz .rt-dates-menu .rt-menu-list { left: 0; right: auto; gap: 8px; padding: 12px; }
+.rtz .rt-dates label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mut); }
+.rtz .rt-dates input { height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13.5px; }
+.rtz .rt-dates .quick-range-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px; font: inherit; font-size: 13px; color: #475569; cursor: pointer; }
+.rtz .rt-dates .quick-range-btn.active { background: var(--soft); border-color: var(--bd); color: var(--tx); }
+.rtz .rt-round-info:empty { display: none; }
+.rtz .rt-round-info { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; margin: 0 !important; }
+
+/* ---------- ทีมเซล + รายการ ---------- */
+.rtz .rt-body { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 14px; align-items: start; }
+.rtz .rt-hd { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line2); }
+.rtz .rt-hd h4 { font-size: 15px; font-weight: 500; }
+.rtz .rt-hd .muted { font-size: 12.5px; }
+.rtz .rt-hd .sp { flex: 1; }
+.rtz .rt-team { position: sticky; top: 0; max-height: calc(100dvh - 56px - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.rtz .rt-team-list { overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.rtz .rt-tm { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 0; background: none; width: 100%; text-align: left; font: inherit; color: inherit; }
+.rtz .rt-tm:hover { background: #F8FAFC; }
+.rtz .rt-tm.on { background: var(--soft); }
+.rtz .rt-tm.on .nm { color: var(--tx); }
+.rtz .rt-tm.is-empty { opacity: .55; }
+.rtz .rt-tm .av { width: 34px; height: 34px; font-size: 14px; }
+.rtz .rt-tm .av.g { background: #ECFDF5; color: #166534; }
+.rtz .rt-tm .av.y { background: #FEF3C7; color: #92400E; }
+.rtz .rt-tm .nm { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtz .rt-tm .nm small { display: block; font-weight: 400; font-size: 12px; color: var(--mut); }
+.rtz .rt-tm .n { background: var(--c); color: #fff; font-size: 12px; min-width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; padding: 0 6px; }
+.rtz .rt-tm .tbl { border: 0; background: none; color: #94A3B8; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.rtz .rt-tm .tbl:hover { background: #fff; color: var(--c); }
+
+.rtz .rt-list { min-height: 200px; }
+.rtz .rt-views button { border: 0; background: none; padding: 5px 12px; border-radius: 8px; font: inherit; font-size: 13px; color: #475569; cursor: pointer; }
+.rtz .rt-views button.active { background: var(--soft); color: var(--tx); font-weight: 500; }
+.rtz .rt-tb tbody tr { cursor: pointer; }
+.rtz .rt-tb tbody tr:hover td { background: #F8FAFC; }
+.rtz .rt-tb td { padding: 10px 14px; }
+.rtz .rt-tb .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: transparent; }
+.rtz .rt-tb tr.un .dot { background: var(--c); }
+.rtz .rt-tb .d { font-weight: 400; }
+.rtz .rt-tb td.nw .m { padding-left: 14px; }
+.rtz .rt-tb .pr { color: #334155; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rtz .rt-st { font-size: 12px; padding: 2px 9px; border-radius: 999px; background: #F1F5F9; color: #64748B; white-space: nowrap; }
+.rtz .rt-st.un { background: var(--soft); color: var(--c); }
+.rtz .rt-cm { display: inline-flex; align-items: center; gap: 3px; font-size: 12.5px; color: var(--mut); margin-left: 6px; }
+.rtz .rt-cm.new { color: var(--c); font-weight: 500; }
+.rtz .rt-empty { padding: 26px 16px; text-align: center; color: var(--mut); font-size: 13.5px; }
+.rtz .rt-hint { padding: 10px 16px; font-size: 13px; color: var(--mut); }
+.rtz .pagination { padding: 10px; margin: 0; }
+.rtz .page-btn { border: 1px solid var(--line); background: #fff; color: #475569; border-radius: 8px; }
+.rtz .page-btn.active { background: var(--soft); border-color: var(--bd); color: var(--tx); }
+.rtz .sales-quick-pick { padding: 10px 14px 14px; }
+.rtz .quick-pick-card { border: 1px solid var(--line); box-shadow: none; }
+.rtz .quick-pick-card.has-unread { border-left: 1px solid var(--line); border-color: var(--bd); }
+
+/* ---------- หน้าต่างเดิม: โทนนุ่ม ไม่มีแถบสีด้านซ้าย ---------- */
+.rtz .modal { background: rgba(15, 23, 42, .35); backdrop-filter: none; }
+.rtz .modal-content { border-radius: 16px; border-color: var(--line); box-shadow: 0 20px 50px rgba(15, 23, 42, .18); }
+.rtz .comment-item, .rtz .comment-item.comment-admin { border-left: 1px solid var(--line); }
+.rtz .sales-table tbody tr.row-unread, .rtz .sales-table tbody tr.row-unread td:first-child { border-left: 0; }
+.rtz .sales-table tbody tr.row-unread td { background: #F8FBFF; }
+.rtz .modal-body .info-section { border-left: 0; }
+.rtz .report-item.unread { border-left: 0; }
+.rtz .toast { z-index: 10001; }
+
+@media (max-width: 1023px) {
+  .rtz .rt-body { grid-template-columns: minmax(0, 1fr); }
+  .rtz .rt-team { position: static; max-height: 260px; }
+  .rtz .rt-tb .pr { max-width: 160px; }
+}
+
+/* ป้ายช่วงวันที่ในปุ่ม (ลบสไตล์ป้ายเดิม) */
+.rtz .rt-dates-menu .date-range-label { background: none; border: 0; padding: 0; color: inherit; font-size: 13.5px; font-weight: 400; box-shadow: none; }
+.rtz .rt-fbar #filterTripRound { max-width: 190px; }

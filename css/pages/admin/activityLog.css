@@ -1,0 +1,62 @@
+/* activityLog.css — หน้าบันทึกการใช้งาน (ใช้คู่กับ admin-shell.css) */
+.al [hidden] { display: none !important; }
+.al-tabs { display: flex; gap: 4px; padding: 4px; background: var(--as-panel); border: 1px solid var(--as-line); border-radius: 12px; }
+.al-tabs button { height: 34px; padding: 0 16px; border: 0; border-radius: 9px; background: none; color: var(--as-label); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.al-tabs button[aria-selected="true"] { background: var(--as-acbg); color: var(--as-ac); }
+
+.al-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.al-grid.has-detail { grid-template-columns: minmax(0, 1fr) 340px; }
+
+.al-bar { display: flex; gap: 8px; padding: 12px; }
+.al-bar input, .al-bar select, .al-dates input { height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-bg); color: var(--as-text); font: inherit; font-size: 14px; color-scheme: dark; }
+.al-bar input { flex: 1; min-width: 0; }
+.al-bar select { max-width: 160px; }
+.al-bar .as-btn { height: 40px; }
+.al-bar :focus-visible, .al-dates :focus-visible, .al-tabs :focus-visible { outline: 2px solid var(--as-ac); outline-offset: 1px; }
+.al-dates { display: flex; gap: 14px; padding: 0 12px 12px; color: var(--as-label); font-size: 13.5px; }
+.al-dates input { margin-left: 6px; }
+
+.al-wrap { overflow-x: auto; border-top: 1px solid var(--as-line); }
+.al-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.al-table th { padding: 9px 12px; text-align: left; font-weight: 400; font-size: 12.5px; color: var(--as-label); border-bottom: 1px solid var(--as-line); white-space: nowrap; }
+.al-table td { padding: 8px 12px; border-bottom: 1px solid var(--as-line); color: var(--as-text); white-space: nowrap; vertical-align: middle; }
+.al-table td b { display: block; font-weight: 500; }
+.al-table td small { font-size: 12px; color: var(--as-label); }
+.al-table .num { font-variant-numeric: tabular-nums; }
+.al-table .w { white-space: normal; overflow-wrap: anywhere; }
+.al-table .del { color: var(--as-bad); }
+.al-table .dim { color: var(--as-label); }
+.al-table .day td { padding: 7px 12px; font-size: 12.5px; color: var(--as-label); background: var(--as-panel2); }
+.al-table tr[data-id] { cursor: pointer; }
+.al-table tr[data-id]:not(.is-sel):hover td { background: rgba(255, 255, 255, 0.03); }
+.al-table tr[data-id]:focus-visible { outline: 2px solid var(--as-ac); outline-offset: -2px; }
+.al-table tr.is-sel td { background: var(--as-acbg); }
+
+.al-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 8px 14px; font-size: 12.5px; color: var(--as-label); }
+
+.al-detail { position: sticky; top: 14px; max-height: calc(100dvh - 28px); overflow-y: auto; box-sizing: border-box; }
+.al-dt { padding: 0 16px 16px; color: var(--as-text); }
+.al-dt dl { display: grid; grid-template-columns: 62px 1fr; gap: 5px 10px; margin: 0 0 12px; font-size: 13.5px; }
+.al-dt dt { color: var(--as-label); }
+.al-dt dd { margin: 0; overflow-wrap: anywhere; }
+.al-ch { padding: 10px 0; border-top: 1px solid var(--as-line); font-size: 14px; overflow-wrap: anywhere; }
+.al-ch small { display: block; margin-bottom: 3px; font-size: 12.5px; color: var(--as-label); }
+.al-ch s { color: var(--as-label); }
+.al-ch i { padding: 0 6px; font-style: normal; color: var(--as-label); }
+.al-dt .as-btn { width: 100%; box-sizing: border-box; margin-top: 4px; }
+
+/* แนวตั้ง / มือถือ: รายละเอียดลอยทับ ตัวกรองขึ้นบรรทัดใหม่ */
+@media (max-width: 1000px) {
+  .al-grid.has-detail { grid-template-columns: minmax(0, 1fr); }
+  .al-detail { position: fixed; z-index: 400; top: auto; left: 12px; right: 12px; bottom: 12px; max-height: 75dvh; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+  .al-bar { flex-wrap: wrap; }
+  .al-bar input { flex: 1 0 100%; }
+  .al-bar select { flex: 1; min-width: 110px; max-width: none; }
+}
+@media (max-width: 600px) {
+  .al-tabs { order: 3; width: 100%; box-sizing: border-box; }
+  .al-tabs button { flex: 1; }
+  .al-table .hide-s { display: none; }
+  .al-table td, .al-table th { padding-left: 8px; padding-right: 8px; }
+  .al-table td { white-space: normal; }
+}

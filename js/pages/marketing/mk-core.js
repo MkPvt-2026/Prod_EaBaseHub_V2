@@ -48,6 +48,11 @@
 
   // ---------- ไอคอน ----------
   const ICON = {
+    myshop: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M5.5 12v8h13v-8M9.5 17.5a2.5 2.5 0 0 1 5 0"/><circle cx="12" cy="14" r="1.6"/>',
+    cart: '<path d="M3 4h2l2.2 10.5h10.6L20 7H6.2M9 19.5h.01M17 19.5h.01"/>',
+    visit: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M9 14l2 2 4-4"/>',
+    claim: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01"/>',
+    mychart: '<path d="M5 20V13M10 20V9M15 20v-4M20 20V6M4 20h17"/>',
     home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
     store: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-5h4v5"/>',
     people: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c1.8.9 3 2.9 3 5.6"/>',
@@ -73,14 +78,21 @@
 
   // เมนูซ้าย (ซ่อนเมนูที่ role ไม่มีสิทธิ์อัตโนมัติ: auth.js)
   const RAIL = [
-    { k: "home", href: "/pages/marketing/marketingHome.html", tip: "ภาพรวมการขาย" },
+    { sec: "ดูแลทีม" },
+    { k: "home", href: "/pages/marketing/marketingHome.html?scope=team", tip: "ภาพรวมการขาย" },
     { k: "store", href: "/pages/marketing/mk-shops.html", tip: "วิเคราะห์ร้านค้า" },
     { k: "people", href: "/pages/marketing/mk-sales.html", tip: "ผลงานเซล" },
     { k: "box", href: "/pages/marketing/mk-products.html", tip: "วิเคราะห์สินค้า" },
     { k: "check", href: "/pages/marketing/mk-approvals.html", tip: "งานอนุมัติ" },
-    { k: "report", href: "/pages/reports/reportTracker.html", tip: "รายงานเข้าร้าน" },
+    { k: "report", href: "/pages/reports/reportTracker.html", tip: "รายงานเข้าร้านของทีม" },
     { k: "mega", href: "/pages/marketing/announcements.html", tip: "ประชาสัมพันธ์" },
     { k: "upload", href: "/pages/components/importData.html", tip: "นำเข้ายอดขาย" },
+    { sec: "ของฉัน" },
+    { k: "myshop", href: "/pages/forms/shopUser.html", tip: "ร้านค้าของฉัน" },
+    { k: "cart", href: "/pages/orders/my-orders.html", tip: "ใบสั่งขายของฉัน" },
+    { k: "visit", href: "/pages/reports/report.html", tip: "รายงานเยี่ยมร้าน" },
+    { k: "claim", href: "/pages/forms/formClaim.html", tip: "แจ้งเคลม" },
+    { k: "mychart", href: "/pages/marketing/marketingHome.html?scope=mine", tip: "ยอดขายของฉัน" },
   ];
   // ผู้บริหาร: เมนูของผู้บริหาร + หน้าชุดเดียวกับ Manager (ใต้เส้นคั่น) — ใช้ทั้งหน้าผู้บริหารและหน้าภาพรวมการขาย
   const RAIL_EXEC = [
@@ -134,7 +146,7 @@
     const act = ex && !/\/pages\/executive\//.test(location.pathname) ? (EXEC_ACTIVE[_active] || _active) : _active;
     const homeHref = ex ? "/pages/executive/executive-Hub.html" : "/pages/marketing/marketingHome.html";
     rail.innerHTML = `<a class="logo" href="${homeHref}" title="หน้าแรก"><img src="/assets/icons/icon-192.png" alt="EABaseHub"></a>` +
-      list.map((r) => (r.sep ? '<span class="sep" aria-hidden="true"></span>' : `<a href="${r.href}" class="mk-tip${r.k === act ? " on" : ""}" data-tip="${r.tip}" aria-label="${r.tip}">${icon(r.k)}</a>`)).join("") +
+      list.map((r) => (r.sec ? `<span class="sec" aria-hidden="true">${r.sec}</span>` : r.sep ? '<span class="sep" aria-hidden="true"></span>' : `<a href="${r.href}" class="mk-tip${r.k === act ? " on" : ""}" data-tip="${r.tip}" aria-label="${r.tip}">${icon(r.k)}</a>`)).join("") +
       `<span class="sp"></span><button type="button" class="mk-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ" id="mkLogout">${icon("out")}</button>`;
     $("mkLogout").addEventListener("click", () => { if (typeof logout === "function") logout(); else location.href = "/pages/auth/login.html"; });
   }
@@ -158,9 +170,11 @@
       const p = r && r.profile;
       if (p) {
         MK.user = { id: p.id, role: typeof normalizeRole === "function" ? normalizeRole(p.role) : p.role, name: p.display_name || p.full_name || p.username || "" };
+        MK.myCode = String(p.express_sales_code || "").trim(); // รหัสเซลใน Express ของคนนี้ (sql/migrations/020)
       }
     } catch (e) { console.warn("profile:", e); }
     const nm = MK.user.name || "ผู้ใช้";
+    scopeUi();
     if ($("mkMeName")) $("mkMeName").textContent = nm;
     const ua = $("userAvatar"); // หน้าผู้บริหาร: ใส่อักษรแรกถ้าหน้ายังไม่ได้ใส่
     if (ua && !$("mkMeAv") && /^\?$|^$/.test(ua.textContent.trim())) ua.textContent = nm.replace(/^(นางสาว|นาย|นาง|คุณ)\s*/, "").trim().charAt(0) || "?";
@@ -223,10 +237,33 @@
   // ======================================================
   const FKEY = "mk-filter-v1";
   MK.PERIODS = [["7d", "7 วัน"], ["month", "เดือนนี้"], ["lastmonth", "เดือนก่อน"], ["quarter", "ไตรมาสนี้"], ["year", "ปีนี้"]];
-  MK.filter = (() => { try { return Object.assign({ period: "month", sales: "" }, JSON.parse(sessionStorage.getItem(FKEY) || "{}")); } catch (e) { return { period: "month", sales: "" }; } })();
+  MK.filter = (() => { try { return Object.assign({ period: "month", sales: "", scope: "team" }, JSON.parse(sessionStorage.getItem(FKEY) || "{}")); } catch (e) { return { period: "month", sales: "", scope: "team" }; } })();
   const qp = new URLSearchParams(location.search);
   if (qp.get("sales") !== null) MK.filter.sales = qp.get("sales");
-  MK.saveFilter = () => { try { sessionStorage.setItem(FKEY, JSON.stringify({ period: MK.filter.period, sales: MK.filter.sales })); } catch (e) { /* ignore */ } };
+  if (["team", "mine", "all"].includes(qp.get("scope"))) MK.filter.scope = qp.get("scope");
+  MK.saveFilter = () => { try { sessionStorage.setItem(FKEY, JSON.stringify({ period: MK.filter.period, sales: MK.filter.sales, scope: MK.filter.scope })); } catch (e) { /* ignore */ } };
+  // ขอบเขตยอด: ใช้เฉพาะ Manager / การตลาด (role อื่นเห็นทั้งหมดเสมอ)
+  const SCOPE_ROLES = ["manager", "marketing"];
+  MK.myCode = "";
+  MK.scope = () => (SCOPE_ROLES.includes(MK.user.role || window.EA_ROLE) ? MK.filter.scope || "team" : "all");
+  MK.SCOPES = [["team", "ทีมเซล"], ["mine", "ของฉัน"], ["all", "รวมทั้งหมด"]];
+  function scopeUi() {
+    const box = $("mkScope");
+    const ok = SCOPE_ROLES.includes(MK.user.role || window.EA_ROLE);
+    if (box) box.hidden = !ok;
+    const mine = box && box.querySelector('[data-s="mine"]');
+    if (mine && !MK.myCode) mine.title = "ยังไม่ได้ตั้งรหัสเซล Express ของคุณ (profiles.express_sales_code) — ให้แอดมินตั้งค่าก่อน";
+    const ss = $("mkSalesSel"); if (ss) ss.hidden = ok && MK.scope() === "mine";
+    let hint = $("mkScopeHint");
+    const need = ok && MK.scope() === "mine" && !MK.myCode && MK.user.id;
+    if (need && !hint) {
+      hint = document.createElement("div"); hint.id = "mkScopeHint"; hint.className = "mk-hint";
+      hint.textContent = "ยังแสดงยอดของคุณไม่ได้ เพราะยังไม่ได้ผูกรหัสเซลใน Express กับบัญชีนี้ ให้แอดมินรัน sql/migrations/020 แล้วใส่รหัสเซลของคุณ";
+      document.querySelector(".fbar")?.insertAdjacentElement("afterend", hint);
+    }
+    if (hint) hint.hidden = !need;
+  }
+  MK._scopeUi = scopeUi;
 
   // ช่วงเวลา + ช่วงเปรียบเทียบ (anchor = วันที่ล่าสุดที่มียอดขาย)
   MK.range = function (period, anchor) {
@@ -245,6 +282,7 @@
   MK.filterBar = function (el, opts, onChange) {
     el.classList.add("fbar");
     el.innerHTML = `<div class="pills" role="tablist">${MK.PERIODS.map(([k, t]) => `<button type="button" data-p="${k}" class="${k === MK.filter.period ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="pills" id="mkScope" role="tablist" aria-label="ขอบเขตยอด" hidden>${MK.SCOPES.map(([k, t]) => `<button type="button" data-s="${k}" class="${k === (MK.filter.scope || "team") ? "on" : ""}">${t}</button>`).join("")}</div>
       ${opts.sales ? `<select class="sel" id="mkSalesSel" aria-label="เซล"><option value="">ทุกเซล</option></select>` : ""}
       ${opts.extra || ""}<span class="rng" id="mkRng"></span><span class="sp"></span>
       ${opts.excel ? `<button type="button" class="btn g" id="mkExcel">${icon("down")}Excel</button>` : ""}`;
@@ -253,6 +291,13 @@
       el.querySelectorAll(".pills button").forEach((x) => x.classList.toggle("on", x === b));
       onChange();
     }));
+    el.querySelectorAll("#mkScope button").forEach((b) => b.addEventListener("click", () => {
+      MK.filter.scope = b.dataset.s; if (b.dataset.s === "mine") MK.filter.sales = ""; MK.saveFilter();
+      el.querySelectorAll("#mkScope button").forEach((x) => x.classList.toggle("on", x === b));
+      if ($("mkSalesSel")) $("mkSalesSel").value = MK.filter.sales;
+      scopeUi(); onChange();
+    }));
+    scopeUi();
     const ss = $("mkSalesSel");
     if (ss) ss.addEventListener("change", () => { MK.filter.sales = ss.value; MK.saveFilter(); onChange(); });
     if (opts.excel && $("mkExcel")) $("mkExcel").addEventListener("click", opts.excel);
@@ -337,16 +382,28 @@
   };
   const _q = new Map();
   MK.q = function (fn, a, b, sales) {
-    const key = `${fn}|${a}|${b}|${sales || ""}`;
+    // ขอบเขต (Manager): ทีมเซล = ไม่รวมยอดรหัสเซลของฉัน · ของฉัน = เฉพาะรหัสของฉัน · รวม = ทั้งหมด
+    let exclude = null;
+    const sc = MK.scope();
+    if (sc === "mine") sales = MK.myCode || "__no_code__";
+    else if (sc === "team" && !sales && MK.myCode) exclude = MK.myCode;
+    const key = `${fn}|${a}|${b}|${sales || ""}|${exclude || ""}`;
     if (_q.has(key)) return _q.get(key);
     const p = (async () => {
-      if (MK.rpcReady !== false) {
-        const { data, error } = await sb().rpc(fn, { p_from: a, p_to: b, p_sales: sales || null });
+      const useRpc = MK.rpcReady !== false && (!exclude || MK.rpcExcludeReady !== false);
+      if (useRpc) {
+        const args = { p_from: a, p_to: b, p_sales: sales || null };
+        if (exclude) args.p_exclude = exclude; // ต้องรัน sql/migrations/020 (ฟังก์ชันรุ่นที่ตัดรหัสเซลออกได้)
+        const { data, error } = await sb().rpc(fn, args);
         if (!error) { MK.rpcReady = true; return (data || []).map(numify); }
-        if (/function|PGRST202|42883|schema cache/i.test(`${error.code} ${error.message}`)) { MK.rpcReady = false; console.info("mk: ยังไม่ได้ติดตั้ง sql/marketing_dashboard.sql → คำนวณในเครื่อง"); }
-        else throw error;
+        if (/function|PGRST202|42883|schema cache/i.test(`${error.code} ${error.message}`)) {
+          if (exclude) { MK.rpcExcludeReady = false; console.info("mk: ยังไม่ได้รัน 020 → ตัดยอดของฉันในเครื่อง"); }
+          else { MK.rpcReady = false; console.info("mk: ยังไม่ได้ติดตั้ง sql/marketing_dashboard.sql → คำนวณในเครื่อง"); }
+        } else throw error;
       }
-      return LOCAL[fn](await rawRows(a, b, sales));
+      let rows = await rawRows(a, b, sales);
+      if (exclude) rows = rows.filter((r) => r.sales_code !== exclude);
+      return LOCAL[fn](rows);
     })();
     _q.set(key, p); p.catch(() => _q.delete(key));
     return p;
@@ -355,6 +412,7 @@
 
   // วันที่ซื้อครั้งแรก/ล่าสุด (ทั้งหมด · ไม่มี SQL → ใช้ข้อมูล 13 เดือนล่าสุดแทน)
   MK.customerSpan = async function (sales, anchor) {
+    if (MK.scope() === "mine") sales = MK.myCode || "__no_code__";
     if (MK.rpcReady !== false) {
       const { data, error } = await sb().rpc("mk_customer_span", { p_sales: sales || null });
       if (!error) { MK.rpcReady = true; return (data || []).map((r) => ({ customer_code: r.customer_code, first: String(r.first_date).slice(0, 10), last: String(r.last_date).slice(0, 10) })); }
@@ -411,7 +469,9 @@
     return p;
   };
   // การเข้าร้าน 1 ครั้ง = เซล × ร้าน × วัน
-  MK.visits = (rows) => { const m = new Map(); rows.forEach((r) => { const k = `${r.sale_id}|${r.shop_id}|${r.day}`; if (!m.has(k)) m.set(k, { sale_id: String(r.sale_id), shop_id: r.shop_id == null ? null : String(r.shop_id), day: r.day }); }); return [...m.values()]; };
+  MK.visits = (rows) => { const m = new Map(); const sc = MK.scope(), me = String(MK.user.id || ""); rows.forEach((r) => {
+    if (me && sc === "team" && String(r.sale_id) === me) return; // รายงานของฉันไม่ปนกับทีม
+    if (sc === "mine" && String(r.sale_id) !== me) return; const k = `${r.sale_id}|${r.shop_id}|${r.day}`; if (!m.has(k)) m.set(k, { sale_id: String(r.sale_id), shop_id: r.shop_id == null ? null : String(r.shop_id), day: r.day }); }); return [...m.values()]; };
 
   // จับคู่เซลในยอดขาย (sales_name) กับโปรไฟล์ (display_name)
   MK.salesProfileMap = function (master, salesRows) {

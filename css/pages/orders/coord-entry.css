@@ -187,3 +187,128 @@
   .ke-book .bh .ke-chip { padding: 4px 9px; }
   .kb-sum .k b { font-size: 19px; }
 }
+
+/* =====================================================
+   นัดส่ง · ข้อมูลร้าน · สินค้าส่งเคลม (21 ธ.ค. 69 รอบ 2)
+   ===================================================== */
+.sp-date { height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; outline: none; background: #fff; }
+.sp-date:focus, .sp-by:focus, .sp-other:focus { border-color: var(--c); box-shadow: 0 0 0 3px var(--soft); }
+.sp-date.set { border-color: #BFDBFE; background: var(--soft); color: var(--tx); }
+.sp-by { height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; background: #fff; outline: none; }
+.sp-other { height: 32px; width: 130px; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; margin-left: 6px; outline: none; }
+.sp-quick { border: 0; background: none; color: var(--c); font-size: 12.5px; cursor: pointer; padding: 0 0 0 8px; white-space: nowrap; }
+.sp-want { font-size: 12px; color: var(--mut); }
+
+.cs { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
+.cl { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 14px; flex: 1; min-height: 0; }
+.cs-list { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.cs-lh { padding: 12px 14px; display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+.cs-items { flex: 1; overflow: auto; min-height: 0; }
+.cs-it { padding: 10px 14px; border-top: 1px solid var(--line2); cursor: pointer; }
+.cs-it:first-child { border-top: 0; }
+.cs-it:hover { background: #FAFBFC; }
+.cs-it.on { background: #F8FAFF; }
+.cs-it b { font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-it span { font-size: 12px; color: var(--mut); }
+.cs-det { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow: auto; }
+.cs-hd { display: flex; align-items: flex-start; gap: 10px; }
+.cs-hd h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.cs-hd .sp { flex: 1; }
+.cs-kv { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+.cs-kv dl { align-content: start; margin: 0; display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 6px 10px; font-size: 13.5px; }
+.cs-kv dt { color: var(--mut); }
+.cs-kv dd { margin: 0; }
+.cs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.cs-tabs button { border: 0; background: none; padding: 8px 12px; font-size: 13.5px; color: var(--mut); cursor: pointer; white-space: nowrap; }
+.cs-tabs button.on { color: var(--tx); font-weight: 500; box-shadow: inset 0 -2px 0 var(--c); }
+.cs-hist { font-size: 13px; display: flex; flex-direction: column; }
+.cs-hist div { padding: 8px 0; border-bottom: 1px solid var(--line2); }
+.cl-items { display: flex; flex-direction: column; gap: 10px; }
+.cl-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+.cl-item .t { display: flex; gap: 8px; align-items: center; }
+.cl-item .t b { font-weight: 500; flex: 1; }
+.cl-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.cl-tags span { font-size: 12px; background: #F1F5F9; color: #334155; border-radius: 999px; padding: 1px 9px; }
+.cl-ph { display: flex; gap: 6px; flex-wrap: wrap; }
+.cl-ph a { width: 64px; height: 64px; border-radius: 9px; overflow: hidden; background: #E2E8F0; display: block; }
+.cl-ph img { width: 100%; height: 100%; object-fit: cover; }
+.ke-st.blue { background: #EFF6FF; color: #1E40AF; }
+.kb-t tr.click { cursor: pointer; }
+.kb-t tr.click:hover td { background: #FAFBFC; }
+.kb-t tr.on td { background: #F8FAFF; }
+
+@media (max-width: 1500px) {
+  .cs { grid-template-columns: 280px minmax(0, 1fr); }
+  .cl { grid-template-columns: minmax(0, 1fr) 330px; }
+}
+@media (max-width: 1180px) {
+  .kb-t .c-sale, .kb-t .c-n { display: none; }
+  .cs-kv { grid-template-columns: 1fr; gap: 6px; }
+  .cl { grid-template-columns: minmax(0, 1fr) 300px; }
+  .kb-t td, .kb-t th { white-space: nowrap; }
+}
+
+/* หน้าแรกประสานงาน: แอป 4 กลุ่ม ขึ้นบรรทัดใหม่เองเมื่อจอแคบ */
+.appsbox { display: flex !important; flex-wrap: wrap; gap: 14px 30px !important; }
+.appsbox .sep { display: none; }
+.appsbox .ag .ics { gap: 6px; }
+.appsbox .ap { width: 92px; }
+
+/* ---------- 22 ธ.ค. 69: คิวส่ง 7 วัน (ทุกคน) + ใบของคนอื่นดูอย่างเดียว ---------- */
+.sp-days{display:flex;gap:8px;align-items:stretch;padding:10px 16px;border-bottom:1px solid #e7e9ee;background:#fafbfc;overflow-x:auto}
+.sp-days-lb{font-size:12.5px;font-weight:600;line-height:1.35;min-width:84px;align-self:center}
+.sp-day{flex:1 1 0;min-width:86px;border:1px solid #e3e6ec;border-radius:8px;background:#fff;padding:6px 10px;display:flex;flex-direction:column;line-height:1.25}
+.sp-day.today{border-color:#9db4d6;background:#f4f8fd}
+.sp-day small{font-size:11.5px;color:#6b7280}
+.sp-day b{font-size:18px;font-weight:600}
+.sp-day span{font-size:11.5px;color:#6b7280}
+.sp-day em{font-style:normal;font-size:11.5px;color:#2f5f9e}
+.kb-t tr.ro td{color:#6b7280;background:#fcfcfd}
+.kb-t tr.ro td b{color:#4b5563;font-weight:500}
+@media (max-width:1180px){.sp-days{padding:8px 12px;gap:6px}.sp-day{min-width:74px;padding:5px 8px}.sp-day b{font-size:16px}.sp-days-lb{min-width:70px}}
+
+/* ---------- 22 ธ.ค. 69: แก้การแสดงผลหลุด (หน้าคีย์ใบ) ---------- */
+/* วันนัดส่ง: คอลัมน์กว้างตามเนื้อหา ไม่ล้นไปทับสมุดวันนี้ */
+.ke-hd { grid-template-columns: 220px minmax(0, 1fr) 160px auto; }
+.ke-delw { min-width: 0; }
+.ke-del input[type="date"] { height: 32px; width: 150px; font: inherit; font-size: 13px; color: #0F172A; }
+/* แถบล่าง: หมายเหตุ + เลขบิล สูงเท่ากัน ฟอนต์เดียวกัน */
+.ke-foot .ke-in { height: 40px; margin: 0; font: inherit; font-size: 14px; }
+.ke-foot .ke-in.note { flex: 1 1 auto; width: auto; min-width: 160px; max-width: 520px; }
+.ke-foot .ke-in.bill { flex: 0 0 220px; width: 220px; font: inherit; font-size: 14px; letter-spacing: .02em; }
+@media (max-width: 1500px) {
+  .ke-hd { grid-template-columns: 190px minmax(0, 1fr) 150px; }
+  .ke-foot .ke-in.bill { flex-basis: 180px; width: 180px; }
+}
+@media (max-width: 1180px) {
+  .ke-foot .ke-in.note { max-width: 300px; }
+  .ke-foot .ke-in.bill { flex-basis: 150px; width: 150px; }
+}
+
+/* ---------- 22 ธ.ค. 69: รอผลิต ---------- */
+.ke-hd { grid-template-columns: 220px minmax(0, 1fr) 180px auto; }
+.ke-hd #keDate { padding-right: 8px; }
+.sp-wait { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: #334155; margin-left: 6px; cursor: pointer; white-space: nowrap; }
+.sp-wait.on { background: #FFF7ED; border-color: #FED7AA; color: #9A3412; font-weight: 500; }
+@media (max-width: 1500px) { .ke-hd { grid-template-columns: 190px minmax(0, 1fr) 170px; } }
+
+/* ---------- 22 ธ.ค. 69: รอผลิต + วันประมาณ · เลขบิลใต้เลขใบ ---------- */
+.sp-bill { display: block; font-size: 11.5px; color: #166534; margin-top: 2px; }
+.sp-approx { margin-left: 6px; font-size: 12px; color: #9A3412; }
+.sp-date.approx { border-style: dashed; border-color: #FDBA74; background: #FFFBF5; }
+.sp-day .sp-ap { font-style: normal; color: #9A3412; }
+.ke-del input[type="date"].approx { border-style: dashed; border-color: #FDBA74; background: #FFFBF5; }
+
+/* ---------- 22 ธ.ค. 69: ใบของประสานงานคนอื่น = ไฮไลท์สีอ่อน (แทนข้อความ "ของ ...") ---------- */
+.kb-t tr.ro td { background: #EDF2FA; color: #334155; }
+.kb-t tr.ro td b { color: #1E293B; font-weight: 500; }
+.sp-ro-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: #EDF2FA; border: 1px solid #D0DBEC; vertical-align: -1px; margin-right: 6px; }
+
+/* ---------- 22 ธ.ค. 69: สมุดใบสั่งขาย · ช่วงวันที่เป็นดรอปดาวน์ ---------- */
+#kbPeriod { width: auto; min-width: 150px; }
+.kb-range { display: inline-flex; align-items: center; gap: 6px; }
+.kb-range input[type="date"] { height: 40px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; font: inherit; font-size: 13.5px; background: #fff; }
+.kb-range input[type="date"]:focus { border-color: var(--c); box-shadow: 0 0 0 3px var(--soft); outline: none; }
+@media (max-width: 1500px) { .kb-bar .sp + .muted { display: none; } }
+#kbCustom .ke-sel { width: auto; min-width: 110px; }
+#kbCustom .ke-sel:disabled { background: #F8FAFC; color: #94A3B8; }

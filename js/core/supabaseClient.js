@@ -107,3 +107,62 @@ function eaGetMyProfile(force) {
   return _eaProfilePromise;
 }
 window.eaGetMyProfile = eaGetMyProfile;
+
+// ===== 6. บันทึกเข้า-ออกระบบ (หน้า Admin → บันทึกการใช้งาน · sql/migrations/018_activity_log.sql) =====
+// - เปิดหน้าไหนก็ได้หลังเข้าระบบ → แจ้งว่ากำลังใช้งาน ไม่เกิน 1 ครั้งต่อ 5 นาที (รวมทุกแท็บ)
+// - กดออกจากระบบจากหน้าไหนก็ได้ → จดเวลาออกก่อน (รอไม่เกิน 1.5 วินาที เน็ตช้าก็ยังออกได้)
+// - บันทึกไม่สำเร็จ (เช่นยังไม่ได้รัน SQL 018) → ข้ามเงียบ ๆ ไม่กระทบการใช้งาน
+(function eaAccessLog() {
+  const KEY = "eaAccessTouch", EVERY = 5 * 60 * 1000;
+
+  function deviceName() {
+    const u = navigator.userAgent;
+    const app = /Edg\//.test(u) ? "Edge" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Line\//.test(u) ? "LINE"
+      : /Firefox|FxiOS/.test(u) ? "Firefox" : /Chrome|CriOS/.test(u) ? "Chrome" : /Safari/.test(u) ? "Safari" : "เบราว์เซอร์อื่น";
+    const touch = navigator.maxTouchPoints > 1;
+    const os = /iPhone/.test(u) ? "iPhone" : /iPad/.test(u) || (/Macintosh/.test(u) && touch) ? "iPad"
+      : /Android/.test(u) ? (/Mobile/.test(u) ? "Android (มือถือ)" : "Android (แท็บเล็ต)")
+      : /Windows/.test(u) ? "Windows" : /Macintosh/.test(u) ? "Mac"
+      : /Linux/.test(u) && touch ? "Android (แท็บเล็ต)" // Chrome บนแท็บเล็ตที่เปิดโหมดเว็บไซต์เดสก์ท็อป
+      : /Linux|CrOS/.test(u) ? "Linux" : "อุปกรณ์อื่น";
+    return `${app} · ${os}`;
+  }
+  // รหัสการเข้าระบบครั้งนี้ (อยู่ใน token) — เข้าใหม่หรือขึ้นวันใหม่ = จดใหม่ทันที
+  function sessionKey(session) {
+    let sid = session.user.id;
+    try { sid = JSON.parse(atob(session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).session_id || sid; } catch (e) { /* ใช้รหัสผู้ใช้แทน */ }
+    return sid + "|" + new Date().toDateString();
+  }
+  async function touch() {
+    try {
+      if (document.visibilityState === "hidden" || location.pathname.includes("/pages/auth/")) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) return;
+      const k = sessionKey(session);
+      let last = {};
+      try { last = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { /* ignore */ }
+      if (last.k === k && Date.now() - last.t < EVERY - 5000) return;
+      try { localStorage.setItem(KEY, JSON.stringify({ k, t: Date.now() })); } catch (e) { /* ignore */ }
+      await supabaseClient.rpc("access_touch", { p_device: deviceName() });
+    } catch (e) { /* ไม่ให้กระทบหน้าเว็บ */ }
+  }
+
+  const signOut = supabaseClient.auth.signOut.bind(supabaseClient.auth);
+  supabaseClient.auth.signOut = async function (opts) {
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && opts?.scope !== "others") {
+        await Promise.race([
+          supabaseClient.rpc("access_logout", { p_all: opts?.scope !== "local" }),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
+      }
+      localStorage.removeItem(KEY);
+    } catch (e) { /* ออกจากระบบต่อได้เสมอ */ }
+    return signOut(opts);
+  };
+
+  setTimeout(touch, 1500); // ให้หน้าโหลดข้อมูลหลักก่อน
+  setInterval(touch, EVERY);
+  document.addEventListener("visibilitychange", touch);
+})();

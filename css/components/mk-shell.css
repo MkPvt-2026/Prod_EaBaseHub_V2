@@ -1,0 +1,65 @@
+/* =====================================================
+   mk-shell.css — เมนูซ้าย + แถบบนชุด Manager บนหน้าเดิม (22 ธ.ค. 69 · ใช้คู่กับ js/components/mk-shell.js)
+   ทุกกฎอยู่ใต้ html.mkx-on / .mkx เพื่อไม่ชนกับ CSS ของหน้าเดิม · ไม่มีแถบสีด้านซ้าย
+   ===================================================== */
+html.mkx-on body {
+  /* สีของ role ในหน้าเดิม → โทนน้ำเงินนุ่มชุดเดียวกับหน้า Manager */
+  --role-color: #2563EB; --role-hover: #1D4ED8; --role-soft: #EFF6FF; --role-border: #BFDBFE;
+  --role-text: #1E40AF; --role-rgb: 37, 99, 235; --role-side: #1E3A8A; --role-light: #93C5FD; --role-header: #EFF6FF;
+  padding: 56px 0 0 64px !important; box-sizing: border-box; background: #F5F7FA;
+}
+/* ซ่อนเมนู / หัว / ท้ายหน้าเดิม */
+html.mkx-on aside.app-sidebar, html.mkx-on .app-sidebar, html.mkx-on .sidebar-overlay,
+html.mkx-on body > header.app-header, html.mkx-on .app-main > header.app-header, html.mkx-on body > nav.app-nav,
+html.mkx-on footer.app-footer, html.mkx-on .app-footer, html.mkx-on .mobile-menu-btn,
+html.mkx-on body > aside.sidebar { display: none !important; }
+html.mkx-on body { --sidebar-w: 0px; }
+html.mkx-on body > .main { margin-left: 0 !important; }
+html.mkx-on .app-layout { min-height: calc(100vh - 56px); height: auto; }
+html.mkx-on .app-main { margin-left: 0 !important; width: auto !important; max-width: none !important; }
+/* แบนเนอร์สีของหน้าเดิม → การ์ดขาว */
+html.mkx-on .ui-role-hero { background: #fff !important; color: #0F172A !important; border: 1px solid #E5E7EB !important; box-shadow: none !important; }
+html.mkx-on .ui-role-hero :is(h1, h2, h3, h4, p, small, a, span, div):not([class*="chip"]):not([class*="badge"]):not([class*="step"]) { color: inherit; }
+html.mkx-on .ui-role-hero p, html.mkx-on .ui-role-hero small { color: #64748B !important; }
+
+/* ---------- เมนูซ้าย + แถบบน ---------- */
+.mkx { --side: #1E3A8A; --line: #E5E7EB; font-family: "Kanit", system-ui, sans-serif; font-size: 14px; color: #0F172A; }
+.mkx *, .mkx *::before, .mkx *::after { box-sizing: border-box; }
+.mkx .mk-rail { position: fixed; left: 0; top: 0; bottom: 0; width: 64px; z-index: 900; background: var(--side); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; overflow-y: auto; scrollbar-width: none; }
+.mkx .mk-rail::-webkit-scrollbar { display: none; }
+.mkx .mk-rail .logo { width: 40px; height: 40px; border-radius: 50%; background: #fff; display: grid; place-items: center; margin-bottom: 10px; overflow: hidden; flex: none; }
+.mkx .mk-rail .logo img { width: 34px; height: 34px; }
+.mkx .mk-rail a, .mkx .mk-rail button { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #C7D2FE; position: relative; background: none; border: 0; cursor: pointer; text-decoration: none; padding: 0; }
+.mkx .mk-rail a:hover, .mkx .mk-rail button:hover { background: rgba(255,255,255,.08); color: #fff; }
+.mkx .mk-rail a.on { background: rgba(255,255,255,.16); color: #fff; }
+.mkx .mk-rail svg { width: 22px; height: 22px; }
+.mkx .mk-rail .sp { flex: 1; min-height: 6px; }
+.mkx .mk-rail .sep { width: 28px; height: 1px; background: rgba(255,255,255,.18); margin: 4px 0; flex: none; }
+.mkx .mk-rail .sec { font-size: 10px; color: #A5B4FC; padding: 6px 0 0; border-top: 1px solid rgba(255,255,255,.16); width: 48px; text-align: center; flex: none; white-space: nowrap; }
+.mkx .mk-rail .logo + .sec { border-top: 0; padding-top: 0; }
+.mkx .mk-rail .ea-badge, .mkx .mk-rail .bdg { position: absolute; top: 2px; right: 0; }
+.mkx .mk-tip::after { content: attr(data-tip); position: absolute; left: 52px; top: 50%; transform: translateY(-50%); background: #0F172A; color: #fff; font-size: 12.5px; padding: 4px 10px; border-radius: 7px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 950; }
+.mkx .mk-tip:hover::after { opacity: 1; }
+.mkx-top { position: fixed; left: 64px; right: 0; top: 0; height: 56px; z-index: 890; display: flex; align-items: center; gap: 16px; padding: 0 20px; background: #fff; border-bottom: 1px solid var(--line); }
+.mkx-top h1 { font-size: 18px; font-weight: 500; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0F172A; }
+.mkx-top .sp { flex: 1; }
+.mkx .mk-me { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; }
+.mkx .mk-me .av { width: 32px; height: 32px; border-radius: 50%; background: #EFF6FF; color: #1E3A8A; display: grid; place-items: center; font-weight: 500; }
+@media (max-width: 700px) { .mkx .mk-me span { display: none; } .mkx-top h1 { font-size: 16px; } }
+@media print { .mkx { display: none !important; } html.mkx-on body { padding: 0 !important; background: #fff; } }
+
+/* ---------- หน้าที่ต้องปรับเฉพาะ ---------- */
+/* แถบบนแบบ sticky ของหน้าเดิม → อยู่ใต้แถบบนชุดใหม่ */
+html.mkx-on header.topbar { top: 56px !important; background: #fff !important; }
+/* ขออนุมัติวงเงิน (credit-limit-approval): ซ่อนเมนูและแถบบนเดิม (สลับขั้นตอนด้วยปุ่มลอยด้านขวาของหน้า) */
+html.mkx-on nav.sidebar, html.mkx-on .main-area > .topbar { display: none !important; }
+html.mkx-on .main-area { margin-left: 0 !important; }
+html.mkx-on body:has(nav.sidebar) { --purple: #2563EB; --purple-light: #3B82F6; --purple-soft: #DBEAFE; --purple-xsoft: #EFF6FF; }
+/* ข้อความ (messages-New): ธีมมืด → สว่าง */
+html.mkx-on body.ui-dark {
+  --bg: #F5F7FA; --surface: #FFFFFF; --card: #FFFFFF; --border: #E5E7EB;
+  --accent: #2563EB; --violet: #2563EB; --text: #0F172A; --muted: #64748B;
+  background-image: none !important; color: #0F172A;
+}
+html.mkx-on body.ui-dark > header { top: 56px; background: #fff !important; backdrop-filter: none; }
+html.mkx-on body.ui-dark > header .back-btn { display: none; }

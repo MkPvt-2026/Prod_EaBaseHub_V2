@@ -67,9 +67,16 @@ async function czLoadTeam(me) {
   const isAdmin = czRoleKey(me.role) === "admin";
 
   return {
-    all, byId, coords, sales, noCol, ownerOf, salesOf, isAdmin,
+    all, byId, coords, sales, noCol, ownerOf, salesOf, isAdmin, meId: me.id,
     mySales: isAdmin || noCol ? [] : salesOf(me.id),
     unassigned: sales.filter((s) => czActive(s) && !ownerOf(s.id)),
+    // 22 ธ.ค. 69: ประสานงานเห็นเฉพาะเซลที่ตัวเองดูแล + เซลที่ยังไม่มีผู้ดูแล (SQL 015) · Admin เห็นทุกคน
+    canSee(saleId) {
+      if (isAdmin || noCol) return true;
+      const o = ownerOf(String(saleId || ""));
+      return !o || o === me.id;
+    },
+    visibleSales: isAdmin || noCol ? sales : sales.filter((s) => { const o = ownerOf(s.id); return !o || o === me.id; }),
     // ใบนี้อยู่ในขอบเขตไหน
     inScope(order, scope) {
       if (noCol || !scope || scope.kind === "all") return true;
@@ -82,6 +89,38 @@ async function czLoadTeam(me) {
     },
   };
 }
+
+// -----------------------------------------------------
+// ตัวกรอง "เซล" ที่ใช้ร่วมกันหลายหน้า (22 ธ.ค. 69)
+//   all  = ทั้งหมด (allLabel)
+//   mine = เซลที่ฉันดูแลจริงๆ (profiles.coordinator_id = ฉัน) · ไม่รวมเซลที่ยังไม่มีผู้ดูแล
+//   none = เซลที่ยังไม่มีผู้ดูแล
+//   sale:<id> = รายคน
+// -----------------------------------------------------
+function czScopeOptions(team, opt = {}) {
+  const o = (v, t) => `<option value="${soEsc(v)}">${soEsc(t)}</option>`;
+  const saleOpt = (s) => o("sale:" + s.id, czName(s));
+  if (team.isAdmin || team.noCol) return o("all", opt.allLabel || "เซลทุกคน") + team.sales.map(saleOpt).join("");
+  const mine = team.mySales;
+  const un = team.sales.filter((s) => !team.ownerOf(s.id));
+  const others = opt.withOthers ? team.sales.filter((s) => team.ownerOf(s.id) && !mine.includes(s)) : [];
+  return o("all", opt.allLabel || "ทั้งหมด") + o("mine", `เซลที่ฉันดูแล (${mine.length})`)
+    + (un.length ? o("none", `ยังไม่มีผู้ดูแล (${un.length})`) : "")
+    + (mine.length ? `<optgroup label="เซลที่ฉันดูแล">${mine.map(saleOpt).join("")}</optgroup>` : "")
+    + (un.length ? `<optgroup label="ยังไม่มีผู้ดูแล">${un.map(saleOpt).join("")}</optgroup>` : "")
+    + (others.length ? `<optgroup label="เซลคนอื่น (ดูอย่างเดียว)">${others.map(saleOpt).join("")}</optgroup>` : "");
+}
+function czScopeOk(team, v, saleId) {
+  v = String(v || "all");
+  const id = String(saleId || "");
+  if (v === "all") return true;
+  if (v === "mine") return !team.noCol && team.ownerOf(id) === team.meId;
+  if (v === "none") return !team.ownerOf(id);
+  return v.toLowerCase() === "sale:" + id.toLowerCase();
+}
+// ข้อความตอนตารางว่าง ถ้าเลือก "เซลที่ฉันดูแล" แต่ยังไม่มีใครถูกกำหนดให้
+const czMineEmptyHint = (team, v) => v === "mine" && !team.mySales.length
+  ? "ยังไม่มีเซลที่คุณดูแล · ให้ Admin กำหนดผู้ดูแลในหน้า \"ทีม Sales\"" : "";
 
 // -----------------------------------------------------
 // ใบสั่งซื้อ: ค้าง (ทั้งหมด) + ตีกลับ/คีย์แล้ว 60 วันล่าสุด

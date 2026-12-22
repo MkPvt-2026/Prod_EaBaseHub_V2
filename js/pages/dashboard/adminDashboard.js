@@ -165,3 +165,113 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderHeaderUser();
   await loadDashboardData();
 });
+
+
+/* ===== แอปทั้งหมด (ไอคอนบนสุด) =====
+   1) กลุ่ม Admin — จากรายการเดียวกับเมนูซ้าย (AdminShell.menu)
+   2) แอปทุกตัวของระบบ — จาก js/core/appsCatalog.js (รายการเดียวกับหน้า "แอปทั้งหมด")
+   เพิ่มแอป/หน้าใหม่ที่สองไฟล์นั้น ไอคอนที่นี่ขึ้นเอง */
+(function renderAdminApps() {
+  const box = document.getElementById("adminApps");
+  if (!box) return;
+  const HOME = "/pages/dashboard/adminDashboard.html";
+  const TINT = {
+    "admintor.html": "#60a5fa", "adminSales.html": "#4ade9f", "messages-New-Admin.html": "#fbbf24",
+    "activityLog.html": "#a5b4fc", "adminShops.html": "#f472b6", "newShopRequests.html": "#fb923c",
+    "AddProductSpec.html": "#38bdf8", "salesSuggestions.html": "#c084fc", "merge-customers.html": "#2dd4bf",
+    "Adminannouncements.html": "#f87171",
+  };
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const groups = [];
+  const seen = new Set([HOME]);
+
+  // 1) กลุ่ม Admin
+  ((window.AdminShell && AdminShell.menu) || []).forEach((m) => {
+    if (m.group) { groups.push({ name: m.group, items: [] }); return; }
+    if (!groups.length || seen.has(m.href)) return;
+    seen.add(m.href);
+    groups[groups.length - 1].items.push({ ...m, color: TINT[m.href.split("/").pop()] });
+  });
+
+  // 2) แอปทั้งระบบ (ข้ามที่ซ้ำกับกลุ่ม Admin)
+  if (typeof APPS !== "undefined" && typeof AP_GROUPS !== "undefined") {
+    const pal = typeof AP_COLORS !== "undefined" ? AP_COLORS : {};
+    const byGroup = {};
+    APPS.forEach(([label, icon, color, grp, href, , also]) => {
+      if (seen.has(href) || (also || []).some((h) => seen.has(h))) return;
+      seen.add(href);
+      (byGroup[grp] = byGroup[grp] || []).push({ label, icon, href, color: (pal[color] || [])[0] });
+    });
+    Object.keys(AP_GROUPS).forEach((k) => {
+      if (byGroup[k]) groups.push({ name: AP_GROUPS[k].name.replace(/\s*\(Admin\)/, ""), items: byGroup[k] });
+    });
+  }
+
+  const tile = (m, col, row) => {
+    const badge = m.badge ? `<b class="ah-n" data-as-badge="${m.badge}" data-ea-key="${esc(m.href)}" hidden></b>` : "";
+    return `<a class="ah-tile" href="${esc(m.href)}" style="--c:${m.color || "var(--as-ac)"};grid-area:${row}/${col}"><span class="ah-ic"><span class="material-symbols-outlined">${esc(m.icon)}</span>${badge}</span><span>${esc(m.label)}</span></a>`;
+  };
+  const list = groups.filter((g) => g.items.length);
+  if (!list.length) { box.hidden = true; return; }
+
+  // จัดเป็นตารางคอลัมน์เท่ากันทั้งการ์ด: ไอคอนทุกแถวตรงคอลัมน์กัน · กลุ่มเรียงต่อกันตามลำดับ เต็มแถวแล้วขึ้นแถวใหม่
+  const maxGroup = Math.max(...list.map((g) => g.items.length));
+  let lastCols = 0;
+  // วางกลุ่มเรียงตามลำดับ เต็มแถวแล้วขึ้นแถวใหม่ · กลุ่มในแถวสุดท้ายย้ายขึ้นไปเติมแถวก่อนหน้าที่ยังมีที่
+  function pack(cols) {
+    const rows = [];
+    list.forEach((g) => {
+      const r = rows[rows.length - 1];
+      if (r && r.used + g.items.length <= cols) { r.groups.push(g); r.used += g.items.length; }
+      else rows.push({ groups: [g], used: g.items.length });
+    });
+    if (rows.length > 1) {
+      const last = rows[rows.length - 1];
+      last.groups = last.groups.filter((g) => {
+        const n = g.items.length;
+        const r = rows.slice(0, -1).find((x) => x.used + n <= cols);
+        if (!r) return true;
+        r.groups.push(g); r.used += n; last.used -= n;
+        return false;
+      });
+      if (!last.groups.length) rows.pop();
+    }
+    return rows;
+  }
+  function layout() {
+    const w = box.clientWidth - 28;
+    const maxCols = Math.max(maxGroup, Math.min(12, Math.floor(w / 100) || maxGroup));
+    // ลองจำนวนคอลัมน์ต่าง ๆ แล้วเลือกแบบที่แถวเต็มที่สุด (ช่องว่างน้อยสุด) → ดูสมมาตร
+    let best = null;
+    for (let c = maxCols; c >= Math.max(maxGroup, maxCols - 3); c--) {
+      const rs = pack(c);
+      const spare = rs.reduce((t, r) => t + (c - r.used), 0);
+      if (!best || spare < best.spare) best = { cols: c, rows: rs, spare };
+    }
+    const cols = best.cols, rows = best.rows;
+    if (cols === lastCols && box.childElementCount) return;
+    lastCols = cols;
+    box.style.setProperty("--cols", cols);
+    let html = "";
+    rows.forEach((r, i) => {
+      const lr = i * 2 + 1, tr = i * 2 + 2;
+      // แถวที่มีกลุ่มเดียวและไม่เต็ม → วางกลางแถว (ยังตรงคอลัมน์)
+      let col = r.groups.length === 1 ? Math.floor((cols - r.used) / 2) + 1 : 1;
+      // คอลัมน์ที่เหลือ → เว้นเป็นช่องว่างระหว่างกลุ่ม ให้ทุกแถวชิดซ้ายและขวาเท่ากัน
+      const gaps = r.groups.length - 1;
+      const spare = cols - r.used;
+      const gapAt = (k) => (gaps ? Math.floor((spare * (k + 1)) / gaps) - Math.floor((spare * k) / gaps) : 0);
+      r.groups.forEach((g, gi) => {
+        const n = g.items.length;
+        html += `<small class="ah-gl" style="grid-area:${lr}/${col}/${lr + 1}/${col + n}">${esc(g.name)}</small>`;
+        g.items.forEach((m, k) => { html += tile(m, col + k, tr); });
+        col += n + (gi < gaps ? gapAt(gi) : 0);
+      });
+    });
+    box.innerHTML = html;
+    if (window.EaBadges && EaBadges.refresh) EaBadges.refresh();
+  }
+  layout();
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(box);
+  else window.addEventListener("resize", layout);
+})();

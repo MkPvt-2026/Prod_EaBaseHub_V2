@@ -88,13 +88,13 @@ async function submit(e) {
 
     if (!isActive(profile.status)) {
       await supabaseClient.auth.signOut();
-      throw new Error("บัญชีนี้ยังไม่ได้รับอนุมัติหรือถูกระงับ\nติดต่อแอดมิน หรือเข้าจากหน้าเข้าสู่ระบบปกติ");
+      throw new Error("บัญชีนี้ยังไม่ได้รับอนุมัติหรือถูกระงับ\nติดต่อแอดมิน");
     }
     const role = roleOf(profile.role);
     if (!isOffice(role)) {
       await supabaseClient.auth.signOut();
       setBusy(false);
-      showErr(`<b>บัญชีนี้ไม่ได้อยู่ในฝ่ายสำนักงาน</b> (ตำแหน่ง: ${esc(ROLE_TH[role] || role || "-")})\nกรุณาใช้ <a href="/pages/auth/login.html">หน้าเข้าสู่ระบบปกติ</a>`);
+      showErr(`<b>บัญชีนี้ไม่ได้อยู่ในฝ่ายสำนักงาน</b> (ตำแหน่ง: ${esc(ROLE_TH[role] || role || "-")})\nกรุณาเข้าจากแอปหรือลิงก์ของฝ่ายคุณ`);
       return;
     }
 

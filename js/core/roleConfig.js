@@ -28,7 +28,7 @@ const ROLE_HOME = {
   manager: "/pages/marketing/marketingHome.html",
   executive: "/pages/executive/executive-Hub.html",
   sales: "/index.html",
-  salesCoordinator: "/pages/orders/coord-entry.html", // 21 ธ.ค. 69: เข้าระบบแล้วเปิดหน้าคีย์ใบสั่งขายเลย
+  salesCoordinator: "/pages/orders/coord-home.html", // 22 ธ.ค. 69: เข้าระบบแล้วเปิดหน้าแรกของประสานงานก่อน
   marketing: "/pages/marketing/marketingHome.html",
   accounting: "/pages/Accounting/acc-home.html", // หน้าแรกฝ่ายบัญชี (21 ธ.ค. 69)
   user: "/index.html",
@@ -110,6 +110,9 @@ const PAGE_ACCESS = {
   "/pages/orders/order-queue.html":             ["salesCoordinator"],
   "/pages/orders/coord-entry.html":             ["salesCoordinator"], // คีย์ใบสั่งขาย (แทนสมุด) · 21 ธ.ค. 69
   "/pages/orders/coord-book.html":              ["salesCoordinator"], // สมุดใบสั่งขาย · ใส่เลขบิล Express
+  "/pages/orders/coord-ship.html":              ["salesCoordinator"], // นัดส่ง (วันนัดส่ง + ส่งโดย)
+  "/pages/orders/coord-shops.html":             ["salesCoordinator"], // ข้อมูลร้าน (ดูอย่างเดียว)
+  "/pages/orders/coord-claims.html":            ["salesCoordinator"], // สินค้าส่งเคลม (ดูอย่างเดียว)
   "/pages/orders/coord-lookup.html":            ["salesCoordinator"], // ข้อมูลอ้างอิง (ดูอย่างเดียว): ประวัติการสั่ง · สินค้า · ร้านค้า · ประชาสัมพันธ์
 
   // ---------- Manager / การตลาด ----------
@@ -150,6 +153,7 @@ const PAGE_ACCESS = {
   "/pages/admin/AddProductSpec.html":           [],
   "/pages/admin/Adminannouncements.html":       [], // ประชาสัมพันธ์ ฝั่ง Admin — ประกาศชุดเดียวกับฝั่งการตลาด แสดงที่การ์ดหน้าแรกเซลล์
   "/pages/admin/merge-customers.html":          [],
+  "/pages/admin/activityLog.html":              [], // บันทึกการใช้งาน (ข้อมูลอ่านได้เฉพาะ Admin ที่ฐานข้อมูลด้วย)
   "/pages/admin/newShopRequests.html":          [], // คำขอเปิดร้านที่อนุมัติแล้ว → Admin สร้างร้าน
   // หน้าอื่นที่ไม่อยู่ในรายการ = Admin เท่านั้น
 };

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ข้อมูลร้าน · EABaseHub</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/orders/coord.css" />
+    <link rel="stylesheet" href="/css/pages/orders/coord-entry.css" />
+  </head>
+
+  <body class="cz">
+    <div class="cz-app">
+      <nav class="cz-rail" aria-label="เมนู">
+        <div class="logo"><img src="/assets/icons/icon-192.png" alt="EABaseHub" /></div>
+        <a href="/pages/orders/coord-home.html" class="cz-tip" data-tip="หน้าแรก" aria-label="หน้าแรก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg></a>
+        <a href="/pages/orders/coord-entry.html" class="cz-tip" data-tip="คีย์ใบสั่งขาย (N)" aria-label="คีย์ใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></a>
+        <a href="/pages/orders/coord-book.html" class="cz-tip" data-tip="สมุดใบสั่งขาย (B)" aria-label="สมุดใบสั่งขาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></a>
+        <a href="/pages/orders/coord-ship.html" class="cz-tip" data-tip="นัดส่ง" aria-label="นัดส่ง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg></a>
+        <a href="/pages/orders/coord-shops.html" class="cz-tip on" data-tip="ข้อมูลร้าน" aria-label="ข้อมูลร้าน"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></a>
+        <a href="/pages/orders/coord-claims.html" class="cz-tip" data-tip="สินค้าส่งเคลม" aria-label="สินค้าส่งเคลม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2 2 4-4"/></svg></a>
+        <a href="/pages/orders/order-queue.html" id="czQueueLink" class="cz-tip" data-tip="คิวใบจากเซล (แบบเดิม)" aria-label="คิวใบจากเซล"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></a>
+        <span class="sp"></span>
+        <button type="button" id="czLogout" class="cz-tip" data-tip="ออกจากระบบ" aria-label="ออกจากระบบ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg></button>
+      </nav>
+
+      <div class="cz-main">
+        <header class="cz-top">
+          <h1>ข้อมูลร้าน</h1>
+          <span class="sp"></span>
+          <label class="cz-search" title="ค้นหา (กด / )">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+            <input id="czSearch" type="search" placeholder="ค้นหาชื่อร้าน รหัสร้าน จังหวัด" autocomplete="off" />
+            <span class="kbd">/</span>
+          </label>
+          <a class="cz-ibtn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="ea-badge" id="bellBadge" hidden>0</span>
+          </a>
+          <div class="cz-me"><div class="av" id="czMeAv">?</div><span id="czMeName">กำลังโหลด...</span></div>
+        </header>
+
+        <div class="kb">
+          <div class="cs">
+            <div class="cs-list ke-card">
+              <div class="cs-lh">
+                <div class="kb-seg" id="csScope"><button type="button" data-s="mine" class="on">เซลที่ฉันดูแล</button><button type="button" data-s="all">ทุกร้าน</button></div>
+                <span class="muted" id="csCount" style="font-size:12.5px"></span>
+              </div>
+              <div class="cs-items" id="csList"><div class="ke-empty">กำลังโหลด...</div></div>
+            </div>
+            <div class="cs-det ke-card" id="csDet"><div class="ke-empty">เลือกร้านทางซ้าย หรือพิมพ์ค้นหาด้านบน</div></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/services/ea-badges.js"></script>
+    <script src="/js/pages/orders/orders-common.js"></script>
+    <script src="/js/pages/orders/coord-common.js?v=20261222e"></script>
+    <script src="/js/pages/orders/coord-shops.js"></script>
+  </body>
+</html>

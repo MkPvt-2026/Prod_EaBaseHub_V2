@@ -22,17 +22,10 @@ const cp = (v) => (v ? `<button class="code mono" type="button" data-copy="${soE
 // ขอบเขตเซล: เซลที่ฉันดูแล / รายคน / ทั้งหมด
 function fillScope() {
   const sel = $("lkScope");
-  const opts = [];
-  if (!team.isAdmin && !team.noCol) opts.push(`<option value="mine">เซลที่ฉันดูแล (${team.mySales.length})</option>`);
-  opts.push(`<option value="all">เซลทุกคน</option>`);
-  team.sales.forEach((s) => opts.push(`<option value="sale:${s.id}">${soEsc(czName(s))}</option>`));
-  sel.innerHTML = opts.join("");
+  sel.innerHTML = czScopeOptions(team);
 }
 function scopeOk(saleId) {
-  const v = $("lkScope").value;
-  if (v === "all") return true;
-  if (v === "mine") return team.ownerOf(saleId) === me.id;
-  return v === "sale:" + saleId;
+  return czScopeOk(team, $("lkScope").value, saleId);
 }
 
 // -----------------------------------------------------

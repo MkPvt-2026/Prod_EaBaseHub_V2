@@ -396,7 +396,9 @@ function setQuickRange(range) {
 function updateDateRangeLabel() {
   const label = document.getElementById("dateRangeLabel");
   if (!label) return;
-  const days = Math.ceil((dateEnd - dateStart) / (1000 * 60 * 60 * 24)) + 1;
+  // นับเป็นวันปฏิทิน (dateEnd เป็น 23:59:59 → ใช้ ceil แล้วเกินไป 1 วัน)
+  const day0 = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((day0(dateEnd) - day0(dateStart)) / (1000 * 60 * 60 * 24)) + 1;
   const fmt = (d) =>
     d.toLocaleDateString("th-TH", {
       day: "numeric",
@@ -598,12 +600,7 @@ function groupReportRows(reports) {
     const group = map.get(key);
     group.reportIds.push(r.id);
 
-    // สินค้าที่เซลพิมพ์เอง (ยังไม่มีในระบบ) → แสดงชื่อที่พิมพ์
-    if (!r.product_id && r.attributes?._other_product) {
-      const pid = "other:" + String(r.attributes._other_product).toLowerCase().replace(/\s+/g, "");
-      productsMap[pid] = r.attributes._other_product;
-      group.products.push({ product_id: pid, attributes: r.attributes || {}, quantity: r.quantity });
-    } else if (r.product_id) {
+    if (r.product_id) {
       group.products.push({
         product_id: r.product_id,
         attributes: r.attributes || {},
@@ -677,7 +674,10 @@ async function loadReports() {
     const startTime = dateStart.getTime();
     const endTime = dateEnd.getTime();
 
+    // Manager/การตลาด: หน้านี้คือ "รายงานเข้าร้านของทีม" → ไม่รวมรายงานที่ตัวเองส่ง (ดูของตัวเองที่เมนู "ของฉัน")
+    const myId = localUser && ["manager", "marketing"].includes(String(localUser.role || "").toLowerCase()) ? String(localUser.id) : null;
     allReports = (data || []).filter((r) => {
+      if (myId && String(r.sale_id) === myId) return false;
       // เลือกรอบทริปอยู่ → กรองตามช่วงของเซลล์แต่ละคน
       if (activeTripRound) return isReportInActiveRange(r);
       const date = r.submitted_at || r.report_date || r.created_at;
@@ -807,29 +807,23 @@ function updateSalesGrid() {
   const totalAll = groupedReports.length;
   const unreadAll = groupedReports.filter((g) => !g.manager_acknowledged).length;
 
+  // รายชื่อแบบแถว (ชุดเดียวกับหน้าการตลาด 18 ธ.ค. 69) — แตะแถว = กรองรายการ · ปุ่มตาราง = ตารางทั้งหมดของเซล
+  const AV = ["", " g", " y"];
   grid.innerHTML =
-    `<div class="sales-card rt-team-row ${!activeSalesFilter ? "active" : ""}"
-          onclick="filterBySale(null)" title="แสดงทุกคน">
-       <div class="sales-avatar rt-avatar-all"><span class="material-symbols-outlined">groups</span></div>
-       <div class="rt-team-name">ทุกคน</div>
-       <span class="rt-count">${totalAll}</span>
-       <span class="rt-unread ${unreadAll ? "" : "zero"}" title="ยังไม่อ่าน">${unreadAll}</span>
-       <span class="rt-row-gap"></span>
-     </div>` +
+    `<button type="button" class="rt-tm ${!activeSalesFilter ? "on" : ""}" onclick="filterBySale(null)" title="แสดงทุกคน">
+       <span class="av">ท</span><span class="nm">ทั้งทีม<small>${totalAll} รายงาน</small></span>
+       ${unreadAll ? `<span class="n" title="ยังไม่อ่าน">${unreadAll}</span>` : ""}
+     </button>` +
     rows
-      .map((r) => `
-      <div class="sales-card rt-team-row ${activeSalesFilter === r.id ? "active" : ""} ${r.total === 0 ? "is-empty" : ""}"
-           onclick="filterBySale('${r.id}')"
+      .map((r, i) => `
+      <div role="button" tabindex="0" class="rt-tm ${activeSalesFilter === r.id ? "on" : ""} ${r.total === 0 ? "is-empty" : ""}"
+           onclick="filterBySale('${r.id}')" onkeydown="if(event.key==='Enter')filterBySale('${r.id}')"
            title="กรองรายการของ ${escapeHtml(r.name)}${r.area ? " · " + escapeHtml(r.area) : ""}">
-        <div class="sales-avatar">${escapeHtml(r.name.charAt(0).toUpperCase())}</div>
-        <div class="rt-team-name">${escapeHtml(r.name)}${r.area ? `<small>${escapeHtml(r.area)}</small>` : ""}</div>
-        <span class="rt-count" title="จำนวนร้านที่เข้า">${r.total}</span>
-        <span class="rt-unread ${r.unread ? "" : "zero"}" title="ยังไม่อ่าน">${r.unread}</span>
-        <button class="sales-filter-btn rt-open-table"
-                onclick="event.stopPropagation(); openSalesTableModal('${r.id}')"
-                title="เปิดตารางรายงานทั้งหมดของ ${escapeHtml(r.name)}">
-          <span class="material-symbols-outlined icon-sm">open_in_full</span>
-        </button>
+        <span class="av${AV[i % 3]}">${escapeHtml(r.name.replace(/^(นางสาว|นาย|นาง|คุณ)\s*/, "").charAt(0).toUpperCase())}</span>
+        <span class="nm">${escapeHtml(r.name)}<small>${r.total} รายงาน${r.area ? " · " + escapeHtml(r.area) : ""}</small></span>
+        ${r.unread ? `<span class="n" title="ยังไม่อ่าน">${r.unread}</span>` : ""}
+        ${r.total ? `<button type="button" class="tbl" onclick="event.stopPropagation(); openSalesTableModal('${r.id}')" title="ตารางรายงานทั้งหมดของ ${escapeHtml(r.name)}" aria-label="ตารางรายงาน">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 10v9"/></svg></button>` : ""}
       </div>`)
       .join("");
 }
@@ -1017,119 +1011,49 @@ function renderReports() {
   if (countEl) {
     countEl.textContent =
       filteredGroups.length !== groupedReports.length
-        ? `(${filteredGroups.length} / ${groupedReports.length} ร้านค้า)`
-        : `(${groupedReports.length} ร้านค้า)`;
+        ? `${filteredGroups.length} จาก ${groupedReports.length} ร้าน`
+        : `${groupedReports.length} ร้าน`;
   }
 
   if (!pageGroups.length) {
     container.innerHTML = `
-      <div class="empty-state">
-        <span class="material-symbols-outlined empty-icon-mat">inbox</span>
-        <h3>ไม่พบรายงาน</h3>
-        <p>ไม่มีรายงานในช่วงเวลาที่เลือก</p>
-      </div>`;
+      <div class="rt-empty">ไม่พบรายงานในช่วงเวลาหรือตัวกรองที่เลือก</div>`;
     renderPagination();
     return;
   }
 
-  container.innerHTML = pageGroups
+  // ตารางรายงาน (ชุดเดียวกับหน้าการตลาด 18 ธ.ค. 69) — แตะแถว = เปิดรายละเอียด
+  const TH_M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+  const dOf = (v) => { if (!v) return null; const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(v + "T00:00:00") : new Date(v); return isNaN(d) ? null : d; };
+  const rowsHtml = pageGroups
     .map((g) => {
-      const profile = profilesMap[g.sale_id];
-      const salesName = profile?.display_name || "—";
+      const salesName = profilesMap[g.sale_id]?.display_name || "—";
       const shopData = shopsMap[g.shop_id];
       const shopName = shopData?.name || "—";
       const province = shopData?.province || "";
       const isUnread = !g.manager_acknowledged;
-
-      const productCount = g.products.length;
-      let productSummary = "—";
-      if (productCount === 1) {
-        productSummary = productsMap[g.products[0].product_id] || "—";
-      } else if (productCount > 1) {
-        const firstName = productsMap[g.products[0].product_id] || "—";
-        productSummary = `${firstName} +${productCount - 1} รายการ`;
-      } else if (productCount === 0) {
-        productSummary = "ไม่มีสินค้า";
-      }
-
-      const commentCount = getGroupCommentCount(g);
-      const replyCount = getGroupReplyCount(g);
-      const unreadReplyCount = getGroupUnreadReplyCount(g);
-      const commentBadge = `
-  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-    ${
-      commentCount > 0
-        ? `
-      <span class="badge-comment" title="${commentCount} ความคิดเห็น">
-        <span class="material-symbols-outlined icon-sm icon-blue">chat_bubble</span>
-        ${commentCount}
-      </span>
-    `
-        : ""
-    }
-    ${
-      replyCount > 0
-        ? `
-      <span class="badge-comment badge-reply ${unreadReplyCount > 0 ? "has-new-reply" : ""}"
-            title="${replyCount} การตอบกลับ${unreadReplyCount > 0 ? ` • ใหม่ ${unreadReplyCount}` : ""}">
-        ${unreadReplyCount > 0 ? `<span class="reply-pulse-dot"></span>` : ""}
-        <span class="material-symbols-outlined icon-sm">reply</span>
-        ${replyCount}
-      </span>
-    `
-        : ""
-    }
-  </div>
-`;
-
-      const provinceHtml = province
-        ? `
-        <span class="report-province">
-          <span class="material-symbols-outlined icon-sm icon-red">location_on</span>
-          ${escapeHtml(province)}
-        </span>
-      `
-        : "";
-
+      const names = g.products.map((p) => productsMap[p.product_id]).filter(Boolean);
+      const productSummary = names.length ? (names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", ")) : (g.product_interest || "—");
+      const d = dOf(g.report_date || g.submitted_at);
+      const t = dOf(g.submitted_at);
+      const dateTxt = d ? `${d.getDate()} ${TH_M[d.getMonth()]}` : "—";
+      const timeTxt = t ? `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")} น.` : "";
+      const cc = getGroupCommentCount(g), rc = getGroupReplyCount(g), ru = getGroupUnreadReplyCount(g);
+      const bubble = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5h14v10H10l-5 4z"/></svg>';
       return `
-      <div class="report-item ${isUnread ? "unread" : ""}"
-           onclick="openGroupModal('${g.key}')">
-
-        <div class="report-icon">${salesName.charAt(0).toUpperCase()}</div>
-
-        <div class="report-info">
-          <div class="report-header">
-            <span class="report-sales">${escapeHtml(salesName)}</span>
-            <span class="report-date">
-              <span class="material-symbols-outlined icon-sm icon-blue-dark">calendar_month</span>
-              ${formatDate(g.report_date || g.submitted_at)}
-            </span>
-          </div>
-
-          <div class="report-details">
-            <div class="report-detail-item">
-              <span class="material-symbols-outlined icon-sm icon-blue">storefront</span>
-              ${escapeHtml(shopName)}
-            </div>
-            ${provinceHtml}
-            <div class="report-detail-item">
-              <span class="material-symbols-outlined icon-sm icon-brown">inventory_2</span>
-              ${escapeHtml(productSummary)}
-            </div>
-          </div>
-        </div>
-
-        <div class="report-status">
-          ${commentBadge}
-          <span class="badge ${isUnread ? "badge-unread" : "badge-read"}">
-            <span class="emoji-status">${isUnread ? "⏰" : "✅"}</span>
-            ${isUnread ? "ยังไม่อ่าน" : "อ่านแล้ว"}
-          </span>
-        </div>
-
-      </div>`;
+      <tr class="${isUnread ? "un" : ""}" onclick="openGroupModal('${g.key}')">
+        <td class="nw"><span class="dot"></span><b class="d">${dateTxt}</b><div class="m">${timeTxt}</div></td>
+        <td><div class="t">${escapeHtml(shopName)}</div>${province ? `<div class="m">${escapeHtml(province)}</div>` : ""}</td>
+        <td>${escapeHtml(salesName)}</td>
+        <td class="pr">${escapeHtml(productSummary)}</td>
+        <td class="nw"><span class="rt-st ${isUnread ? "un" : ""}">${isUnread ? "ยังไม่อ่าน" : "อ่านแล้ว"}</span>
+          ${cc ? `<span class="rt-cm" title="${cc} ความเห็น">${bubble}${cc}</span>` : ""}
+          ${rc ? `<span class="rt-cm ${ru ? "new" : ""}" title="เซลตอบกลับ ${rc}${ru ? " · ใหม่ " + ru : ""}">↩ ${rc}</span>` : ""}</td>
+        <td class="r"><button type="button" class="btn sm ${isUnread ? "" : "g"}" onclick="event.stopPropagation(); openGroupModal('${g.key}')">เปิดดู</button></td>
+      </tr>`;
     })
     .join("");
+  container.innerHTML = `<table class="tb rt-tb"><thead><tr><th>วันที่</th><th>ร้านค้า</th><th>เซล</th><th>สินค้าที่สนใจ</th><th>สถานะ</th><th></th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
 
   renderPagination();
 }
@@ -1172,6 +1096,7 @@ function goToPage(page) {
   currentPage = page;
   renderReports();
   window.scrollTo({ top: 0, behavior: "smooth" });
+  document.getElementById("listView")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function getDateKey(dateValue) {
@@ -1713,9 +1638,8 @@ async function openGroupModal(groupKey) {
           const name = productsMap[p.product_id] || "—";
           const attrParts = [];
           if (p.attributes && Object.keys(p.attributes).length) {
-            Object.entries(p.attributes).forEach(([k, v]) => {
-              // ข้ามคีย์ระบบ (_other_product / _other_category) · แสดงรายละเอียดที่เซลพิมพ์
-              if (v && (!k.startsWith("_") || k === "_other_detail")) attrParts.push(v);
+            Object.values(p.attributes).forEach((v) => {
+              if (v) attrParts.push(v);
             });
           }
           const attrText = attrParts.length
@@ -3293,7 +3217,7 @@ async function loadAllTripRounds() {
     if (filterSelect) {
       const prev = activeTripRound?.key || "";
       filterSelect.innerHTML =
-        `<option value="">รอบทริป: ไม่เลือก (ใช้ช่วงวันที่)</option>` +
+        `<option value="">รอบทริป: ไม่เลือก</option>` +
         allTripRoundsList
           .map((r) => {
             const range = `${formatDateShort(r.minStart)} – ${formatDateShort(r.maxEnd)}`;

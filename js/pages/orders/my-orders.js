@@ -16,7 +16,10 @@ const params = new URLSearchParams(location.search);
 const norm = (s) => String(s ?? "").toLowerCase();
 const first = (s) => String(s || "").trim().split(/\s+/)[0] || "-";
 const isMgr = () => ["manager", "admin"].includes(String(me?.role || ""));
-const COLS = "id, order_no, order_date, sale_id, sale_name, shop_name, province, status, express_doc_no, return_reason, coordinator_name, submitted_at, keyed_at, created_at, extra, sales_order_lines(count)";
+// Manager มีร้านของตัวเอง: เปิดมาเห็น "ของฉัน" ก่อน แล้วเลือกดูเซลในเขตได้ (22 ธ.ค.)
+const ownsShops = () => String(me?.role || "") === "manager";
+const COLS = "id, order_no, order_date, sale_id, sale_name, shop_name, province, status, express_doc_no, return_reason, coordinator_name, submitted_at, keyed_at, created_at, extra, delivery_date, ship_by, wait_mfg, sales_order_lines(count)";
+const COLS_OLD = COLS.replace(", ship_by, wait_mfg", "");   // ก่อนรัน SQL 014/016
 
 // สถานะแบบใหม่: รอเปิดบิล / เปิดบิลแล้ว / ยกเลิก (ใบจากระบบเดิม: ร่าง / ตีกลับ)
 function stKind(o) {
@@ -43,10 +46,19 @@ async function load() {
     .order("order_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
   if (!isMgr()) q = q.eq("sale_id", me.id);
   else if ($("moSale").value) q = q.eq("sale_id", $("moSale").value);
-  const { data, error } = await q;
+  let { data, error } = await q;
+  if (error && /ship_by|wait_mfg/.test(error.message || "")) {
+    let q2 = supabaseClient.from("sales_orders").select(COLS_OLD)
+      .gte("order_date", since.toISOString().slice(0, 10))
+      .order("order_date", { ascending: false }).order("created_at", { ascending: false }).limit(500);
+    if (!isMgr()) q2 = q2.eq("sale_id", me.id);
+    else if ($("moSale").value) q2 = q2.eq("sale_id", $("moSale").value);
+    ({ data, error } = await q2);
+  }
   if (error) { $("moList").innerHTML = `<div class="mo-empty">โหลดไม่สำเร็จ: ${soEsc(error.message)}</div>`; return; }
   orders = (data || []).filter((o) => o.status !== "draft" || o.sale_id === me.id);
-  if (isMgr()) fillSales();
+  if (isMgr()) await fillSales();
+  setTitle();
   renderList();
   const want = cur?.id || params.get("id");
   if (want) {
@@ -61,20 +73,36 @@ async function load() {
 
 // ใบที่เก่ากว่าช่วงวันที่เลือก (เปิดจากแจ้งเตือน)
 async function openById(id) {
-  const { data } = await supabaseClient.from("sales_orders").select(COLS).eq("id", id).maybeSingle();
+  let { data, error } = await supabaseClient.from("sales_orders").select(COLS).eq("id", id).maybeSingle();
+  if (error) ({ data } = await supabaseClient.from("sales_orders").select(COLS_OLD).eq("id", id).maybeSingle());
   if (data) { orders.unshift(data); renderList(); select(data); }
 }
 
 let saleOpts = false;
-function fillSales() {
+async function fillSales() {
   if (saleOpts) return;
   saleOpts = true;
   const names = new Map();
   orders.forEach((o) => names.set(o.sale_id, o.sale_name || "-"));
+  // รายชื่อเซลในเขต (90 วัน) แยกจากรายการที่กรองอยู่ เพื่อให้เลือกคนอื่นได้แม้เปิดมาที่ "ของฉัน"
+  try {
+    const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+    const { data } = await supabaseClient.from("sales_orders").select("sale_id, sale_name").gte("order_date", since).limit(2000);
+    (data || []).forEach((o) => { if (!names.has(o.sale_id)) names.set(o.sale_id, o.sale_name || "-"); });
+  } catch (e) { /* ใช้รายชื่อจากรายการที่โหลดแล้ว */ }
+  names.delete(me.id);
   const sel = $("moSale");
-  sel.innerHTML = `<option value="">เซลทุกคน</option>` + [...names].sort((a, b) => String(a[1]).localeCompare(String(b[1]), "th"))
-    .map(([id, n]) => `<option value="${soEsc(id)}">${soEsc(n)}</option>`).join("");
+  const keep = sel.value;
+  sel.innerHTML = (ownsShops() ? `<option value="${soEsc(me.id)}">ของฉัน</option>` : "") + `<option value="">เซลทุกคน</option>`
+    + [...names].sort((a, b) => String(a[1]).localeCompare(String(b[1]), "th"))
+      .map(([id, n]) => `<option value="${soEsc(id)}">${soEsc(n)}</option>`).join("");
+  sel.value = keep;
   sel.hidden = false;
+}
+function setTitle() {
+  if (!isMgr()) return;
+  const mine = $("moSale").value === me.id;
+  $("moTitle").textContent = mine ? "ใบสั่งขายของฉัน" : "ใบสั่งขายในเขต";
 }
 
 function renderList() {
@@ -92,9 +120,10 @@ function renderList() {
   const rows = orders.filter(pass).filter((o) => !q || norm(`${o.shop_name} ${o.order_no} ${o.express_doc_no || ""} ${o.sale_name || ""}`).includes(q));
   $("moList").innerHTML = rows.length ? rows.map((o) => {
     const n = o.sales_order_lines?.[0]?.count ?? 0;
-    const tail = o.status === "keyed" ? `บิล ${soEsc(o.express_doc_no || "")}`
+    const ship = o.status === "cancelled" ? "" : o.wait_mfg ? ` · รอผลิต${o.delivery_date ? ` (ประมาณ ${soDate(o.delivery_date)})` : ""}` : o.delivery_date ? ` · นัดส่ง ${soDate(o.delivery_date)}` : "";
+    const tail = o.status === "keyed" ? `บิล ${soEsc(o.express_doc_no || "")}${ship}`
       : o.status === "cancelled" ? soEsc(o.return_reason || "ยกเลิก")
-      : o.status === "returned" ? `ตีกลับ: ${soEsc(o.return_reason || "")}` : soEsc(o.order_no);
+      : o.status === "returned" ? `ตีกลับ: ${soEsc(o.return_reason || "")}` : soEsc(o.order_no) + ship;
     return `<div class="mo-row ${cur?.id === o.id ? "on" : ""}" data-id="${o.id}">
       <span class="s">${soEsc(o.shop_name || "-")}</span>${stBadge(o)}
       <span class="m">${isMgr() ? soEsc(first(o.sale_name)) + " · " : ""}${when(o)} · ${n} รายการ · ${tail}</span></div>`;
@@ -118,7 +147,8 @@ async function select(o) {
     ? `<div><span class="c d"></span><span>คีย์ใบแล้ว${coord}</span><span class="muted">${t(o.submitted_at || o.created_at)}</span></div>
        <div><span class="c x"></span><span>ยกเลิก · ${soEsc(o.return_reason || "")}</span><span></span></div>`
     : `<div><span class="c ${o.submitted_at ? "d" : ""}"></span><span>${byCoord ? "คีย์ใบแล้ว" : "ส่งใบแล้ว"}${coord}</span><span class="muted">${t(o.submitted_at)}</span></div>
-       <div><span class="c ${o.status === "keyed" ? "d" : ""}"></span><span class="${o.status === "keyed" ? "" : "muted"}">เปิดบิล Express${o.express_doc_no ? ` · <span class="mono">${soEsc(o.express_doc_no)}</span>` : ""}</span><span class="muted">${o.status === "keyed" ? t(o.keyed_at) : "รอ"}</span></div>`;
+       <div><span class="c ${o.status === "keyed" ? "d" : ""}"></span><span class="${o.status === "keyed" ? "" : "muted"}">เปิดบิล Express${o.express_doc_no ? ` · <span class="mono">${soEsc(o.express_doc_no)}</span>` : ""}</span><span class="muted">${o.status === "keyed" ? t(o.keyed_at) : "รอ"}</span></div>
+       <div><span class="c ${o.delivery_date ? "d" : ""}"></span><span class="${o.delivery_date || o.wait_mfg ? "" : "muted"}">${o.wait_mfg ? "รอผลิต" : o.delivery_date ? `นัดส่ง ${soDate(o.delivery_date)} · ${soEsc(o.ship_by || "รถบริษัท")}` : "นัดวันส่ง"}</span><span class="muted">${o.wait_mfg ? (o.delivery_date ? `ส่งประมาณ ${soDate(o.delivery_date)}` : "จะแจ้งวันส่งอีกครั้ง") : o.delivery_date ? "" : "รอ"}</span></div>`;
   det.innerHTML = `
     <div class="hd"><button type="button" class="mo-back" id="moDetBack" style="border:0;background:none;display:none">‹</button><b>${soEsc(o.shop_name || "-")}</b><span class="sp"></span><span class="mono muted" style="font-size:12px">${soEsc(o.order_no)}</span></div>
     <div class="mo-tl">${tl}</div>
@@ -148,6 +178,9 @@ async function init() {
   if (!me) return;
   $("moAv").textContent = String(me.name || "?").trim().charAt(0);
   $("moAv").title = me.name || "";
+  if (ownsShops() && !params.get("sale")) { // เปิดมาที่ "ของฉัน"
+    $("moSale").innerHTML = `<option value="${soEsc(me.id)}">ของฉัน</option>`; $("moSale").value = me.id;
+  }
   if (isMgr()) { $("moTitle").textContent = "ใบสั่งขายในเขต"; $("moNote").textContent = "ประสานงานขายเป็นคนคีย์ใบให้เซล ใบไหนยังไม่เปิดบิลจะขึ้น \"รอเปิดบิล\""; }
   if (params.get("new")) $("moNote").classList.add("hi");
   bind();

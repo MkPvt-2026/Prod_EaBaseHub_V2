@@ -7,7 +7,10 @@
 let me = null;
 let team = null;
 const $ = (id) => document.getElementById(id);
+// 22 ธ.ค. 69: ช่วงวันที่ = ดรอปดาวน์ วันนี้ / เดือนนี้ / เลือกวันที่ / เลือกเดือน / เลือกปี (ย้อนหลังได้)
 let period = "today";
+let truncated = false;   // โหลดไม่ครบ (เกิน MAX_ROWS)
+const PAGE = 1000, MAX_ROWS = 10000;
 let stFilter = "all";
 let orders = [];      // ใบในช่วงวันที่เลือก
 let backlog = [];     // รอเลขบิล ค้างจากก่อนช่วงวันที่เลือก
@@ -17,56 +20,70 @@ const norm = (s) => String(s ?? "").toLowerCase();
 const isoDay = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
 const COLS = "id, order_no, sale_id, sale_name, shop_name, province, status, express_doc_no, return_reason, order_date, created_at, coordinator_id, coordinator_name, sales_order_lines(count)";
 
+const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+function fillDays() {
+  const y = Number($("kbYear").value), m = Number($("kbMonth").value), sel = $("kbDay"), keep = sel.value;
+  const n = m ? new Date(y, m, 0).getDate() : 0;
+  sel.innerHTML = `<option value="">ทั้งเดือน</option>` + Array.from({ length: n }, (_, i) => `<option value="${i + 1}">วันที่ ${i + 1}</option>`).join("");
+  sel.disabled = !m;
+  if (keep && Number(keep) <= n) sel.value = keep;
+}
+
 function range() {
   const t = new Date();
-  if (period === "yesterday") { const y = new Date(t); y.setDate(y.getDate() - 1); return [isoDay(y), isoDay(y)]; }
-  if (period === "week") { const w = new Date(t); w.setDate(w.getDate() - 6); return [isoDay(w), isoDay(t)]; }
+  // เลือกเอง: ปี → เดือน (ทั้งปีได้) → วัน (ทั้งเดือนได้)
+  if (period === "custom") {
+    const y = Number($("kbYear").value) || t.getFullYear();
+    const m = Number($("kbMonth").value);
+    const d = Number($("kbDay").value);
+    if (!m) return [`${y}-01-01`, `${y}-12-31`];
+    if (!d) return [isoDay(new Date(y, m - 1, 1)), isoDay(new Date(y, m, 0))];
+    const one = isoDay(new Date(y, m - 1, d));
+    return [one, one];
+  }
   if (period === "month") return [isoDay(new Date(t.getFullYear(), t.getMonth(), 1)), isoDay(t)];
   return [isoDay(t), isoDay(t)];
 }
 
-const who = () => $("kbWho").value;          // mine | all
 const saleSel = () => $("kbSale").value;     // "" | sale id
 function scoped(q) {
-  if (who() === "mine") q = q.eq("coordinator_id", me.id);
+  // 22 ธ.ค. 69: เอาตัวเลือก "ใบที่ฉันคีย์" ออก · เห็นใบของเซลที่ฉันดูแล + เซลที่ยังไม่มีผู้ดูแล (สิทธิ์ใน SQL 015)
   if (saleSel()) q = q.eq("sale_id", saleSel());
   return q;
 }
 
 async function load() {
   const [from, to] = range();
-  const [inRes, oldRes] = await Promise.all([
-    scoped(supabaseClient.from("sales_orders").select(COLS)
+  // โหลดทีละ 1,000 แถวจนครบ (ดูทั้งปีได้) · เกิน 10,000 ใบ แจ้งให้เลือกช่วงสั้นลง
+  const page = (i) => scoped(supabaseClient.from("sales_orders").select(COLS)
       .in("status", ["processing", "keyed", "cancelled"]).gte("order_date", from).lte("order_date", to))
-      .order("order_date", { ascending: false }).order("created_at", { ascending: false }).limit(1000),
-    scoped(supabaseClient.from("sales_orders").select(COLS)
+      .order("order_date", { ascending: false }).order("created_at", { ascending: false }).range(i, i + PAGE - 1);
+  const oldP = scoped(supabaseClient.from("sales_orders").select(COLS)
       .eq("status", "processing").lt("order_date", from))
-      .order("order_date", { ascending: true }).limit(500),
-  ]);
-  if (inRes.error) throw inRes.error;
-  orders = inRes.data || [];
+      .order("order_date", { ascending: true }).limit(500);
+  const all = [];
+  truncated = false;
+  for (let i = 0; ; i += PAGE) {
+    const r = await page(i);
+    if (r.error) throw r.error;
+    all.push(...(r.data || []));
+    if ((r.data || []).length < PAGE) break;
+    if (all.length >= MAX_ROWS) { truncated = true; break; }
+  }
+  const oldRes = await oldP;
+  orders = all;
   backlog = oldRes.data || [];
   await loadStats();
   render();
 }
 
-// การ์ดสรุป: วันนี้เสมอ ไม่ขึ้นกับช่วงวันที่เลือก
+// ตัวเลขบนแท็บ "รอเลขบิล" = ใบที่ยังไม่มีเลขบิลทั้งหมด (ไม่ขึ้นกับช่วงวันที่) · 22 ธ.ค. 69 เอาการ์ดสรุปด้านบนออก
 async function loadStats() {
-  const today = isoDay(new Date());
-  const head = { count: "exact", head: true };
-  const [a, b, c, d] = await Promise.all([
-    scoped(supabaseClient.from("sales_orders").select("id", head).in("status", ["processing", "keyed"]).eq("order_date", today)),
-    scoped(supabaseClient.from("sales_orders").select("id", head).eq("status", "processing")),
-    scoped(supabaseClient.from("sales_orders").select("id", head).eq("status", "keyed").gte("keyed_at", new Date(today + "T00:00:00").toISOString())),
-    scoped(supabaseClient.from("sales_orders").select("id", head).eq("status", "processing").lt("order_date", today)),
-  ]);
-  stats = { today: a.count || 0, wait: b.count || 0, billed: c.count || 0, late: d.count || 0 };
-  $("kbSum").innerHTML = `
-    <button type="button" class="k" data-go="today-all"><small>คีย์วันนี้</small><b>${stats.today}</b></button>
-    <button type="button" class="k ${stats.wait ? "w" : ""}" data-go="wait"><small>รอใส่เลขบิล Express</small><b>${stats.wait}</b></button>
-    <button type="button" class="k" data-go="today-ok"><small>เปิดบิลแล้ววันนี้</small><b>${stats.billed}</b></button>
-    <button type="button" class="k ${stats.late ? "w" : ""}" data-go="wait"><small>รอเลขบิล ค้างข้ามวัน</small><b>${stats.late}</b></button>`;
-  document.querySelector('[data-n="wait"]').textContent = stats.wait || "";
+  const { count } = await scoped(supabaseClient.from("sales_orders").select("id", { count: "exact", head: true }).eq("status", "processing"));
+  stats = { wait: count || 0 };
+  // ตัวเลขรอเลขบิล แสดงในตัวเลือกสถานะ
+  const opt = $("kbStatus").querySelector('option[value="wait"]');
+  if (opt) opt.textContent = stats.wait ? `รอเลขบิล (${stats.wait})` : "รอเลขบิล";
 }
 
 function stBadge(o) {
@@ -106,6 +123,9 @@ function render() {
   let html = main.map(rowHtml).join("");
   if (old.length) html += `<tr class="sec"><td colspan="8">รอเลขบิล ค้างจากก่อนหน้า ${old.length} ใบ</td></tr>` + old.map(rowHtml).join("");
   $("kbRows").innerHTML = html || `<tr><td colspan="8" class="ke-empty">ไม่มีใบในช่วงนี้</td></tr>`;
+  $("kbFoot").textContent = truncated
+    ? `แสดง ${orders.length.toLocaleString()} ใบล่าสุดเท่านั้น · ช่วงนี้มีใบเยอะมาก ลองเลือกเป็นเดือนหรือเลือกเซล`
+    : "ลบเลขบิลออกแล้วกด Enter = กลับเป็นรอเปิดบิล · เซลกับหัวหน้าเห็นสถานะเปลี่ยนทันที";
 }
 
 async function saveBill(inp) {
@@ -131,17 +151,18 @@ async function saveBill(inp) {
 }
 
 function bind() {
-  $("kbPeriod").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; period = b.dataset.p; [...$("kbPeriod").children].forEach((x) => x.classList.toggle("on", x === b)); load(); });
-  $("kbStatus").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; setStatus(b.dataset.s); });
-  $("kbWho").addEventListener("change", load);
+  $("kbStatus").addEventListener("change", () => setStatus($("kbStatus").value));
+  $("kbPeriod").addEventListener("change", () => {
+    period = $("kbPeriod").value;
+    $("kbCustom").hidden = period !== "custom";
+    load();
+  });
+  // ปี/เดือน/วัน เปลี่ยนเมื่อไร กรองทันที · วันเลือกได้เมื่อเลือกเดือนแล้ว
+  $("kbYear").addEventListener("change", () => { fillDays(); load(); });
+  $("kbMonth").addEventListener("change", () => { fillDays(); load(); });
+  $("kbDay").addEventListener("change", load);
   $("kbSale").addEventListener("change", load);
   $("czSearch").addEventListener("input", render);
-  $("kbSum").addEventListener("click", (e) => {
-    const k = e.target.closest("[data-go]"); if (!k) return;
-    const [p, s] = k.dataset.go === "wait" ? [period, "wait"] : ["today", k.dataset.go.split("-")[1]];
-    if (p !== period) { period = p; [...$("kbPeriod").children].forEach((x) => x.classList.toggle("on", x.dataset.p === p)); }
-    setStatus(s); load();
-  });
 
   const rows = $("kbRows");
   rows.addEventListener("focusin", (e) => { if (e.target.matches(".kb-bill")) { rows.querySelectorAll("tr.f").forEach((x) => x.classList.remove("f")); e.target.closest("tr").classList.add("f"); } });
@@ -170,7 +191,7 @@ function bind() {
 
 function setStatus(s) {
   stFilter = s;
-  [...$("kbStatus").children].forEach((x) => x.classList.toggle("on", x.dataset.s === s));
+  $("kbStatus").value = s;
   render();
 }
 
@@ -181,10 +202,13 @@ async function init() {
   if (!me) return;
   czInitShell(me);
   team = await czLoadTeam(me);
-  $("kbWho").innerHTML = (team.isAdmin ? "" : `<option value="mine">ใบที่ฉันคีย์</option>`) + `<option value="all">ประสานงานทุกคน</option>`;
-  $("kbSale").innerHTML = `<option value="">เซล: ทุกคน</option>` + team.sales.map((s) => `<option value="${soEsc(s.id)}">${soEsc(czName(s))}</option>`).join("");
+  $("kbSale").innerHTML = `<option value="">${team.isAdmin ? "เซล: ทุกคน" : "เซล: ทุกคนที่ฉันดูแล"}</option>` + team.visibleSales.map((s) => `<option value="${soEsc(s.id)}">${soEsc(czName(s))}</option>`).join("");
   const p = new URLSearchParams(location.search);
   if (p.get("status")) setStatus(p.get("status"));
+  const now = new Date();
+  $("kbYear").innerHTML = [0, 1, 2, 3, 4].map((i) => now.getFullYear() - i).map((y) => `<option value="${y}">ปี ${y + 543}</option>`).join("");
+  $("kbMonth").innerHTML = `<option value="">ทั้งปี</option>` + TH_MONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join("");
+  fillDays();
   bind();
   await load();
   const first = $("kbRows").querySelector(".kb-bill:not(.saved)");

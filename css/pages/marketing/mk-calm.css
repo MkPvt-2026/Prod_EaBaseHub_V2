@@ -180,3 +180,26 @@ svg.ch text { font-family: Kanit, sans-serif; font-size: 11.5px; fill: #64748B; 
 
 /* สวิตช์ต้นทุน/กำไร (MK.SHOW_PROFIT = false) */
 .no-profit .pf { display: none !important; }
+
+/* ===== แอปรวม (หน้าแรก) — 22 ธ.ค. 69 ===== */
+.mk-launch { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 6px; }
+.mk-app-row { display: grid; grid-template-columns: repeat(var(--cols, 8), minmax(0, 1fr)); column-gap: 14px; }
+.mk-app-g { min-width: 0; display: flex; flex-direction: column; }
+.mk-app-g .gh { font-size: 12px; color: var(--mut); padding: 2px 2px 4px; border-bottom: 1px solid var(--line2); min-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-app-g .gi { display: grid; column-gap: 0; }
+.mk-app-t { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 2px 6px; border-radius: 12px; color: #334155; text-decoration: none; font-size: 12.5px; text-align: center; min-width: 0; }
+.mk-app-t:hover { background: #F8FAFC; }
+.mk-app-t:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; }
+.mk-app-t .ic { position: relative; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, #fff); }
+.mk-app-t .ic .material-symbols-outlined { font-size: 25px; font-variation-settings: "wght" 400, "opsz" 24; }
+.mk-app-t .t { line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mk-app-t .n { position: absolute; top: -5px; right: -7px; background: #DC2626; color: #fff; font-size: 10.5px; font-weight: 500; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; box-shadow: 0 0 0 2px #fff; }
+@media (min-width: 1600px) { .mk-app-t .ic { width: 52px; height: 52px; } .mk-app-t .ic .material-symbols-outlined { font-size: 28px; } .mk-app-t { font-size: 13.5px; } }
+.mk-rail .sec { font-size: 10px; color: #A5B4FC; letter-spacing: .2px; padding: 6px 0 0; border-top: 1px solid rgba(255,255,255,.16); width: 48px; text-align: center; flex: none; white-space: nowrap; }
+.mk-rail .logo + .sec { border-top: 0; padding-top: 0; }
+.mk-area { font-size: 13px; font-weight: 500; color: #0F172A; padding: 6px 2px 0; }
+.mk-area ~ .mk-area { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
+
+/* ขอบเขตยอด: ทีมเซล / ของฉัน / รวม */
+#mkScope { margin-left: 4px; }
+.mk-hint { margin: -4px 0 12px; padding: 10px 14px; border-radius: 10px; background: #FFF7ED; color: #9A3412; font-size: 13px; border: 1px solid #FED7AA; }

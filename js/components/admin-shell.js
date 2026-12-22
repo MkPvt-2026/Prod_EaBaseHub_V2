@@ -17,6 +17,7 @@
     { href: "/pages/admin/admintor.html", icon: "manage_accounts", label: "ผู้ใช้งาน", badge: "pendingUsers", also: ["/pages/admin/adminUserEdit.html"] },
     { href: "/pages/admin/adminSales.html", icon: "badge", label: "ทีม Sales" },
     { href: "/pages/admin/messages-New-Admin.html", icon: "notifications", label: "ข้อความแจ้งเตือน" },
+    { href: "/pages/admin/activityLog.html", icon: "history", label: "บันทึกการใช้งาน" },
     { group: "ข้อมูล" },
     { href: "/pages/admin/adminShops.html", icon: "storefront", label: "ร้านค้า" },
     { href: "/pages/admin/newShopRequests.html", icon: "add_business", label: "คำขอเปิดร้าน", badge: "newShopTodo" },
@@ -111,7 +112,8 @@
   }
   function loadBadges() { if (window.EaBadges) return EaBadges.refresh(); }
 
-  window.AdminShell = { setBadge, refreshBadges: loadBadges };
+  // menu: ให้หน้าหลัก Admin วาดแถวไอคอนจากรายการเดียวกับเมนูซ้าย (เพิ่มหน้าใหม่ที่ MENU ที่เดียว)
+  window.AdminShell = { setBadge, refreshBadges: loadBadges, menu: MENU.map((m) => ({ ...m })) };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();

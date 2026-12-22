@@ -82,7 +82,8 @@ function render() {
   if (team.noCol) {
     $("helpList").innerHTML = `<div class="empty">ยังไม่ได้แบ่งเซล ทุกคนใช้คิวเดียวกัน</div>`;
   } else {
-    const rows = team.coords.filter((c2) => c2.id !== me.id).map((c2) => {
+    // ประสานงานเห็นเฉพาะเซลของตัวเอง (SQL 015) → ไม่แสดงคิวของเพื่อน เหลือแค่เซลที่ยังไม่มีผู้ดูแล
+    const rows = team.coords.filter((c2) => c2.id !== me.id && team.isAdmin).map((c2) => {
       const ss = team.salesOf(c2.id);
       const k = countBy(orders.filter((o) => team.inScope(o, { kind: "coord", id: c2.id })));
       return `<div class="r"><div class="av">${czInitial(czName(c2))}</div><b>${soEsc(czName(c2))}</b>
@@ -98,7 +99,11 @@ function render() {
         <span class="sp"></span><span class="muted">รอคีย์ ${kUn.submitted} · กำลังคีย์ ${kUn.processing}</span>
         <a class="btn g sm" href="${Q}?coord=none">เปิดคิว</a></div>`);
     }
-    $("helpList").innerHTML = rows.join("") || `<div class="empty">ยังไม่มีประสานงานขายคนอื่น</div>`;
+    $("helpList").innerHTML = rows.join("") || `<div class="empty">${team.isAdmin ? "ยังไม่มีประสานงานขายคนอื่น" : "ไม่มี"}</div>`;
+    if (!team.isAdmin) {
+      $("helpHead").innerHTML = `<h3>เซลที่ยังไม่มีผู้ดูแล</h3><span class="muted">ประสานงานทุกคนช่วยกันได้ จนกว่า Admin จะกำหนดผู้ดูแล</span>`;
+      $("helpHead").hidden = $("helpList").hidden = !rows.length;
+    }
   }
 }
 
