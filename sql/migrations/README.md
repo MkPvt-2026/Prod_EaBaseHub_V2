@@ -41,5 +41,6 @@
 | 018 | activity_log | บันทึกการใช้งาน (Admin): ใครแก้อะไร ค่าเดิม → ค่าใหม่ · เข้า-ออกระบบ | 22 ธ.ค. |
 | 019 | sales_import_replace | นำเข้ายอดขาย Express: สิทธิ์ลบ/แก้ sales_data (admin · manager · marketing) ให้แทนที่วันเดิมได้ ยอดไม่ซ้ำ | 22 ธ.ค. |
 | 020 | manager_own_sales | Manager: รหัสเซล Express ของฉัน (profiles.express_sales_code) · สรุปยอดแบบตัดยอดของฉันออก (ทีมเซล / ของฉัน / รวม) | 22 ธ.ค. 69 |
+| 021 | sales_own_report | เซลดูยอดขายของตัวเอง: `my_sales_report()` · เซลอ่าน sales_data ตรง ๆ ไม่ได้ · ผูกรหัสเซล/เปลี่ยน role ได้เฉพาะ Admin | 22 ธ.ค. 69 |
 
 ไม่รวม: `sql/v3/v3_setup.sql` (ฐานข้อมูล V3 โปรเจกต์ใหม่ พักไว้ก่อน) · `check-express-codes.sql` (ตรวจข้อมูลครั้งเดียว ไม่แก้ฐานข้อมูล)

@@ -26,6 +26,7 @@
 //  - v3.2: เพิ่ม Role โรงงาน "พนักงานโรงงาน" (factoryStaff) · "หัวหน้างานโรงงาน" (factorySupervisor) (21 ธ.ค. 69)
 //  - v3.4: กล่องสิทธิ์เพิ่ม "แอปฝ่ายบัญชี" (profiles.acc_apps · sql/migrations/012)
 //  - v3.3: กล่อง "ระบบบันทึกของเสีย" ในหน้าแก้ไขผู้ใช้ — เลือกแอปของเสีย + แผนกที่ดูแลรายคน (profiles.factory_apps / factory_depts)
+//  - v3.5: ช่อง "รหัสเซลใน Express" (profiles.express_sales_code · sql/migrations/021) ในหน้าแก้ไขผู้ใช้ (22 ธ.ค. 69)
 //  - เปิดจากหน้าหลักได้: ?add=1 · ?approve=<id> · ?delete=<id> · ?status=pending · ?role=sales
 // ============================================================
 "use strict";
@@ -165,8 +166,33 @@ async function loadUsers() {
     return;
   }
   allUsers = res.data || [];
+  await loadSalesCodes();
   $("areaList").innerHTML = [...new Set(allUsers.map((u) => (u.area || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")).map((a) => `<option value="${esc(a)}"></option>`).join("");
   renderAll();
+}
+// ============================================================
+// รหัสเซลใน Express (sql/migrations/020 + 021) — ดึงแยก ถ้ายังไม่ได้รัน SQL ก็แค่ซ่อนช่องนี้
+// ============================================================
+const SALES_CODE_ROLES = ["sales", "manager", "marketing"];
+let _salesCodes = null; // [{code, name}] · null = ใช้ไม่ได้
+async function loadSalesCodes() {
+  const [codes, mine] = await Promise.all([
+    supabaseClient.rpc("sd_sales_codes"),
+    supabaseClient.from("profiles").select("id, express_sales_code"),
+  ]);
+  if (codes.error || mine.error) { _salesCodes = null; return; }
+  _salesCodes = codes.data || [];
+  const by = new Map((mine.data || []).map((p) => [p.id, p.express_sales_code]));
+  allUsers.forEach((u) => { u.express_sales_code = by.get(u.id) || null; });
+}
+function fillSalesCode(u) {
+  const cur = u.express_sales_code || "";
+  const list = _salesCodes || [];
+  const owner = (code) => allUsers.find((x) => x.id !== u.id && x.express_sales_code === code);
+  $("editSalesCode").innerHTML = `<option value="">— ยังไม่ผูก —</option>` +
+    list.map((c) => `<option value="${esc(c.code)}">${esc(c.code)} · ${esc(c.name || "")}${owner(c.code) ? ` (ใช้กับ ${esc(nameOf(owner(c.code)))})` : ""}</option>`).join("") +
+    (cur && !list.some((c) => c.code === cur) ? `<option value="${esc(cur)}">${esc(cur)} (ยังไม่มียอดขาย)</option>` : "");
+  $("editSalesCode").value = cur;
 }
 function renderAll() {
   // อนุมัติ/ลบผู้สมัครครบแล้วขณะกรอง "รออนุมัติ" → กลับไปแสดงทั้งหมด
@@ -390,6 +416,7 @@ function openEditModal(id, approving) {
   $("editNote").hidden = !notes.length; $("editNote").innerHTML = notes.map(esc).join("<br>");
   $("editErr").hidden = true;
   fillFactoryPerm(u);
+  fillSalesCode(u);
   onEditRoleChange();
   $("editModal").hidden = false;
   setTimeout(() => (approving ? $("editRole") : $("editDisplayName")).focus(), 50);
@@ -397,6 +424,7 @@ function openEditModal(id, approving) {
 function onEditRoleChange() {
   const r = ROLE_BY[$("editRole").value.toLowerCase()];
   $("roleHelp").textContent = r ? r.help : "";
+  $("salesCodeField").hidden = !_salesCodes || !SALES_CODE_ROLES.includes($("editRole").value);
   $("managerField").classList.toggle("is-dim", !["sales", "marketing"].includes($("editRole").value) && !window._noManagerCol);
 }
 function closeEditModal() { $("editModal").hidden = true; _editId = null; }
@@ -505,6 +533,11 @@ async function saveUser() {
   };
   if (!window._noManagerCol) patch.manager_id = $("editManager").value || null;
   Object.assign(patch, readFactoryPerm(role));
+  if (_salesCodes && SALES_CODE_ROLES.includes(role)) {
+    patch.express_sales_code = $("editSalesCode").value || null;
+    const dup = patch.express_sales_code && allUsers.find((x) => x.id !== u.id && x.express_sales_code === patch.express_sales_code);
+    if (dup && !confirm(`รหัส ${patch.express_sales_code} ผูกกับ ${nameOf(dup)} อยู่แล้ว — ให้ทั้งสองคนเห็นยอดชุดเดียวกันไหม?`)) return;
+  }
   if (role !== "admin" && wasActiveAdmin && !confirm(`ลด Role ของ ${nameOf(u)} จาก Admin เป็น ${ROLE_BY[role.toLowerCase()]?.label}?`)) return;
 
   const btn = $("saveBtn"); btn.disabled = true;

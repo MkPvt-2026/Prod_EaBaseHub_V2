@@ -151,7 +151,12 @@ with item(ver, mname, kind, sch, tbl, obj, note) as (values
   ('019','sales_import_replace','policy','public','sales_data','sales_data_import_update',null),
 
   ('020','manager_own_sales','column','public','profiles','express_sales_code',null),
-  ('020','manager_own_sales','funcbody','public',null,'mk_daily','p_exclude')
+  ('020','manager_own_sales','funcbody','public',null,'mk_daily','p_exclude'),
+
+  ('021','sales_own_report','policy','public','sales_data','sales_data_hide_from_sales',null),
+  ('021','sales_own_report','function','public',null,'my_sales_report',null),
+  ('021','sales_own_report','function','public',null,'sd_sales_codes',null),
+  ('021','sales_own_report','trigger','public','profiles','profiles_guard_sales_code',null)
 ),
 checked as (
   select i.*,

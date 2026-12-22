@@ -1,191 +1,78 @@
 <!DOCTYPE html>
 <html lang="th">
-<head>
+  <head>
     <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
     <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
-    <link rel="stylesheet" href="/css/base/role-colors.css" />
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>EABaseHub · Sales Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
-  <link rel="stylesheet" href="/css/pages/dashboard/salesDashboard.css">
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ยอดขายของฉัน · EABaseHub</title>
+    <link rel="icon" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/dashboard/salesDashboard.css" />
   </head>
-<body>
 
-<!-- Overlay สำหรับ mobile เมื่อ sidebar เปิด -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <body class="sd">
+    <header class="sd-top">
+      <a class="sd-back" href="/index.html" aria-label="กลับหน้าแรก">‹</a>
+      <h1>ยอดขายของฉัน</h1>
+      <span class="sp"></span>
+      <span id="sdName"></span>
+      <span class="sd-av" id="sdAv">?</span>
+    </header>
 
-<!-- ════════════════════════════════════
-     Sidebar
-     ════════════════════════════════════ -->
-<aside class="sidebar ui-role-side" id="sidebar">
-  <div class="sidebar-logo">
-    <div class="logo-box"><span>EA</span></div>
-    <div class="logo-text">EABaseHub <small>BUSINESS HUB</small></div>
-    <button class="sidebar-close" onclick="closeSidebar()">
-      <span class="material-icons-round">close</span>
-    </button>
-  </div>
-
-  <nav class="nav">
-    <div class="nav-group-label">หลัก</div>
-    <a class="nav-item" href="/index.html"><span class="material-icons-round">home</span> หน้าหลัก</a>
-    <a class="nav-item active" href="#"><span class="material-icons-round">bar_chart</span> Dashboard</a>
-
-    <div class="nav-group-label">การขาย</div>
-    <a class="nav-item" href="/pages/forms/shopUser.html"><span class="material-icons-round">store</span> ร้านค้า</a>
-    <a class="nav-item" href="#"><span class="material-icons-round">receipt_long</span> รายงานยอดขาย</a>
-    <a class="nav-item" href="#"><span class="material-icons-round">inventory_2</span> สินค้า Claim</a>
-
-    <div class="nav-group-label">เดินทาง</div>
-    <a class="nav-item" href="/pages/forms/formPlan.html"><span class="material-icons-round">map</span> แผนเดินทาง</a>
-    <a class="nav-item" href="/pages/forms/formActual.html"><span class="material-icons-round">attach_money</span> ค่าใช้จ่าย</a>
-
-    <div class="nav-group-label admin-only" style="display:none">ผู้ดูแล</div>
-    <a class="nav-item admin-only" style="display:none" href="/pages/admin/admintor.html"><span class="material-icons-round">manage_accounts</span> จัดการผู้ใช้</a>
-    <a class="nav-item" href="#" onclick="logout(); return false;"><span class="material-icons-round">logout</span> ออกจากระบบ</a>
-  </nav>
-
-  <div class="sidebar-footer">
-    <div class="user-info">
-      <div class="avatar" id="sdAvatar">--</div>
-      <div>
-        <div class="user-name" id="sdUserName">-</div>
-        <div class="user-role" id="sdUserRole">-</div>
-      </div>
-    </div>
-  </div>
-</aside>
-
-<!-- ════════════════════════════════════
-     Main
-     ════════════════════════════════════ -->
-<div class="main">
-  <!-- Content -->
-  <div class="content">
-
-  <!-- Topbar -->
-  <header class="topbar">
-    <button class="hamburger" onclick="openSidebar()">
-      <span class="material-icons-round">menu</span>
-    </button>
-
-    <div class="topbar-brand">
-      <div class="topbar-title">Sales Dashboard</div>
-      <div class="topbar-sub" id="sdSubtitle">ยอดขาย</div>
-    </div>
-
-    <div class="period-group">
-      <button class="period-btn" onclick="setPeriod('week',this)">สัปดาห์</button>
-      <button class="period-btn active" onclick="setPeriod('month',this)">เดือน</button>
-      <button class="period-btn" onclick="setPeriod('quarter',this)">ไตรมาส</button>
-    </div>
-
-    <div class="topbar-actions">
-      <button class="icon-btn" title="รีเฟรช" onclick="location.reload()"><span class="material-icons-round">refresh</span></button>
-      <button class="icon-btn" title="ดาวน์โหลด"><span class="material-icons-round">download</span></button>
-    </div>
-  </header>
-
-
-    <!-- Metric cards -->
-    <div class="metrics-grid ui-strip">
-      <div class="mcard">
-        <div class="mcard-icon"><span class="material-icons-round">trending_up</span></div>
-        <div class="mcard-label">ยอดขายรวม</div>
-        <div class="mcard-val" id="m-total">฿4.28M</div>
-        <div class="mcard-delta delta-up"><span class="material-icons-round">arrow_upward</span>+12.4% จากช่วงก่อน</div>
-      </div>
-      <div class="mcard">
-        <div class="mcard-icon"><span class="material-icons-round">shopping_cart</span></div>
-        <div class="mcard-label">คำสั่งซื้อ</div>
-        <div class="mcard-val" id="m-orders">1,347</div>
-        <div class="mcard-delta delta-up"><span class="material-icons-round">arrow_upward</span>+8.1%</div>
-      </div>
-      <div class="mcard red">
-        <div class="mcard-icon"><span class="material-icons-round" style="color:var(--red-500)">store</span></div>
-        <div class="mcard-label">ร้านค้าที่ใช้งาน</div>
-        <div class="mcard-val" id="m-shops">238</div>
-        <div class="mcard-delta delta-dn"><span class="material-icons-round">arrow_downward</span>-2 ร้าน</div>
-      </div>
-      <div class="mcard">
-        <div class="mcard-icon"><span class="material-icons-round">equalizer</span></div>
-        <div class="mcard-label">ค่าเฉลี่ย / ออเดอร์</div>
-        <div class="mcard-val" id="m-avg">฿3,178</div>
-        <div class="mcard-delta delta-up"><span class="material-icons-round">arrow_upward</span>+3.9%</div>
-      </div>
-    </div>
-
-    <!-- Charts row -->
-    <div class="charts-row">
-      <div class="chart-card">
-        <div class="card-header">
-          <div class="card-title">ยอดขายรายงวด (฿ล้าน)</div>
-          <span class="card-badge">เปรียบเทียบปีก่อน</span>
+    <main class="sd-body">
+      <section class="sd-grid sd-head">
+        <div class="sd-pick">
+          <button type="button" class="sd-date" id="sdDate" aria-haspopup="dialog" aria-expanded="false" disabled>
+            <span id="sdDateTx">กำลังโหลด</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+          </button>
+          <div class="sd-pop" id="sdPop" role="dialog" aria-label="เลือกช่วงวันที่" hidden></div>
         </div>
-        <div class="legend-row">
-          <span><span class="leg-dot" style="background:#33913f"></span>ปีนี้</span>
-          <span><span class="leg-dot" style="background:#c8e6c9"></span>ปีก่อน</span>
-        </div>
-        <div style="position:relative;height:200px"><canvas id="barChart"></canvas></div>
-      </div>
-      <div class="chart-card">
-        <div class="card-header"><div class="card-title">สัดส่วนตามภูมิภาค</div></div>
-        <div class="legend-row" id="donut-legend"></div>
-        <div style="position:relative;height:165px"><canvas id="donutChart"></canvas></div>
-      </div>
-    </div>
+        <h2 class="sd-title">รายงานยอดขายประจำวัน</h2>
+        <div class="sd-asof" id="sdAsof">&nbsp;</div>
 
-    <!-- Bottom row -->
-    <div class="bottom-row">
-      <div class="chart-card">
-        <div class="card-header"><div class="card-title">พื้นที่ยอดขายสูงสุด</div></div>
-        <div class="tbl-head">
-          <span>พื้นที่</span>
-          <span style="text-align:right">ยอด (฿M)</span>
-          <span style="text-align:right">เติบโต</span>
-        </div>
-        <div id="area-list"></div>
-      </div>
-      <div class="chart-card">
-        <div class="card-header"><div class="card-title">ยอดขายรายวัน</div></div>
-        <div style="position:relative;height:200px"><canvas id="lineChart"></canvas></div>
-      </div>
-    </div>
+        <div class="sd-box is-blue"><span>ขายสุทธิ (บาท)</span><b id="sdNet">–</b></div>
+        <div class="sd-box is-yellow"><span>จำนวนลูกค้า</span><b id="sdCust">–</b></div>
+        <div class="sd-box is-pink"><span id="sdMonthLb">ยอดขายสะสมประจำเดือน (บาท)</span><b id="sdMonth">–</b></div>
+      </section>
 
-  </div><!-- /content -->
-</div><!-- /main -->
+      <div class="sd-msg" id="sdMsg" role="status" hidden></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="/js/core/supabaseClient.js"></script>
-<script src="/js/core/roleConfig.js"></script>
-<script src="/js/core/auth.js"></script>
-<script>
-  // ตรวจสิทธิ์ + แสดงข้อมูลผู้ใช้
-  (async function () {
-    await protectPage(["admin", "executive", "manager", "marketing", "sales", "user"]);
-    try {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) return;
-      const { data: p } = await supabaseClient
-        .from("profiles").select("display_name, username, role")
-        .eq("id", session.user.id).single();
-      const name = p?.display_name || p?.username || session.user.email;
-      document.getElementById("sdUserName").textContent = name;
-      document.getElementById("sdUserRole").textContent = p?.role || "";
-      document.getElementById("sdAvatar").textContent = (name || "?").slice(0, 2).toUpperCase();
-      if (p?.role === "admin") document.querySelectorAll(".admin-only").forEach(el => el.style.display = "");
-      document.getElementById("sdSubtitle").textContent =
-        "ยอดขาย · " + new Date().toLocaleDateString("th-TH", { month: "long", year: "numeric" });
-    } catch (e) { console.error(e); }
-  })();
-</script>
-<script src="/js/pages/dashboard/salesDashboard.js"></script>
-    <script src="/js/pages/auth/role-theme.js"></script>
-    <script>document.addEventListener("DOMContentLoaded", function () { if (typeof RoleTheme !== "undefined") RoleTheme.init(); });</script>
+      <section class="sd-grid sd-charts" id="sdCharts" hidden>
+        <article class="sd-card">
+          <h3>Revenue (Baht) by Shop</h3>
+          <div class="sd-plot" id="sdShops"></div>
+          <div class="sd-leg" id="sdShopsLeg"></div>
+          <button type="button" class="sd-all" data-list="shops">ดูทุกร้าน</button>
+        </article>
+        <article class="sd-card">
+          <h3>Revenue by Products</h3>
+          <div class="sd-plot" id="sdProds"></div>
+          <div class="sd-leg" id="sdProdsLeg"></div>
+          <button type="button" class="sd-all" data-list="groups">ดูทุกกลุ่มสินค้า</button>
+        </article>
+        <article class="sd-card">
+          <h3>Revenue and Category (Unit)</h3>
+          <div class="sd-combo" id="sdCombo"></div>
+          <div class="sd-key"><span><i class="ln"></i>Revenue (แกนซ้าย)</span><span><i class="br"></i>จำนวน (แกนขวา)</span></div>
+          <button type="button" class="sd-all" data-list="items">ดูรายสินค้า</button>
+        </article>
+      </section>
+    </main>
+
+    <div class="sd-tip" id="sdTip" role="status" hidden></div>
+    <dialog class="sd-dlg" id="sdDlg" aria-labelledby="sdDlgT">
+      <div class="sd-dlg-h"><h3 id="sdDlgT"></h3><button type="button" id="sdDlgX">ปิด</button></div>
+      <div class="sd-dlg-b" id="sdDlgB"></div>
+    </dialog>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/dashboard/salesDashboard.js"></script>
   </body>
 </html>
