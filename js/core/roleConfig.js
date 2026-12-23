@@ -130,6 +130,7 @@ const PAGE_ACCESS = {
   // หน้าสรุปผลการตลาด (18 ธ.ค. 69) — ภาพรวมการขาย = marketingHome.html
   "/pages/marketing/mk-shops.html":             ["manager", "executive", "marketing"],
   "/pages/marketing/mk-sales.html":             ["manager", "executive", "marketing"],
+  "/pages/marketing/mk-total.html":             ["manager", "marketing"], // ยอดขายรวมทุกเซล (ฐานข้อมูลตรวจสิทธิ์ซ้ำใน team_sales_rows)
   "/pages/marketing/mk-products.html":          ["manager", "executive", "marketing"],
   "/pages/marketing/mk-approvals.html":         ["manager", "executive", "marketing"], // งานอนุมัติ (Manager อนุมัติ · ผู้บริหารดูคิวขั้นตัวเอง · การตลาดติดตามคำขอ)
   "/pages/dashboard/managerDashboard.html":     ["manager"],

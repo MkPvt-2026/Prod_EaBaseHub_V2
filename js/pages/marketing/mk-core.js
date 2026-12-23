@@ -48,6 +48,7 @@
 
   // ---------- ไอคอน ----------
   const ICON = {
+    total: '<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15.5 3.8a8.5 8.5 0 0 1 4.7 4.7h-4.7z"/>',
     myshop: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M5.5 12v8h13v-8M9.5 17.5a2.5 2.5 0 0 1 5 0"/><circle cx="12" cy="14" r="1.6"/>',
     cart: '<path d="M3 4h2l2.2 10.5h10.6L20 7H6.2M9 19.5h.01M17 19.5h.01"/>',
     visit: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M9 14l2 2 4-4"/>',
@@ -80,6 +81,7 @@
   const RAIL = [
     { sec: "ดูแลทีม" },
     { k: "home", href: "/pages/marketing/marketingHome.html?scope=team", tip: "ภาพรวมการขาย" },
+    { k: "total", href: "/pages/marketing/mk-total.html", tip: "ยอดขายรวม" },
     { k: "store", href: "/pages/marketing/mk-shops.html", tip: "วิเคราะห์ร้านค้า" },
     { k: "people", href: "/pages/marketing/mk-sales.html", tip: "ผลงานเซล" },
     { k: "box", href: "/pages/marketing/mk-products.html", tip: "วิเคราะห์สินค้า" },

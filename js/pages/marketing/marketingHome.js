@@ -130,6 +130,7 @@
   // ✏️ เพิ่ม/แก้แอป → แก้ HOME_APPS ที่เดียว [ชื่อ, ไอคอน Material Symbols, สี, หน้า, หน้าอื่นที่นับเป็นแอปนี้ (ตัวเลขแจ้งเตือน)]
   const HOME_APPS = [
     { area: "ดูแลทีม", g: "วิเคราะห์การขาย", items: [
+      ["ยอดขายรวม", "pie_chart", "#4F46E5", "/pages/marketing/mk-total.html"],
       ["วิเคราะห์ร้านค้า", "storefront", "#0D9488", "/pages/marketing/mk-shops.html"],
       ["ผลงานเซล", "groups", "#16A34A", "/pages/marketing/mk-sales.html"],
       ["วิเคราะห์สินค้า", "inventory_2", "#EA580C", "/pages/marketing/mk-products.html"],
@@ -166,7 +167,7 @@
       ["ข้อความ", "chat", "#DB2777", "/pages/dashboard/messages-New.html"],
     ] },
   ];
-  const TILE_MIN = 104; // ความกว้างขั้นต่ำของแอป 1 ช่อง (px)
+  const TILE_MIN = 94; // ความกว้างขั้นต่ำของแอป 1 ช่อง (px)
 
   function packApps(groups, n) {
     // แบ่งกลุ่มที่ยาวเกิน n · วางกลุ่มลงแถว (ไม่ตัดกลุ่ม) · คืน { rows, waste }

@@ -30,7 +30,7 @@ const AP_EN = {
   "/pages/dashboard/QcDashboard.html": "QC Dashboard", "/pages/forms/formHub.html": "Expense Claim",
   "/pages/forms/special-price-sale.html": "Special Price", "/pages/forms/credit-limit-sale.html": "Temporary Credit",
   "/pages/forms/special-price-manager.html": "Price Approval", "/pages/forms/new-shop-manager.html": "Shop Approval",
-  "/pages/marketing/marketingHome.html": "Marketing", "/pages/reports/reportTracker.html": "Report Tracker",
+  "/pages/marketing/marketingHome.html": "Marketing", "/pages/marketing/mk-total.html": "Total Sales", "/pages/reports/reportTracker.html": "Report Tracker",
   "/pages/dashboard/managerDashboard.html": "Team Dashboard", "/pages/components/importData.html": "Import",
   "/pages/marketing/announcements.html": "Announcements", "/pages/executive/executive-Dashboard.html": "Executive Dashboard",
   "/pages/executive/executive-Approval.html": "Approvals", "/pages/executive/executiveHome.html": "Visit Reports",
@@ -74,6 +74,7 @@ const APPS = [
   ["อนุมัติราคาพิเศษ", "price_check", "orange", "doc", "/pages/forms/special-price-manager.html", "ราคา special price", ["/pages/forms/special-price-manager-doc.html"]],
   ["อนุมัติเปิดร้าน", "domain_add", "cyan", "doc", "/pages/forms/new-shop-manager.html", "ร้านใหม่ new shop", ["/pages/forms/new-shop-manager-doc.html"]],
   // ---------- ทีมขาย / การตลาด ----------
+  ["ยอดขายรวม", "pie_chart", "indigo", "team", "/pages/marketing/mk-total.html", "total sales ยอดขาย ทุกเซล"],
   ["หน้าหลักการตลาด", "campaign", "violet", "team", "/pages/marketing/marketingHome.html", "marketing การตลาด"],
   ["ติดตามรายงานทีม", "assignment_turned_in", "indigo", "team", "/pages/reports/reportTracker.html", "report tracker รายงาน"],
   ["แดชบอร์ดทีมขาย", "leaderboard", "violet", "team", "/pages/dashboard/managerDashboard.html", "manager dashboard"],
