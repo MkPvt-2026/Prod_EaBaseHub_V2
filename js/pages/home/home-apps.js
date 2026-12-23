@@ -26,13 +26,14 @@ const SALES_HOME = {
     { page: "/pages/reports/report.html", label: "รายงาน" },
     { page: "/pages/forms/formClaim.html" },
     { page: "/pages/forms/formHub.html" }, // แผนออกทริปอยู่ในเบิกค่าใช้จ่าย
-    { page: "/pages/orders/my-orders.html", soon: typeof EA_SALES_ORDERS_OPEN !== "undefined" && !EA_SALES_ORDERS_OPEN }, // ใบสั่งขาย: เปิด/ปิดที่ EA_SALES_ORDERS_OPEN (roleConfig.js)
+    { page: "/pages/dashboard/salesDashboard.html" },
   ],
   bottom: [
+    { page: "/pages/forms/shopUser.html" },
     { page: "/pages/forms/new-shop-sale.html" },
     { page: "/pages/forms/special-price-sale.html" },
     { page: "/pages/forms/credit-limit-sale.html" },
-    { page: "/pages/dashboard/salesDashboard.html" },
+    { page: "/pages/orders/my-orders.html", soon: typeof EA_SALES_ORDERS_OPEN !== "undefined" && !EA_SALES_ORDERS_OPEN }, // ใบสั่งขาย: เปิด/ปิดที่ EA_SALES_ORDERS_OPEN (roleConfig.js)
   ],
 };
 let haSalesLayout = null; // { top:[{app,label,soon}], bottom:[...] } เมื่อเป็นเซล
