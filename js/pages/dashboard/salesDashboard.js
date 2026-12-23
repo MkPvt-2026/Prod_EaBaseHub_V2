@@ -129,6 +129,15 @@
     }
     ownShops = list.map((x) => ({ key: String(x.shop_code || "").trim(), name: String(x.shop_name || x.shop_code || "ไม่ระบุชื่อ").trim(), v: String(x.province || "").trim() || "–" }));
   }
+  async function loadBell() {
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      const { count, error } = await supabaseClient.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_read", false);
+      if (error) throw error;
+      $("sdBell").textContent = count > 99 ? "99+" : count;
+      $("sdBell").hidden = !count;
+    } catch (e) { console.warn("notifications:", e); }
+  }
   function drawShopCount() {
     if (!R || !R.first_date) return;
     const n = new Set(rows.map((x) => x.s)).size;
@@ -209,18 +218,18 @@
       a = e;
       const pct = (share * 100).toFixed(1) + "%", white = c === "#257de0" || c === "#6a4ce2";
       return `<g ${go(r)} data-tip="${esc(`${r.name}\n${money(r.amount)} บาท · ${pct}`)}">${shape}` +
-        (share >= 0.06 ? `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="500" fill="${white ? "#fff" : "#0b0b0b"}">${pct}</text>` : "") + "</g>";
+        (share >= 0.07 ? `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="500" fill="${white ? "#fff" : "#0b0b0b"}">${pct}</text>` : "") + "</g>";
     });
     $(id).innerHTML = (total > 0 ? `<svg viewBox="0 0 136 136" role="img" aria-label="${esc(list.map((r) => `${r.name} ${(r.amount / total * 100).toFixed(1)}%`).join(", "))}">${slices.join("")}</svg>` : "<span></span>") +
       `<div class="sd-leg">${list.map((r, i) => `<button type="button" ${go(r)} title="${esc(r.name)}"><i style="background:${color(r, i)}"></i><span>${esc(r.name)}</span></button>`).join("")}</div>`;
   }
 
   // ---------- ตารางรายการ ----------
-  // จำนวนแถวต่อหน้า = เท่าที่พอดีจอ 8–15 (จอเตี้ยเลื่อนลงดูตาราง)
+  // จำนวนแถวต่อหน้า = เท่าที่พอดีจอ 7–15 (จอเตี้ยเลื่อนลงดูตาราง)
   function fit() {
     if ($("sdTable").hidden) return;
     const top = $("sdTable").getBoundingClientRect().top + scrollY;
-    per = Math.max(8, Math.min(15, Math.floor((innerHeight - top - 31 - 38 - 10) / 31)));
+    per = Math.max(7, Math.min(15, Math.floor((innerHeight - top - 31 - 38 - 10) / 31)));
     drawTable();
   }
   function drawTable() {
@@ -400,6 +409,7 @@
       closeFilter();
       render();
     });
+    $("sdLogout").addEventListener("click", () => logout());
     $("sdPrev").addEventListener("click", () => { page--; drawTable(); });
     $("sdNext").addEventListener("click", () => { page++; drawTable(); });
     $("sdPop").addEventListener("click", (e) => {
@@ -435,12 +445,7 @@
   document.addEventListener("DOMContentLoaded", async () => {
     bind();
     if (typeof protectPage === "function") await protectPage(["admin", "manager", "marketing", "sales"]);
-    try {
-      const { profile } = await eaGetMyProfile();
-      const name = (profile && (profile.display_name || profile.username)) || "";
-      $("sdName").textContent = name;
-      $("sdAv").textContent = name.trim().charAt(0).toUpperCase() || "?";
-    } catch (e) { console.warn("profile:", e); }
+    loadBell();
     loadShopCount();
     load();
   });

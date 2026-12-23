@@ -5,30 +5,41 @@
    ===================================================== */
 .sd { --ink: #1f2937; --mut: #566070; --line: #e5e7eb; --ac: #15803d; --ac-soft: #f0fdf4;
   margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
-  background: #fff; color: var(--ink); font: 400 14px/1.45 Kanit, sans-serif; }
+  background: #f1f5f9; color: var(--ink); font: 400 14px/1.45 Kanit, sans-serif; }
 .sd *, .sd *::before { box-sizing: border-box; }
 .sd [hidden] { display: none !important; }
 .sd button, .sd input { font: inherit; color: inherit; }
 .sd button { cursor: pointer; }
+.sd .sr button { color: #fff; }
 .sd :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
 .sd h1, .sd h2, .sd h3 { margin: 0; font-weight: 500; }
 
-.sd-top { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--line); }
-.sd-top h1 { font-size: 17px; }
-.sd-top .sp { flex: 1; }
-.sd-own { height: 36px; padding: 0 16px; margin-right: 8px; border: 1px solid #cbd2db; border-radius: 10px; background: #fff; white-space: nowrap; }
-.sd-own b { font-size: 17px; font-weight: 600; }
+/* ---------- ส่วนหัว (ชุดเดียวกับหน้าเขียนรายงาน / เบิกค่าใช้จ่าย) ---------- */
+.sd-top { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 1500px; margin: 0 auto; padding: 10px 18px 0; }
+.sd-tt { flex: 1; min-width: 0; }
+.sd-tt small { display: block; font-size: 12.5px; line-height: 1.3; color: var(--mut); }
+.sd-tt a { color: inherit; text-decoration: none; }
+.sd-tt h1 { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.sd-tic { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: #dcfce7; color: var(--ac); }
+.sd .material-symbols-outlined { font-size: 22px; line-height: 1; }
+.sd-tic .material-symbols-outlined { font-size: 19px; }
+.sd-ib, .sd-own { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 46px; min-width: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: #374151; text-decoration: none; white-space: nowrap; }
+.sd-own .material-symbols-outlined { color: var(--ac); }
+.sd-own b { font-size: 18px; font-weight: 600; color: var(--ink); }
 .sd-own:disabled { cursor: default; }
-.sd-own:not(:disabled):hover { background: var(--ac-soft); }
-.sd-back { width: 40px; height: 40px; margin-left: -12px; display: grid; place-items: center; font-size: 26px; line-height: 1; color: inherit; text-decoration: none; }
-.sd-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #fff; font-weight: 500; }
-html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนของ mk-shell.js */
+.sd-ib:hover, .sd-own:not(:disabled):hover { background: var(--ac-soft); }
+.sd-dot { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; border: 2px solid #fff; border-radius: 10px; padding: 0 4px; display: grid; place-items: center; background: #ef4444; color: #fff; font-size: 11px; line-height: 1; }
+html.mkx-on .sd-top { display: none; } /* Manager ใช้เมนูและแถบบนของ mk-shell.js */
 
-.sd-body { display: grid; gap: 10px; padding: 8px 18px 10px; width: 100%; max-width: 1500px; margin: 0 auto; }
+.sd-body { display: grid; gap: 10px; padding: 10px 18px 12px; width: 100%; max-width: 1500px; margin: 0 auto; }
+/* เซล: เว้นที่ให้เมนูเขียวด้านซ้าย และใช้เต็มความกว้างจอ */
+@media (min-width: 768px) {
+  html.sr-on .sd :is(.sd-top, .sd-body) { width: auto; max-width: none; margin: 0 0 0 104px; padding-left: 8px; padding-right: 20px; }
+}
 
 /* ---------- แถวบน ---------- */
 /* ซ้าย: การ์ดจำนวนร้าน + ช่วงวันที่ + ตัวกรอง · ขวา: 3 ช่องตรงกับวงกลม 3 วง · สองฝั่งสูงเท่ากัน */
-.sd-main { --ctl: 48px; display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: 12px; }
+.sd-main { --ctl: 48px; display: grid; grid-template-columns: var(--side, 192px) minmax(0, 1fr); gap: 12px; }
 .sd-left { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .sd-left > .sd-f, .sd-pick { height: var(--ctl); flex: none; }
 .sd-left .is-shops { flex: 1; min-height: 120px; gap: 2px; }
@@ -43,7 +54,7 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-date, .sd-f { width: 100%; height: 100%; display: flex; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid #cbd2db; border-radius: 10px; background: #fff; text-align: left; min-width: 0; }
 .sd-date { justify-content: space-between; font-weight: 500 !important; }
 .sd-date svg, .sd-f svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sd-box { border: 0; border-radius: 12px; padding: 0 8px; text-align: center; display: grid; align-content: center; min-width: 0; }
+.sd-box { border: 0; border-radius: 16px; padding: 0 8px; text-align: center; display: grid; align-content: center; min-width: 0; }
 .sd-box span { font-size: 12.5px; color: #465062; }
 .sd-box b { font-size: 23px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
 .sd-box small { font-size: 12px; font-weight: 400; }
@@ -67,7 +78,7 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-fil .ac .go { background: var(--ac); border-color: var(--ac); color: #fff; }
 
 .sd-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.sd-card { border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px 8px; min-width: 0; }
+.sd-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 6px 12px 8px; min-width: 0; }
 .sd-card h3 button { border: 0; background: none; padding: 0; min-height: 26px; font-size: 14px; font-weight: 500; }
 .sd-plot { --pie: 220px; display: grid; gap: 8px; justify-items: center; }
 .sd-plot svg { width: var(--pie); height: var(--pie); max-width: 100%; }
@@ -79,7 +90,7 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-leg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- ตารางรายการ ---------- */
-.sd-table { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; min-width: 0; }
+.sd-table { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; min-width: 0; }
 .sd-scroll { overflow-x: auto; }
 .sd-table table { width: 100%; min-width: 860px; border-collapse: collapse; table-layout: fixed; }
 .sd-table th { height: 31px; padding: 0 12px; background: #f3f6fa; text-align: left; font-weight: 500; }
@@ -139,12 +150,13 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-dlg .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 1300px) and (min-height: 800px) {
-  .sd-main { --ctl: 56px; }
+  .sd-main { --ctl: 56px; --side: 230px; }
   .sd-left .is-shops b { font-size: 60px; }
   .sd-plot { --pie: 290px; }
   .sd-leg { font-size: 14px; min-height: 104px; } .sd-leg button { height: 26px; }
 }
 @media (max-width: 1000px) {
+  .sd-ib .lb { display: none; }
   .sd-main { grid-template-columns: minmax(0, 1fr); }
   .sd-left { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sd-left .is-shops, .sd-pick { grid-column: 1 / -1; }
@@ -154,7 +166,8 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
   .sd-leg { min-height: 0; } .sd-leg button { height: 30px; }
 }
 @media (max-width: 620px) {
-  .sd-own { padding: 0 10px; margin: 0; } .sd-own span, #sdName { display: none; }
+  .sd-top { gap: 6px; } .sd-top .lb, .sd-tt small, .sd-tic { display: none !important; } .sd-tt h1 { font-size: 17px; }
+  .sd-ib, .sd-own { min-width: 42px; height: 42px; padding: 0 9px; } .sd .sd-own { font-size: 0; } .sd .sd-own b { font-size: 16px; }
   .sd-head { grid-template-columns: minmax(0, 1fr); }
   .sd-two { grid-template-columns: minmax(0, 1fr); }
   .sd-kv b { font-size: 15px; } .sd-kv span { font-size: 12px; }

@@ -10,17 +10,21 @@
     <link rel="icon" href="/assets/icons/icon-192.png" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/base/role-colors.css" />
     <link rel="stylesheet" href="/css/pages/dashboard/salesDashboard.css" />
   </head>
 
   <body class="sd">
     <header class="sd-top">
-      <a class="sd-back" href="/index.html" aria-label="กลับหน้าแรก">‹</a>
-      <h1>ยอดขายของฉัน</h1>
-      <span class="sp"></span>
-      <button type="button" class="sd-own" id="sdOwn" data-go="a*" disabled hidden><span>ร้านที่รับผิดชอบ</span>ทั้งหมด <b id="sdOwnN"></b> ร้าน</button>
-      <span id="sdName"></span>
-      <span class="sd-av" id="sdAv">?</span>
+      <a class="sd-ib" href="/index.html" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span></a>
+      <div class="sd-tt">
+        <small><a href="/index.html">หน้าแรก</a> › ยอดขาย</small>
+        <h1><span class="sd-tic"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span>ยอดขายของฉัน</h1>
+      </div>
+      <button type="button" class="sd-own" id="sdOwn" data-go="a*" disabled hidden><span class="material-symbols-outlined" aria-hidden="true">storefront</span><span class="lb">ร้านที่รับผิดชอบ</span>ทั้งหมด <b id="sdOwnN"></b> ร้าน</button>
+      <a class="sd-ib" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน"><span class="material-symbols-outlined" aria-hidden="true">notifications</span><span class="sd-dot" id="sdBell" hidden></span></a>
+      <button type="button" class="sd-ib" id="sdLogout" title="ออกจากระบบ"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span class="lb">ออกจากระบบ</span></button>
     </header>
 
     <main class="sd-body">
@@ -67,7 +71,7 @@
       <section class="sd-table" id="sdTable" hidden>
         <div class="sd-scroll">
           <table>
-            <colgroup><col style="width: 98px" /><col style="width: 21%" /><col /><col style="width: 118px" /><col style="width: 108px" /><col style="width: 72px" /><col style="width: 84px" /></colgroup>
+            <colgroup><col style="width: 90px" /><col style="width: 19%" /><col /><col style="width: 112px" /><col style="width: 100px" /><col style="width: 64px" /><col style="width: 74px" /></colgroup>
             <thead><tr><th>ว/ด/ป</th><th>ลูกค้า</th><th>รายการสินค้า / รหัส</th><th class="n">ยอดขายสุทธิ</th><th class="n">ราคา/หน่วย</th><th>หน่วย</th><th class="n">จำนวน</th></tr></thead>
             <tbody id="sdRows"></tbody>
           </table>
@@ -86,6 +90,8 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
+    <!-- เมนูซ้ายสีเขียวของเซล (เฉพาะ role sales) -->
+    <script src="/js/components/sales-rail.js" data-on="/pages/dashboard/salesDashboard.html"></script>
     <script src="/js/pages/dashboard/salesDashboard.js"></script>
   </body>
 </html>
