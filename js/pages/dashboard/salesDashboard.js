@@ -59,6 +59,7 @@
   const pick = { g: new Set(), v: new Set(), s: new Set(), p: new Set() };
   let openF = null, draft = null; // ตัวกรองที่เปิดอยู่ และค่าที่ติ๊กไว้แต่ยังไม่กด "ดูผล"
   let shopTotal = 0;
+  let ownShops = null;   // ร้านทั้งหมดที่รับผิดชอบ (โหลดเมื่อกดดู)
   let page = 0, per = 6;
   let pickYear = null;
   let reqNo = 0;
@@ -112,8 +113,21 @@
       const { count, error } = await supabaseClient.from("shops").select("id", { count: "exact", head: true }).eq("sale_id", user.id);
       if (error) throw error;
       shopTotal = count || 0;
+      $("sdOwnN").textContent = num(shopTotal);
+      $("sdOwn").hidden = false;
       drawShopCount();
     } catch (e) { console.warn("shops:", e); }
+  }
+  async function loadOwnShops() {
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    const list = [];
+    for (let i = 0; ; i += 1000) { // Supabase ให้ครั้งละ 1,000 แถว
+      const { data, error } = await supabaseClient.from("shops").select("id, shop_name, shop_code, province").eq("sale_id", user.id).order("shop_name").order("id").range(i, i + 999);
+      if (error) throw error;
+      list.push(...data);
+      if (data.length < 1000) break;
+    }
+    ownShops = list.map((x) => ({ key: String(x.shop_code || "").trim(), name: String(x.shop_name || x.shop_code || "ไม่ระบุชื่อ").trim(), v: String(x.province || "").trim() || "–" }));
   }
   function drawShopCount() {
     if (!R || !R.first_date) return;
@@ -156,7 +170,7 @@
     rows = all.filter((x) => pass(x));
     monthRows = monthAll.filter((x) => pass(x));
     page = 0;
-    $("sdDate").disabled = false;
+    $("sdDate").disabled = $("sdOwn").disabled = false;
     $("sdDateTx").textContent = thRange(R.from, R.to);
     const [my, mm] = parts(R.month), u = units(rows);
     drawShopCount();
@@ -295,10 +309,25 @@
     views = cur ? views.concat(v) : [v];
     drawView();
   }
+  // ร้านที่รับผิดชอบ: ร้านที่ซื้อในช่วงนี้ขึ้นก่อน กดดูต่อได้
+  function ownTable() {
+    const got = new Map(rollup(rows, "s").map((r) => [r.key, r.amount]));
+    const list = ownShops.map((x) => ({ ...x, amount: x.key && got.has(x.key) ? got.get(x.key) : null }))
+      .sort((a, b) => (b.amount !== null) - (a.amount !== null) || (b.amount || 0) - (a.amount || 0));
+    if (!list.length) return '<p class="sd-wait">ยังไม่มีร้านที่ผูกกับบัญชีนี้</p>';
+    return `<table><thead><tr><th>ร้าน</th><th>จังหวัด</th><th class="n">ยอดช่วงที่เลือก (บาท)</th><th></th></tr></thead><tbody>` + list.map((x) => {
+      const on = x.amount !== null;
+      return `<tr${on ? ` data-go="s" data-k="${esc(x.key)}"` : ""}><td>${on ? `<button type="button">${esc(x.name)}</button>` : esc(x.name)}</td><td>${esc(x.v)}</td><td class="n">${on ? money(x.amount) : "–"}</td><td class="go" aria-hidden="true">${on ? "›" : ""}</td></tr>`;
+    }).join("") + "</tbody></table>";
+  }
   function drawView() {
     const v = views[views.length - 1], k = v.t[0], isList = v.t[1] === "*", dlg = $("sdDlg");
     let title, html;
-    if (isList) {
+    if (k === "a") {
+      title = `ร้านที่รับผิดชอบทั้งหมด ${num(ownShops ? ownShops.length : shopTotal)} ร้าน`;
+      html = ownShops ? ownTable() : `<p class="sd-wait">${v.fail ? "โหลดรายชื่อร้านไม่สำเร็จ ปิดแล้วกดอีกครั้ง" : "กำลังโหลด"}</p>`;
+      if (!ownShops && !v.fail) loadOwnShops().catch((e) => { console.error("shops:", e); v.fail = true; }).then(() => { if (dlg.open && views[views.length - 1] === v) drawView(); });
+    } else if (isList) {
       let list = k === "d" ? byDay(scope(v)) : rollup(scope(v), k);
       if (v.skip) { const top = list.filter((r) => r.amount > 0).slice(0, v.skip); list = list.filter((r) => !top.includes(r)); }
       title = LIST_TITLE[k] + (v.skip ? " (อื่นๆ)" : "");
@@ -346,10 +375,15 @@
     $("sdPop").innerHTML = `<div class="l">${pre}</div><div class="r"><div class="y">${years}</div><div class="m">${months}</div>
       <div class="c"><input type="date" id="sdA" aria-label="ตั้งแต่วันที่" min="${F}" max="${L}" value="${R.from}" /><span>ถึง</span><input type="date" id="sdB" aria-label="ถึงวันที่" min="${F}" max="${L}" value="${R.to}" /><button type="button" id="sdGo">ดูยอด</button></div></div>`;
   }
+  // วางใต้ปุ่ม แต่ไม่ให้เลยขอบล่างของจอ
+  function placePop() {
+    const box = $("sdPop"), r = $("sdDate").getBoundingClientRect();
+    box.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - box.offsetHeight - 8)) - r.top + "px";
+  }
   function togglePop(open) {
     $("sdPop").hidden = !open;
     $("sdDate").setAttribute("aria-expanded", String(open));
-    if (open) { pickYear = Math.max(parts(R.first_date)[0], Math.min(parts(R.to)[0], parts(R.last_date)[0])); drawPop(); }
+    if (open) { pickYear = Math.max(parts(R.first_date)[0], Math.min(parts(R.to)[0], parts(R.last_date)[0])); drawPop(); placePop(); }
   }
 
   function bind() {
