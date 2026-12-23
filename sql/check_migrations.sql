@@ -162,7 +162,9 @@ with item(ver, mname, kind, sch, tbl, obj, note) as (values
   ('022','sales_own_detail','funcbody','public',null,'my_sales_report','trim(coalesce(product_name'),
 
   ('023','sales_import_by_name','function','public',null,'sd_import_by_name',null),
-  ('023','sales_import_by_name','index','public',null,'sales_data_line_uq',null)
+  ('023','sales_import_by_name','index','public',null,'sales_data_line_uq',null),
+
+  ('024','sales_own_rows','function','public',null,'my_sales_rows',null)
 ),
 checked as (
   select i.*,

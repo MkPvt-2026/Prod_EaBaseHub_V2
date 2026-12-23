@@ -1,22 +1,23 @@
 // =====================================================
-// salesDashboard.js — ยอดขายของฉัน (22 ธ.ค. 2569)
-// • ข้อมูลชุดเดียวกับที่ Manager นำเข้าทุกวัน ผ่านฟังก์ชัน my_sales_report (sql/migrations/021)
-//   ฐานข้อมูลส่งมาเฉพาะยอดของรหัสเซลที่ผูกกับบัญชีนี้ ไม่มีต้นทุน/กำไร
+// salesDashboard.js — ยอดขายของฉัน (23 ธ.ค. 2569)
+// • ข้อมูลชุดเดียวกับที่ Manager นำเข้าทุกวัน ผ่านฟังก์ชัน my_sales_rows (sql/migrations/024)
+//   ฐานข้อมูลส่งมาเฉพาะรายการของรหัสเซลที่ผูกกับบัญชีนี้ ไม่มีต้นทุน/กำไร
 // • ผูกรหัสเซลที่หน้า Admin → ผู้ใช้งาน → แก้ไข
-// • แตะร้าน/กลุ่มสินค้าในกราฟ → รายละเอียด ผ่าน my_sales_lines (sql/migrations/022)
-// • กลุ่มสินค้าแยกจากคำขึ้นต้นของชื่อสินค้า → เพิ่ม/แก้ที่ GROUPS
+// • ทุกช่อง กราฟ และตาราง แสดงตามช่วงวันที่และตัวกรอง · ยกเว้น "ยอดขายเดือนปัจจุบัน" ที่ใช้เดือนตามปฏิทินเสมอ
+// • หมวดแยกจากคำขึ้นต้นของชื่อสินค้า → เพิ่ม/แก้ที่ GROUPS
 // =====================================================
 (function () {
   "use strict";
 
-  // [ชื่อกลุ่ม, ชื่อสินค้าขึ้นต้นด้วย, แยกตามหน่วยไหม] · ตรวจจากบนลงล่าง
+  // [ชื่อหมวด, ชื่อสินค้าขึ้นต้นด้วย] · ตรวจจากบนลงล่าง
   const GROUPS = [
     ["ถุงเพาะชำ", /^ถุงเพาะ/], ["ถุงขยะ", /^ถุงขยะ/], ["ถุงอเนกประสงค์", /^ถุงอเนก/], ["ถุงห่อฝรั่ง", /^ถุงห่อ/],
-    ["ถาดเพาะชำ", /^ถาดเพาะ/], ["ตาข่ายแข็ง", /^ตาข่ายแข็ง/], ["ตาข่าย", /^ตาข่าย/, true],
-    ["ดำเงิน", /^ดำเงิน/], ["ผ้าปูพื้น", /^ผ้าปู/, true], ["กรีนเฮ้าส์", /^กรีนเฮ/],
+    ["ถาดเพาะชำ", /^ถาดเพาะ/], ["ตาข่ายแข็ง", /^ตาข่ายแข็ง/], ["ตาข่าย", /^ตาข่าย/],
+    ["ดำเงิน", /^ดำเงิน/], ["ผ้าปูพื้น", /^ผ้าปู/], ["กรีนเฮ้าส์", /^กรีนเฮ/],
     ["พีอี", /^พีอี/], ["ท่อ", /^ท่อ/], ["เทปน้ำพุ่ง", /^เทปน้ำพุ่ง/], ["เทปน้ำหยด", /^เทปน้ำหยด/], ["สายยาง PVC", /^สายยาง/], ["บัวรดน้ำ", /^บัวรด/],
   ];
-  const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  const PROVINCES = new Set("กระบี่|กรุงเทพมหานคร|กาญจนบุรี|กาฬสินธุ์|กำแพงเพชร|ขอนแก่น|จันทบุรี|ฉะเชิงเทรา|ชลบุรี|ชัยนาท|ชัยภูมิ|ชุมพร|เชียงราย|เชียงใหม่|ตรัง|ตราด|ตาก|นครนายก|นครปฐม|นครพนม|นครราชสีมา|นครศรีธรรมราช|นครสวรรค์|นนทบุรี|นราธิวาส|น่าน|บึงกาฬ|บุรีรัมย์|ปทุมธานี|ประจวบคีรีขันธ์|ปราจีนบุรี|ปัตตานี|พระนครศรีอยุธยา|พะเยา|พังงา|พัทลุง|พิจิตร|พิษณุโลก|เพชรบุรี|เพชรบูรณ์|แพร่|ภูเก็ต|มหาสารคาม|มุกดาหาร|แม่ฮ่องสอน|ยโสธร|ยะลา|ร้อยเอ็ด|ระนอง|ระยอง|ราชบุรี|ลพบุรี|ลำปาง|ลำพูน|เลย|ศรีสะเกษ|สกลนคร|สงขลา|สตูล|สมุทรปราการ|สมุทรสงคราม|สมุทรสาคร|สระแก้ว|สระบุรี|สิงห์บุรี|สุโขทัย|สุพรรณบุรี|สุราษฎร์ธานี|สุรินทร์|หนองคาย|หนองบัวลำภู|อ่างทอง|อำนาจเจริญ|อุดรธานี|อุตรดิตถ์|อุทัยธานี|อุบลราชธานี".split("|"));
+  const COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"];
   const REST = "#b4bcc8";
   const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
@@ -40,163 +41,223 @@
     return y1 === y2 ? `${d1} ${MONTHS[m1 - 1]} – ${thDate(b)}` : `${thDate(a)} – ${thDate(b)}`;
   }
 
+  // มุมมองของรายการ: g = หมวด · v = จังหวัด · s = ร้าน · p = สินค้า · d = วันที่ · u = หน่วย
+  const DIM = {
+    g: { label: "หมวด", name: (x) => x.g },
+    v: { label: "จังหวัด", name: (x) => x.v },
+    s: { label: "ลูกค้า", name: (x) => x.shop },
+    p: { label: "รายการสินค้า/รหัส", name: (x) => (x.code ? `${x.item} / ${x.code}` : x.item) },
+    d: { label: "วันที่", name: (x) => thDate(x.d) },
+    u: { label: "หน่วย", name: (x) => x.u || "ไม่ระบุหน่วย" },
+  };
+  const FILTERS = ["g", "v", "s", "p"];
+  const TOP = 6; // จำนวนชิ้นในวงกลม ที่เหลือรวมเป็น "อื่นๆ"
+
   let R = null;          // ผลล่าสุดจากฐานข้อมูล
-  let groups = [];       // [{name, unit, qty, amount}]
+  let all = [], monthAll = [];   // รายการของช่วงที่เลือก / เดือนปัจจุบัน (ยังไม่กรอง)
+  let rows = [], monthRows = []; // หลังกรอง
+  const pick = { g: new Set(), v: new Set(), s: new Set(), p: new Set() };
+  let openF = null, draft = null; // ตัวกรองที่เปิดอยู่ และค่าที่ติ๊กไว้แต่ยังไม่กด "ดูผล"
+  let shopTotal = 0;
+  let page = 0, per = 6;
   let pickYear = null;
   let reqNo = 0;
   let views = [];        // กล่องรายละเอียดที่เปิดซ้อนกัน (ปุ่มกลับ)
-  const cache = new Map(); // my_sales_lines ของช่วงวันที่ปัจจุบัน
 
   // ---------- โหลด ----------
   async function load(from, to) {
     const my = ++reqNo;
     $("sdDate").disabled = true;
     try {
-      const { data, error } = await supabaseClient.rpc("my_sales_report", { p_from: from || null, p_to: to || null });
+      const { data, error } = await supabaseClient.rpc("my_sales_rows", { p_from: from || null, p_to: to || null });
       if (my !== reqNo) return;
       if (error) throw error;
       R = data;
-      cache.clear();
+      readRows();
       render();
     } catch (e) {
       if (my !== reqNo) return;
-      console.error("my_sales_report:", e);
+      console.error("my_sales_rows:", e);
       const noSql = e.code === "PGRST202" || e.code === "42883";
       message(noSql ? "หน้านี้ยังเปิดใช้ไม่ได้" : "โหลดยอดขายไม่สำเร็จ",
-        noSql ? "ให้ผู้ดูแลระบบรัน sql/migrations/021_sales_own_report.sql ใน Supabase" : "ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", () => load(from, to));
+        noSql ? "ให้ผู้ดูแลระบบรัน sql/migrations/024_sales_own_rows.sql ใน Supabase" : "ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", "ลองใหม่", () => load(from, to));
       $("sdDate").disabled = !(R && R.first_date);
     }
   }
 
-  // ร้านทั้งหมดที่เซลคนนี้ดูแล (นับแบบเดียวกับหน้า "ร้านของฉัน") · ไม่ขึ้นกับช่วงวันที่
+  // จังหวัด = วงเล็บท้ายชื่อร้านใน Express · ไม่มี → จังหวัดของร้านในระบบ
+  function provinceOf(name, fallback) {
+    const inName = [...name.matchAll(/\(([^()]*)\)/g)].map((m) => m[1].trim()).reverse().find((t) => PROVINCES.has(t));
+    return inName || String(fallback || "").trim() || "ไม่ระบุจังหวัด";
+  }
+  function readRows() {
+    all = []; monthAll = [];
+    if (!R.rows) return;
+    const shops = {};
+    Object.entries(R.shops).forEach(([k, [name, prov]]) => { shops[k] = { name: name || k || "ไม่ระบุร้าน", v: provinceOf(name || "", prov) }; });
+    const mEnd = monthEnd(...parts(R.month).slice(0, 2));
+    R.rows.forEach(([d, s, item, code, u, qty, amount]) => {
+      const g = GROUPS.find((x) => x[1].test(item));
+      const x = { d, s, shop: shops[s].name, v: shops[s].v, item, code, u, p: item + "|" + u, g: g ? g[0] : "อื่นๆ", qty: Number(qty), amount: Number(amount) };
+      if (d >= R.from && d <= R.to) all.push(x);
+      if (d >= R.month && d <= mEnd) monthAll.push(x);
+    });
+  }
+  const pass = (x, skip) => FILTERS.every((k) => k === skip || !pick[k].size || pick[k].has(x[k]));
+
+  // ร้านทั้งหมดที่เซลคนนี้ดูแล (นับแบบเดียวกับหน้า "ร้านของฉัน")
   async function loadShopCount() {
     try {
       const { data: { user } } = await supabaseClient.auth.getUser();
       const { count, error } = await supabaseClient.from("shops").select("id", { count: "exact", head: true }).eq("sale_id", user.id);
       if (error) throw error;
-      $("sdCust").textContent = num(count || 0);
+      shopTotal = count || 0;
+      drawShopCount();
     } catch (e) { console.warn("shops:", e); }
   }
+  function drawShopCount() {
+    if (!R || !R.first_date) return;
+    const n = new Set(rows.map((x) => x.s)).size;
+    $("sdCust").innerHTML = num(n) + (shopTotal >= n && shopTotal ? ` <small>จาก ${num(shopTotal)} ร้าน</small>` : " <small>ร้าน</small>");
+  }
 
-  function message(title, text, retry) {
-    ["sdNet", "sdMonth"].forEach((id) => { $(id).textContent = "–"; });
-    $("sdBuy").textContent = "";
-    $("sdCharts").hidden = true;
+  function message(title, text, btn, fn) {
+    if (!R || !R.first_date) ["sdCust", "sdQty", "sdNet", "sdMonth"].forEach((id) => { $(id).textContent = "–"; });
+    $("sdCharts").hidden = $("sdTable").hidden = true;
     const m = $("sdMsg");
     m.hidden = false;
-    m.innerHTML = `<b>${esc(title)}</b><p>${esc(text)}</p>${retry ? '<button type="button">ลองใหม่</button>' : ""}`;
-    if (retry) m.querySelector("button").onclick = retry;
+    m.innerHTML = `<b>${esc(title)}</b><p>${esc(text)}</p>${btn ? `<button type="button">${esc(btn)}</button>` : ""}`;
+    if (btn) m.querySelector("button").onclick = fn;
     if (!R || !R.from) $("sdDateTx").textContent = "เลือกช่วงวันที่";
   }
 
-  const groupOf = (p) => GROUPS.find((x) => x[1].test(String(p.name || "").trim()));
-  const groupKey = (p) => { const g = groupOf(p); return (g ? g[0] : "อื่นๆ") + "|" + p.unit; }; // หน่วยต่างกันบวกกันไม่ได้
-  function groupProducts(items) {
-    const map = new Map();
-    items.forEach((p) => {
-      const g = groupOf(p), key = groupKey(p), base = key.split("|")[0];
-      const x = map.get(key) || { key, base, split: !!(g && g[2]), unit: p.unit, qty: 0, amount: 0 };
-      x.qty += Number(p.qty); x.amount += Number(p.amount);
-      map.set(key, x);
-    });
-    const list = [...map.values()];
+  // รวมรายการตามมุมมอง k เรียงยอดมากไปน้อย
+  function rollup(list, k) {
+    const m = new Map();
     list.forEach((x) => {
-      const multi = list.filter((y) => y.base === x.base).length > 1;
-      x.name = (x.split || multi) && x.unit ? `${x.base} (${x.unit})` : x.base;
+      const o = m.get(x[k]) || { key: x[k], name: DIM[k].name(x), amount: 0, rows: [] };
+      o.amount += x.amount; o.rows.push(x);
+      m.set(x[k], o);
     });
-    return list.sort((a, b) => b.amount - a.amount);
+    return [...m.values()].sort((a, b) => b.amount - a.amount);
   }
+  // จำนวน: หน่วยต่างกันบวกกันไม่ได้ → แสดงหน่วยที่มีรายการมากสุด
+  function units(list) {
+    const m = new Map();
+    list.forEach((x) => { const o = m.get(x.u) || { u: x.u, qty: 0, n: 0 }; o.qty += x.qty; o.n++; m.set(x.u, o); });
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  }
+  const qtyText = (list) => { const u = units(list); return u.length ? `${num(u[0].qty)} ${u[0].u}${u.length > 1 ? ` · อีก ${u.length - 1} หน่วย` : ""}` : "0"; };
 
+  // ---------- วาดหน้า ----------
   function render() {
-    $("sdAsof").textContent = R.last_date ? `ข้อมูลถึง ${thDate(R.last_date)}` : "\u00a0";
     if (!R.code) return message("บัญชีนี้ยังไม่ได้ผูกรหัสเซล", "แจ้งแอดมินให้ใส่รหัสเซลใน Express ที่หน้าจัดการผู้ใช้");
     if (!R.first_date) return message("ยังไม่มียอดขายของรหัส " + R.code, "ยอดจะขึ้นหลังจาก Manager นำเข้าข้อมูลจาก Express");
+    rows = all.filter((x) => pass(x));
+    monthRows = monthAll.filter((x) => pass(x));
+    page = 0;
     $("sdDate").disabled = false;
     $("sdDateTx").textContent = thRange(R.from, R.to);
-    const shops = R.shops.map((s) => ({ key: String(s.code || ""), name: String(s.name || s.code || "ไม่ระบุร้าน").trim(), amount: Number(s.amount) }));
-    R.shopRows = shops;
-    groups = groupProducts(R.products);
-    const [my, mm] = parts(R.to);
-    $("sdMonthLb").textContent = `ยอดขายสะสมเดือน ${MONTHS[mm - 1]} ${yy(my)} (บาท)`;
-    if (!shops.length) {
-      message("ไม่มียอดขายในช่วงนี้", `ข้อมูลของคุณมีตั้งแต่ ${thDate(R.first_date)} เลือกช่วงวันที่อื่นได้`);
-      $("sdNet").textContent = money(0); $("sdBuy").textContent = " · ซื้อช่วงนี้ 0 ร้าน"; $("sdMonth").textContent = money(R.month_total);
-      return;
-    }
+    const [my, mm] = parts(R.month), u = units(rows);
+    drawShopCount();
+    $("sdQty").innerHTML = u.length ? `${num(u[0].qty)} <small>${esc(u[0].u)}${u.length > 1 ? ` · อีก ${u.length - 1} หน่วย` : ""}</small>` : "0";
+    $("sdNet").textContent = money(sum(rows));
+    $("sdMonthLb").textContent = `ยอดขายเดือนปัจจุบัน (${MONTHS[mm - 1]} ${yy(my)})`;
+    $("sdMonth").textContent = money(sum(monthRows));
+    drawFilters();
+    if (!all.length) return message("ไม่มียอดขายในช่วงนี้", `ข้อมูลของคุณมีตั้งแต่ ${thDate(R.first_date)} เลือกช่วงวันที่อื่นได้`);
+    if (!rows.length) return message("ไม่มีรายการตามตัวกรอง", "ลองเปลี่ยนตัวกรองหรือช่วงวันที่", "ล้างตัวกรองทั้งหมด", () => { FILTERS.forEach((k) => pick[k].clear()); render(); });
     $("sdMsg").hidden = true;
-    $("sdCharts").hidden = false;
-    $("sdNet").textContent = money(sum(shops));
-    $("sdBuy").textContent = ` · ซื้อช่วงนี้ ${num(shops.length)} ร้าน`;
-    $("sdMonth").textContent = money(R.month_total);
-    pie("sdShops", "sdShopsLeg", shops, "ร้าน", 54, "shop");
-    pie("sdProds", "sdProdsLeg", groups, "กลุ่ม", 0, "group");
-    combo();
+    $("sdCharts").hidden = $("sdTable").hidden = false;
+    pie("sdPieG", "g", 0); pie("sdPieV", "v", 32); pie("sdPieS", "s", 0);
+    fit();
   }
 
   // ---------- วงกลม ----------
-  function pie(id, legId, rows, word, hole, type) {
-    const pos = rows.filter((r) => r.amount > 0); // ยอดติดลบ (รับคืน) วาดเป็นชิ้นไม่ได้ ดูได้ในรายการทั้งหมด
-    const max = 7;
-    const list = pos.length > max + 1
-      ? pos.slice(0, max).concat({ name: `อื่นๆ ${pos.length - max} ${word}`, amount: sum(pos.slice(max)), rest: true })
+  function pie(id, k, hole) {
+    const pos = rollup(rows, k).filter((r) => r.amount > 0); // ยอดติดลบ (รับคืน) วาดเป็นชิ้นไม่ได้ ดูได้ในรายการทั้งหมด
+    const list = pos.length > TOP + 1
+      ? pos.slice(0, TOP).concat({ name: `อื่นๆ ${pos.length - TOP}`, amount: sum(pos.slice(TOP)), rest: true })
       : pos;
-    const go = (r) => r.rest ? `data-go="${type}s" data-skip="${max}"` : `data-go="${type}" data-k="${esc(r.key)}"`;
-    const total = sum(list);
-    const C = 95, RAD = 93;
+    const go = (r) => r.rest ? `data-go="${k}*" data-skip="${TOP}"` : `data-go="${k}" data-k="${esc(r.key)}"`;
+    const color = (r, i) => r.rest ? REST : COLORS[i % COLORS.length];
+    const total = sum(list), C = 68, RAD = 66;
     const pt = (r, t) => `${(C + r * Math.sin(t)).toFixed(2)} ${(C - r * Math.cos(t)).toFixed(2)}`;
     let a = 0;
     const slices = list.map((r, i) => {
-      const share = r.amount / total, w = Math.min(share * 2 * Math.PI, 2 * Math.PI - 0.0001), e = a + w, big = w > Math.PI ? 1 : 0;
-      const color = r.rest ? REST : COLORS[i];
-      const d = hole
+      const share = r.amount / total, e = a + share * 2 * Math.PI, big = share > 0.5 ? 1 : 0, c = color(r, i);
+      let shape;
+      if (list.length === 1) shape = hole ? `<circle cx="${C}" cy="${C}" r="${(RAD + hole) / 2}" fill="none" stroke="${c}" stroke-width="${RAD - hole}"/>` : `<circle cx="${C}" cy="${C}" r="${RAD}" fill="${c}"/>`;
+      else shape = `<path fill="${c}" stroke="#fff" stroke-width="1.5" d="` + (hole
         ? `M${pt(RAD, a)}A${RAD} ${RAD} 0 ${big} 1 ${pt(RAD, e)}L${pt(hole, e)}A${hole} ${hole} 0 ${big} 0 ${pt(hole, a)}Z`
-        : `M${C} ${C}L${pt(RAD, a)}A${RAD} ${RAD} 0 ${big} 1 ${pt(RAD, e)}Z`;
-      const [x, y] = pt(hole ? 73.5 : 64, (a + e) / 2).split(" ").map(Number);
+        : `M${C} ${C}L${pt(RAD, a)}A${RAD} ${RAD} 0 ${big} 1 ${pt(RAD, e)}Z`) + '"/>';
+      const [x, y] = list.length === 1 ? [C, hole ? C - (RAD + hole) / 2 : C] : pt(hole ? 49 : 44, (a + e) / 2).split(" ").map(Number);
       a = e;
-      const dark = r.rest || color === "#f2a600";
-      const pct = (share * 100).toFixed(1) + "%";
-      return `<g ${go(r)} data-tip="${esc(`${r.name}\n${money(r.amount)} บาท · ${pct}`)}"><path d="${d}" fill="${color}" stroke="#fff" stroke-width="2"/>` +
-        (share >= 0.08 ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12.5" font-weight="500" fill="${dark ? "#0b0b0b" : "#fff"}">${pct}</text>` : "") + "</g>";
+      const pct = (share * 100).toFixed(1) + "%", white = c === "#257de0" || c === "#6a4ce2";
+      return `<g ${go(r)} data-tip="${esc(`${r.name}\n${money(r.amount)} บาท · ${pct}`)}">${shape}` +
+        (share >= 0.08 ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11.5" font-weight="500" fill="${white ? "#fff" : "#0b0b0b"}">${pct}</text>` : "") + "</g>";
     });
-    $(id).innerHTML = total > 0 ? `<svg viewBox="0 0 190 190" role="img" aria-label="${esc(list.map((r) => `${r.name} ${(r.amount / total * 100).toFixed(1)}%`).join(", "))}">${slices.join("")}</svg>` : "";
-    $(legId).innerHTML = list.map((r, i) => `<button type="button" ${go(r)} title="${esc(r.name)}"><i style="background:${r.rest ? REST : COLORS[i]}"></i><span>${esc(r.name)}</span></button>`).join("");
+    $(id).innerHTML = (total > 0 ? `<svg viewBox="0 0 136 136" role="img" aria-label="${esc(list.map((r) => `${r.name} ${(r.amount / total * 100).toFixed(1)}%`).join(", "))}">${slices.join("")}</svg>` : "<span></span>") +
+      `<div class="sd-leg">${list.map((r, i) => `<button type="button" ${go(r)} title="${esc(r.name)}"><i style="background:${color(r, i)}"></i><span>${esc(r.name)}</span></button>`).join("")}</div>`;
   }
 
-  // ---------- เส้นยอดขาย + แท่งจำนวน ----------
-  // แกนละ 4 ช่วงเลขกลม ๆ
-  function niceMax(v) {
-    if (!(v > 0)) return 4;
-    const step = v / 4, p = Math.pow(10, Math.floor(Math.log10(step)));
-    return [1, 2, 2.5, 5, 10].find((k) => k * p >= step - 1e-9) * p * 4;
+  // ---------- ตารางรายการ ----------
+  // จำนวนแถวต่อหน้า = เท่าที่พอดีจอ (5–15)
+  function fit() {
+    if ($("sdTable").hidden) return;
+    const top = $("sdTable").getBoundingClientRect().top + scrollY;
+    per = Math.max(5, Math.min(15, Math.floor((innerHeight - top - 31 - 38 - 10) / 31)));
+    drawTable();
   }
-  const short = (v) => v >= 1e6 ? `${+(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${+(v / 1e3).toFixed(1)}K` : `${+v.toFixed(2)}`;
-  function combo() {
-    const box = $("sdCombo");
-    const W = Math.max(280, box.clientWidth), H = box.clientHeight;
-    const x0 = 42, x1 = W - 36, yT = 10, yB = H - 92, n = groups.length, st = (x1 - x0) / n;
-    const mA = niceMax(Math.max(...groups.map((g) => g.amount))), mQ = niceMax(Math.max(...groups.map((g) => g.qty)));
-    const Y = (v, m) => yB - Math.max(0, v) / m * (yB - yT);
-    let s = "";
-    for (let i = 0; i <= 4; i++) {
-      const y = yB - (yB - yT) * i / 4;
-      s += `<path d="M${x0} ${y}H${x1}" stroke="${i ? "#e7e7e7" : "#c2c2c2"}"/>` +
-        `<text x="${x0 - 6}" y="${y + 4}" font-size="11" text-anchor="end" fill="#566070">${short(mA * i / 4)}</text>` +
-        `<text x="${x1 + 6}" y="${y + 4}" font-size="11" fill="#566070">${short(mQ * i / 4)}</text>`;
-    }
-    const bw = Math.min(16, st * 0.6);
-    groups.forEach((g, i) => {
-      const cx = x0 + st * (i + 0.5), h = yB - Y(g.qty, mQ), r = Math.min(3, h);
-      if (h > 0) s += `<path d="M${cx - bw / 2} ${yB}v${-(h - r)}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}v${h - r}Z" fill="#f47230"/>`;
-      const label = g.name.endsWith(")") || !g.unit ? g.name : `${g.name} (${g.unit})`;
-      s += `<text transform="translate(${cx + 4} ${yB + 14}) rotate(-45)" text-anchor="end" font-size="11" fill="#374151">${esc(label)}</text>`;
+  function drawTable() {
+    const last = Math.max(0, Math.ceil(rows.length / per) - 1);
+    page = Math.min(page, last);
+    const from = page * per;
+    const cell = (k, x, text) => `<td><button type="button" data-go="${k}" data-k="${esc(x[k])}" title="${esc(text)}">${esc(text)}</button></td>`;
+    $("sdRows").innerHTML = rows.slice(from, from + per).map((x) => `<tr data-go="p" data-k="${esc(x.p)}">` +
+      cell("d", x, thDate(x.d)) + cell("s", x, x.shop) + cell("p", x, DIM.p.name(x)) +
+      `<td class="n">${money(x.amount)}</td><td class="n">${x.qty ? money(x.amount / x.qty) : "–"}</td><td>${esc(x.u)}</td><td class="n">${num(x.qty)}</td></tr>`).join("");
+    $("sdPage").textContent = `${num(from + 1)} – ${num(Math.min(from + per, rows.length))} / ${num(rows.length)}`;
+    $("sdPrev").disabled = page === 0;
+    $("sdNext").disabled = page === last;
+    $("sdAsof").textContent = `ข้อมูลถึง ${thDate(R.last_date)}`;
+  }
+
+  // ---------- ตัวกรอง ----------
+  function drawFilters() {
+    FILTERS.forEach((k) => {
+      const b = document.querySelector(`.sd-f[data-f="${k}"]`), n = pick[k].size;
+      const names = [...pick[k]].map((v) => { const x = all.find((r) => r[k] === v) || monthAll.find((r) => r[k] === v); return x ? DIM[k].name(x) : String(v).split("|")[0]; });
+      b.disabled = false;
+      b.classList.toggle("on", n > 0);
+      b.innerHTML = `<span>${DIM[k].label}${n ? ": " + esc(names.join(", ")) : ""}</span>${n ? `<em>(${n})</em>` : ""}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>`;
     });
-    s += `<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="${groups.map((g, i) => `${x0 + st * (i + 0.5)},${Y(g.amount, mA)}`).join(" ")}"/>`;
-    groups.forEach((g, i) => {
-      const cx = x0 + st * (i + 0.5);
-      s += `<circle cx="${cx}" cy="${Y(g.amount, mA)}" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>` +
-        `<rect data-go="group" data-k="${esc(g.key)}" data-tip="${esc(`${g.name}\n${money(g.amount)} บาท\n${num(g.qty)} ${g.unit}`)}" x="${x0 + st * i}" y="${yT}" width="${st}" height="${H - yT}" fill="transparent"/>`;
-    });
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="ยอดขายและจำนวนตามกลุ่มสินค้า">${s}</svg>`;
+  }
+  function openFilter(k) {
+    openF = k; draft = new Set(pick[k]);
+    const btn = document.querySelector(`.sd-f[data-f="${k}"]`), box = $("sdFil");
+    box.innerHTML = `<input type="search" id="sdFq" placeholder="ค้นหา${DIM[k].label}" aria-label="ค้นหา${DIM[k].label}" autocomplete="off" /><div class="ls" id="sdFl"></div>
+      <div class="ac"><button type="button" data-act="clear">ล้าง</button><button type="button" class="go" data-act="ok">ดูผล</button></div>`;
+    box.classList.toggle("is-wide", k === "s" || k === "p");
+    box.hidden = false;
+    drawOptions("");
+    // วางใต้ปุ่ม แต่ไม่ให้เลยขอบล่างของจอ
+    const host = box.offsetParent.getBoundingClientRect(), r = btn.getBoundingClientRect();
+    box.style.top = Math.max(8 - host.top, Math.min(r.bottom + 6, innerHeight - box.offsetHeight - 8) - host.top) + "px";
+    box.style.left = Math.max(0, Math.min(r.left - host.left, host.width - box.offsetWidth)) + "px";
+    document.querySelectorAll(".sd-f").forEach((b) => b.setAttribute("aria-expanded", String(b === btn)));
+  }
+  function drawOptions(q) {
+    const k = openF, t = q.trim().toLowerCase();
+    // ตัวเลือก = ที่มีในช่วงนี้และผ่านตัวกรองอื่น + ที่ติ๊กไว้แล้ว
+    const list = rollup(all.filter((x) => pass(x, k)), k);
+    draft.forEach((v) => { if (!list.some((r) => r.key === v)) { const x = monthAll.concat(all).find((r) => r[k] === v); list.push({ key: v, name: x ? DIM[k].name(x) : String(v).split("|")[0], amount: 0 }); } });
+    const show = list.filter((r) => r.name.toLowerCase().includes(t));
+    $("sdFl").innerHTML = show.map((r) => `<label title="${esc(r.name)}"><input type="checkbox" value="${esc(r.key)}"${draft.has(r.key) ? " checked" : ""} /><span>${esc(r.name)}</span><small>${money(r.amount)}</small></label>`).join("") || '<p class="sd-wait">ไม่พบ</p>';
+  }
+  function closeFilter() {
+    openF = null; $("sdFil").hidden = true;
+    document.querySelectorAll(".sd-f").forEach((b) => b.setAttribute("aria-expanded", "false"));
   }
 
   // ---------- เมาส์ชี้ดูตัวเลข ----------
@@ -212,78 +273,53 @@
   }
 
   // ---------- กล่องรายละเอียด ----------
-  // views = [{t: "shops"|"groups"|"items", skip} | {t: "shop"|"group", k}] · ตัวท้าย = ที่แสดงอยู่
-  async function lines(shop) {
-    const key = shop === undefined ? "*" : "s" + shop;
-    if (cache.has(key)) return cache.get(key);
-    const mine = R; // เปลี่ยนช่วงวันที่ระหว่างโหลด → ไม่เก็บของช่วงเก่า
-    const { data, error } = await supabaseClient.rpc("my_sales_lines", { p_from: R.from, p_to: R.to, p_shop: shop === undefined ? null : shop });
-    if (error) throw error;
-    const rows = data.map((x) => ({ ...x, qty: Number(x.qty), amount: Number(x.amount) }));
-    if (mine === R) cache.set(key, rows);
-    return rows;
+  // views = [{t: มุมมอง เช่น "s" + k: ค่า | t: "s*" = รายการทั้งหมด (skip = เฉพาะ "อื่นๆ"), m: true = เดือนปัจจุบัน}] · ตัวท้าย = ที่แสดงอยู่
+  const LIST_TITLE = { g: "ยอดขายตามหมวด", v: "ยอดขายตามจังหวัด", s: "ร้านที่ซื้อ", p: "ยอดขายตามสินค้า", d: "ยอดขายรายวัน", u: "จำนวนแยกตามหน่วย" };
+  const cQty = ["จำนวน", (r) => qtyText(r.rows)], cAmt = ["บาท", (r) => money(r.amount)];
+  const scope = (v) => (v.m ? monthRows : rows);
+  const share = (v, amount) => { const t = sum(scope(v)); return t > 0 ? (amount / t * 100).toFixed(1) : "–"; };
+  // แถวแตะได้ → เปิดรายละเอียดมุมมอง k
+  function table(k, list, cols) {
+    return `<table><thead><tr><th>${k === "p" ? "สินค้า" : k === "s" ? "ร้าน" : DIM[k].label}</th>${cols.map((c) => `<th class="n">${c[0]}</th>`).join("")}<th></th></tr></thead><tbody>` +
+      list.map((r) => `<tr data-go="${k}" data-k="${esc(r.key)}"><td><button type="button">${esc(k === "p" ? r.rows[0].item : r.name)}</button></td>${cols.map((c) => `<td class="n">${esc(c[1](r))}</td>`).join("")}<td class="go" aria-hidden="true">›</td></tr>`).join("") + "</tbody></table>";
   }
-  // รวมแถวที่ key เดียวกัน
-  function rollup(rows, keyOf, nameOf) {
-    const m = new Map();
-    rows.forEach((x) => {
-      const k = keyOf(x), o = m.get(k) || { key: k, name: nameOf(x), unit: x.unit, qty: 0, amount: 0, n: 0 };
-      o.qty += x.qty; o.amount += x.amount; o.n += 1;
-      m.set(k, o);
-    });
-    return [...m.values()].sort((a, b) => b.amount - a.amount);
-  }
-  // cols = [[หัว, ค่าของแถว], …] · go = ชนิดรายละเอียดเมื่อแตะแถว
-  function table(cols, rows, go) {
-    return `<table><thead><tr>${cols.map((c, i) => `<th${i ? ' class="n"' : ""}>${c[0]}</th>`).join("")}${go ? "<th></th>" : ""}</tr></thead><tbody>` +
-      rows.map((r) => `<tr${go ? ` data-go="${go}" data-k="${esc(r.key)}"` : ""}>${cols.map((c, i) => `<td${i ? ' class="n"' : ""}>${i || !go ? esc(c[1](r)) : `<button type="button">${esc(c[1](r))}</button>`}</td>`).join("")}${go ? '<td class="go" aria-hidden="true">›</td>' : ""}</tr>`).join("") + "</tbody></table>";
-  }
-  const pct = (v) => { const t = sum(R.shopRows); return t > 0 ? (v / t * 100).toFixed(1) + "%" : "–"; };
-  const cQty = ["จำนวน", (r) => `${num(r.qty)} ${r.unit}`], cAmt = ["บาท", (r) => money(r.amount)], cPct = ["%", (r) => pct(r.amount).replace("%", "")];
   const boxes = (list) => `<div class="sd-kv">${list.map((x, i) => `<div class="${["is-blue", "is-yellow", "is-pink"][i]}"><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join("")}</div>`;
-  const cols2 = (t1, a, t2, b) => `<div class="sd-two"><section><h4>${t1}</h4>${a}</section><section><h4>${t2}</h4>${b}</section></div>`;
+  const byDay = (list) => rollup(list, "d").sort((a, b) => (a.key < b.key ? 1 : -1));
+  // แต่ละมุมมองแสดงตารางไหนคู่กัน
+  const PAIR = { g: ["p", "s"], v: ["s", "g"], s: ["p", "d"], p: ["s", "d"], d: ["p", "s"], u: ["p", "s"] };
+  const PAIR_TITLE = { g: "หมวดที่ขาย", s: "ร้านที่ซื้อ", p: "สินค้าที่ขาย", d: "ขายวันไหน" };
 
-  function openView(v) { views = $("sdDlg").open ? views.concat(v) : [v]; drawView(); }
-  async function drawView() {
-    const v = views[views.length - 1], dlg = $("sdDlg");
-    const put = (title, html) => { $("sdDlgT").textContent = title; $("sdDlgB").innerHTML = html; dlg.scrollTop = 0; };
-    $("sdDlgR").textContent = thRange(R.from, R.to);
-    $("sdDlgBack").hidden = views.length < 2;
-    dlg.classList.toggle("is-wide", v.t === "shop" || v.t === "group");
-    if (!dlg.open) dlg.showModal();
-
-    if (v.t === "shops") return put(v.skip ? "ร้านอื่นๆ" : "ยอดขายตามร้าน", table([["ร้าน", (r) => r.name], cAmt, cPct], v.skip ? restOf(R.shopRows, v.skip) : R.shopRows, "shop"));
-    if (v.t === "groups") return put(v.skip ? "กลุ่มสินค้าอื่นๆ" : "ยอดขายตามกลุ่มสินค้า", table([["สินค้า", (r) => r.name], cQty, cAmt, cPct], v.skip ? restOf(groups, v.skip) : groups, "group"));
-    if (v.t === "items") return put("ยอดขายตามสินค้า", table([["สินค้า", (r) => r.name], cQty, cAmt, cPct], R.products.map((p) => ({ ...p, qty: Number(p.qty), amount: Number(p.amount) }))));
-
-    const shop = v.t === "shop" && R.shopRows.find((x) => x.key === v.k), group = v.t === "group" && groups.find((x) => x.key === v.k);
-    const head = shop || group;
-    put(head.name, '<p class="sd-wait">กำลังโหลด</p>');
-    let rows;
-    try { rows = await lines(shop ? v.k : undefined); }
-    catch (e) {
-      console.error("my_sales_lines:", e);
-      if (views[views.length - 1] !== v || !dlg.open) return;
-      const noSql = e.code === "PGRST202" || e.code === "42883";
-      put(head.name, `<p class="sd-wait">${noSql ? "ให้ผู้ดูแลระบบรัน sql/migrations/022_sales_own_detail.sql ใน Supabase" : "โหลดรายละเอียดไม่สำเร็จ ปิดแล้วแตะอีกครั้ง"}</p>`);
-      return;
-    }
-    if (views[views.length - 1] !== v || !dlg.open) return; // ปิดหรือกดไปหน้าอื่นระหว่างโหลด
-    const byItem = (list) => rollup(list, (x) => x.name + "|" + x.unit, (x) => x.name);
-    if (shop) {
-      const days = rollup(rows, (x) => x.date, (x) => thDate(x.date)).sort((a, b) => (a.key < b.key ? 1 : -1));
-      put(shop.name, boxes([["ยอดซื้อ (บาท)", money(shop.amount)], ["สัดส่วนของยอดทั้งหมด", pct(shop.amount)], ["วันที่ซื้อ", `${days.length} วัน`]]) +
-        cols2("สินค้าที่ซื้อ", table([["สินค้า", (r) => r.name], cQty, cAmt], byItem(rows)),
-          "ซื้อวันไหน", table([["วันที่", (r) => r.name], ["รายการ", (r) => num(r.n)], cAmt], days)));
-    } else {
-      const mine = rows.filter((x) => groupKey(x) === v.k);
-      put(group.name, boxes([["ยอดขาย (บาท)", money(group.amount)], ["สัดส่วนของยอดทั้งหมด", pct(group.amount)], ["จำนวน", `${num(group.qty)} ${group.unit}`]]) +
-        cols2("ขายรุ่นไหน", table([["สินค้า", (r) => r.name], cQty, cAmt], byItem(mine)),
-          "ร้านที่ซื้อ", table([["ร้าน", (r) => r.name], cAmt], rollup(mine, (x) => x.shop, (x) => String(x.shop_name || x.shop || "ไม่ระบุร้าน").trim()), "shop")));
-    }
+  function openView(v) {
+    const cur = $("sdDlg").open ? views[views.length - 1] : null;
+    if (cur && cur.m) v.m = true;
+    views = cur ? views.concat(v) : [v];
+    drawView();
   }
-  // "อื่นๆ" ในวงกลม = ร้าน/กลุ่มที่ไม่ได้มีชิ้นของตัวเอง (รวมยอดติดลบ)
-  function restOf(rows, skip) { const top = rows.filter((r) => r.amount > 0).slice(0, skip); return rows.filter((r) => !top.includes(r)); }
+  function drawView() {
+    const v = views[views.length - 1], k = v.t[0], isList = v.t[1] === "*", dlg = $("sdDlg");
+    let title, html;
+    if (isList) {
+      let list = k === "d" ? byDay(scope(v)) : rollup(scope(v), k);
+      if (v.skip) { const top = list.filter((r) => r.amount > 0).slice(0, v.skip); list = list.filter((r) => !top.includes(r)); }
+      title = LIST_TITLE[k] + (v.skip ? " (อื่นๆ)" : "");
+      const cPct = ["%", (r) => share(v, r.amount)];
+      html = list.length ? table(k, list, k === "s" || k === "v" || k === "d" ? [cAmt, cPct] : [cQty, cAmt, cPct]) : '<p class="sd-wait">ยังไม่มีรายการ</p>';
+    } else {
+      const mine = scope(v).filter((x) => String(x[k]) === v.k), amount = sum(mine), [a, b] = PAIR[k];
+      title = mine.length ? DIM[k].name(mine[0]) : "";
+      const third = k === "s" ? ["วันที่ซื้อ", `${new Set(mine.map((x) => x.d)).size} วัน`] : k === "v" || k === "d" ? ["ร้านที่ซื้อ", `${new Set(mine.map((x) => x.s)).size} ร้าน`] : ["จำนวน", qtyText(mine)];
+      const part = (q) => `<section><h4>${PAIR_TITLE[q]}</h4>${table(q, q === "d" ? byDay(mine) : rollup(mine, q), q === "p" ? [cQty, cAmt] : [cAmt])}</section>`;
+      html = boxes([["ยอดขายสุทธิ (บาท)", money(amount)], ["สัดส่วนของยอดทั้งหมด", share(v, amount) + "%"], third]) + `<div class="sd-two">${part(a)}${part(b)}</div>`;
+    }
+    const filtered = FILTERS.some((f) => pick[f].size);
+    $("sdDlgT").textContent = title;
+    $("sdDlgR").textContent = (v.m ? `${MONTHS[parts(R.month)[1] - 1]} ${yy(parts(R.month)[0])}` : thRange(R.from, R.to)) + (filtered ? " · ตามตัวกรอง" : "");
+    $("sdDlgB").innerHTML = html;
+    $("sdDlgBack").hidden = views.length < 2;
+    dlg.classList.toggle("is-wide", !isList);
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+  }
 
   // ---------- เลือกช่วงวันที่ ----------
   function presets() {
@@ -318,6 +354,20 @@
 
   function bind() {
     $("sdDate").addEventListener("click", () => togglePop($("sdPop").hidden));
+    document.querySelectorAll(".sd-f").forEach((b) => b.addEventListener("click", () => (openF === b.dataset.f ? closeFilter() : openFilter(b.dataset.f))));
+    $("sdFil").addEventListener("input", (e) => {
+      if (e.target.id === "sdFq") drawOptions(e.target.value);
+      else if (e.target.checked) draft.add(e.target.value);
+      else draft.delete(e.target.value);
+    });
+    $("sdFil").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]"); if (!b) return;
+      pick[openF] = b.dataset.act === "ok" ? draft : new Set();
+      closeFilter();
+      render();
+    });
+    $("sdPrev").addEventListener("click", () => { page--; drawTable(); });
+    $("sdNext").addEventListener("click", () => { page++; drawTable(); });
     $("sdPop").addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
       e.stopPropagation(); // drawPop วาดปุ่มใหม่ → กันตัวปิดเมนูเข้าใจว่าแตะนอกกล่อง
@@ -333,18 +383,19 @@
     });
     document.addEventListener("click", (e) => {
       if (!$("sdPop").hidden && !e.target.closest(".sd-pick")) togglePop(false);
+      if (openF && e.target.isConnected && !e.target.closest(".sd-f, .sd-fil")) closeFilter();
       $("sdTip").hidden = true;
       const g = e.target.closest("[data-go]");
-      if (g) openView({ t: g.dataset.go, k: g.dataset.k, skip: Number(g.dataset.skip) || 0 });
+      if (g && R && R.first_date) openView({ t: g.dataset.go, k: g.dataset.k, skip: Number(g.dataset.skip) || 0, m: g.dataset.m === "1" });
     });
     document.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") tip(e); });
     document.addEventListener("scroll", () => { $("sdTip").hidden = true; }, true);
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") togglePop(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") { togglePop(false); if (openF) closeFilter(); } });
     $("sdDlgBack").addEventListener("click", () => { views.pop(); drawView(); });
     $("sdDlgX").addEventListener("click", () => $("sdDlg").close());
     $("sdDlg").addEventListener("click", (e) => { if (e.target === $("sdDlg")) $("sdDlg").close(); });
     let t;
-    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (!$("sdCharts").hidden) combo(); }, 150); });
+    window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(fit, 150); });
   }
 
   document.addEventListener("DOMContentLoaded", async () => {

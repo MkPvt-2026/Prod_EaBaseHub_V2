@@ -23,43 +23,54 @@
     </header>
 
     <main class="sd-body">
-      <section class="sd-grid sd-head">
+      <section class="sd-head">
         <div class="sd-pick">
           <button type="button" class="sd-date" id="sdDate" aria-haspopup="dialog" aria-expanded="false" disabled>
             <span id="sdDateTx">กำลังโหลด</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
           </button>
           <div class="sd-pop" id="sdPop" role="dialog" aria-label="เลือกช่วงวันที่" hidden></div>
         </div>
-        <h2 class="sd-title">รายงานยอดขายประจำวัน</h2>
-        <div class="sd-asof" id="sdAsof">&nbsp;</div>
-
-        <div class="sd-box is-blue"><span>ขายสุทธิ (บาท)</span><b id="sdNet">–</b></div>
-        <div class="sd-box is-yellow"><span>จำนวนร้านทั้งหมด<i id="sdBuy"></i></span><b id="sdCust">–</b></div>
-        <div class="sd-box is-pink"><span id="sdMonthLb">ยอดขายสะสมประจำเดือน (บาท)</span><b id="sdMonth">–</b></div>
+        <button type="button" class="sd-box is-yellow is-shops" data-go="s*"><span>จำนวนร้านที่ซื้อ</span><b id="sdCust">–</b></button>
+        <button type="button" class="sd-box is-yellow" data-go="u*"><span>จำนวน</span><b id="sdQty">–</b></button>
+        <button type="button" class="sd-box is-blue" data-go="d*"><span>ยอดขายสุทธิ ช่วงที่เลือก</span><b id="sdNet">–</b></button>
+        <button type="button" class="sd-box is-pink" data-go="d*" data-m="1"><span id="sdMonthLb">ยอดขายเดือนปัจจุบัน</span><b id="sdMonth">–</b></button>
       </section>
 
-      <div class="sd-msg" id="sdMsg" role="status" hidden></div>
+      <section class="sd-mid">
+        <div class="sd-left">
+          <button type="button" class="sd-f" data-f="g" aria-haspopup="dialog" aria-expanded="false" disabled><span>หมวด</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+          <button type="button" class="sd-f" data-f="v" aria-haspopup="dialog" aria-expanded="false" disabled><span>จังหวัด</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+          <button type="button" class="sd-f" data-f="s" aria-haspopup="dialog" aria-expanded="false" disabled><span>ลูกค้า</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+          <button type="button" class="sd-f" data-f="p" aria-haspopup="dialog" aria-expanded="false" disabled><span>รายการสินค้า/รหัส</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+          <div class="sd-fil" id="sdFil" role="dialog" aria-label="ตัวกรอง" hidden></div>
+        </div>
+        <div class="sd-charts" id="sdCharts" hidden>
+          <article class="sd-card">
+            <h3><button type="button" data-go="g*">หมวด</button></h3>
+            <div class="sd-plot" id="sdPieG"></div>
+          </article>
+          <article class="sd-card">
+            <h3><button type="button" data-go="v*">จังหวัด</button></h3>
+            <div class="sd-plot" id="sdPieV"></div>
+          </article>
+          <article class="sd-card">
+            <h3><button type="button" data-go="s*">ลูกค้า</button></h3>
+            <div class="sd-plot" id="sdPieS"></div>
+          </article>
+        </div>
+        <div class="sd-msg" id="sdMsg" role="status" hidden></div>
+      </section>
 
-      <section class="sd-grid sd-charts" id="sdCharts" hidden>
-        <article class="sd-card">
-          <h3>Revenue (Baht) by Shop</h3>
-          <div class="sd-plot" id="sdShops"></div>
-          <div class="sd-leg" id="sdShopsLeg"></div>
-          <button type="button" class="sd-all" data-go="shops">ดูทุกร้าน</button>
-        </article>
-        <article class="sd-card">
-          <h3>Revenue by Products</h3>
-          <div class="sd-plot" id="sdProds"></div>
-          <div class="sd-leg" id="sdProdsLeg"></div>
-          <button type="button" class="sd-all" data-go="groups">ดูทุกกลุ่มสินค้า</button>
-        </article>
-        <article class="sd-card">
-          <h3>Revenue and Category (Unit)</h3>
-          <div class="sd-combo" id="sdCombo"></div>
-          <div class="sd-key"><span><i class="ln"></i>Revenue (แกนซ้าย)</span><span><i class="br"></i>จำนวน (แกนขวา)</span></div>
-          <button type="button" class="sd-all" data-go="items">ดูรายสินค้า</button>
-        </article>
+      <section class="sd-table" id="sdTable" hidden>
+        <div class="sd-scroll">
+          <table>
+            <colgroup><col style="width: 98px" /><col style="width: 21%" /><col /><col style="width: 118px" /><col style="width: 108px" /><col style="width: 72px" /><col style="width: 84px" /></colgroup>
+            <thead><tr><th>ว/ด/ป</th><th>ลูกค้า</th><th>รายการสินค้า / รหัส</th><th class="n">ยอดขายสุทธิ</th><th class="n">ราคา/หน่วย</th><th>หน่วย</th><th class="n">จำนวน</th></tr></thead>
+            <tbody id="sdRows"></tbody>
+          </table>
+        </div>
+        <div class="sd-pages"><span id="sdAsof"></span><span id="sdPage"></span><button type="button" id="sdPrev" aria-label="หน้าก่อน">‹</button><button type="button" id="sdNext" aria-label="หน้าถัดไป">›</button></div>
       </section>
     </main>
 
