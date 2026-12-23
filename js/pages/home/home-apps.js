@@ -18,6 +18,25 @@ const HOME_FEATURED = {
 };
 const HOME_FEATURED_MAX = 4;
 
+// ✏️ หน้าแรกของเซล: จัดตายตัว 2 แถว แถวละ 4 (แอปที่ไม่อยู่ในนี้ ไม่แสดงบนหน้าแรก)
+//   label = ชื่อที่แสดงบนหน้าแรก (ถ้าไม่ใส่ ใช้ชื่อใน appsCatalog.js)
+//   soon  = true → แสดงเป็นสีเทา "เร็ว ๆ นี้" กดไม่ได้
+const SALES_HOME = {
+  top: [
+    { page: "/pages/reports/report.html", label: "รายงาน" },
+    { page: "/pages/forms/formClaim.html" },
+    { page: "/pages/forms/formHub.html" }, // แผนออกทริปอยู่ในเบิกค่าใช้จ่าย
+    { page: "/pages/orders/my-orders.html", soon: typeof EA_SALES_ORDERS_OPEN !== "undefined" && !EA_SALES_ORDERS_OPEN }, // ใบสั่งขาย: เปิด/ปิดที่ EA_SALES_ORDERS_OPEN (roleConfig.js)
+  ],
+  bottom: [
+    { page: "/pages/forms/new-shop-sale.html" },
+    { page: "/pages/forms/special-price-sale.html" },
+    { page: "/pages/forms/credit-limit-sale.html" },
+    { page: "/pages/dashboard/salesDashboard.html" },
+  ],
+};
+let haSalesLayout = null; // { top:[{app,label,soon}], bottom:[...] } เมื่อเป็นเซล
+
 // สีอ่อน (พื้น) คู่กับสีเข้ม (ไอคอน) ตามสีของแอปใน appsCatalog.js
 const HA_SOFT = {
   green: "#dcfce7", lime: "#ecfccb", blue: "#dbeafe", teal: "#ccfbf1", cyan: "#cffafe", indigo: "#e0e7ff",
@@ -45,8 +64,16 @@ function haAppsForRole(role) {
   });
 }
 
-function haIcon(a, big) {
-  const [name, icon, color, , href] = a;
+function haIcon(a, big, opt = {}) {
+  const [catName, icon, color, , href] = a;
+  const name = opt.label || catName;
+  if (opt.soon) {
+    return `<div class="${big ? "ha-big" : "ha-sm"} ha-soon" aria-disabled="true" title="${haEsc(name)} (เร็ว ๆ นี้)">
+      <span class="ha-ic"><span class="material-symbols-outlined">${haEsc(icon)}</span></span>
+      <span class="ha-name">${haEsc(name)}</span>
+      <span class="ha-soon-tag">เร็ว ๆ นี้</span>
+    </div>`;
+  }
   const dark = (typeof AP_COLORS !== "undefined" && (AP_COLORS[color] || AP_COLORS.slate)[1]) || "#475569";
   const soft = HA_SOFT[color] || HA_SOFT.slate;
   const n = haBadges[href] || 0;
@@ -61,6 +88,18 @@ function haRender() {
   const feat = document.getElementById("homeAppsFeat");
   const more = document.getElementById("homeAppsMore");
   if (!feat || !more) return;
+
+  if (haSalesLayout) {
+    const row = (l, big) => l.map((x) => haIcon(x.app, big, x)).join("");
+    feat.innerHTML = row(haSalesLayout.top, true);
+    feat.style.setProperty("--n", haSalesLayout.top.length || 1);
+    more.innerHTML = haSalesLayout.bottom.length
+      ? `<div class="ha-row4" style="--n:${haSalesLayout.bottom.length}">${row(haSalesLayout.bottom, false)}</div>`
+      : "";
+    more.hidden = !haSalesLayout.bottom.length;
+    more.classList.add("is-sales");
+    return;
+  }
 
   feat.innerHTML = haFeat.map((a) => haIcon(a, true)).join("");
   feat.style.setProperty("--n", haFeat.length || 1);
@@ -116,6 +155,17 @@ async function initHomeApps() {
     haProfile = profile;
     haUserId = session.user.id;
     haMine = haAppsForRole(role);
+
+    if (role === "sales") {
+      const pick = (l) => l
+        .map((x) => ({ ...x, app: (x.soon ? APPS : haMine).find((a) => haPath(a[4]) === haPath(x.page)) }))
+        .filter((x) => x.app);
+      haSalesLayout = { top: pick(SALES_HOME.top), bottom: pick(SALES_HOME.bottom) };
+      haMine = [...haSalesLayout.top, ...haSalesLayout.bottom].filter((x) => !x.soon).map((x) => x.app);
+      haRender();
+      haHookBadges();
+      return;
+    }
 
     const want = (HOME_FEATURED[role] || []).map(haPath);
     haFeat = want.map((p) => haMine.find((a) => haPath(a[4]) === p)).filter(Boolean);

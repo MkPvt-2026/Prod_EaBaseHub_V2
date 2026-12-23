@@ -406,6 +406,10 @@ function contactCard(shop, d, loading) {
     </section>`;
 }
 
+// ใบสั่งขาย: ซ่อนปุ่ม/แท็บเมื่อยังไม่เปิดให้ตำแหน่งนี้ใช้ (สวิตช์ EA_SALES_ORDERS_OPEN ใน roleConfig.js)
+function suOrdersOpen() {
+  return typeof canAccessPage !== "function" || !window.EA_ROLE || canAccessPage(window.EA_ROLE, "/pages/orders/order-form.html");
+}
 function orderUrl(o) { return `/pages/orders/order-form.html?id=${encodeURIComponent(o.id)}`; }
 function reorderUrl(o) { return `/pages/orders/order-form.html?reorder=${encodeURIComponent(o.id)}`; }
 function claimTitle(c) { return `${c.product || "สินค้า"}${c.qty ? ` · ${c.qty}` : ""}`; }
@@ -551,7 +555,7 @@ function renderDetail(shop, loading) {
 
   let content = "";
   if (SU.tab === "visits") content = tabVisits(shop, visits);
-  else if (SU.tab === "orders") content = tabOrders(shop, orders, loading);
+  else if (SU.tab === "orders" && suOrdersOpen()) content = tabOrders(shop, orders, loading);
   else if (SU.tab === "claims") content = tabClaims(shop, claims, loading);
   else content = tabOverview(shop, d, visits, orders, claims, loading);
 
@@ -576,10 +580,13 @@ function renderDetail(shop, loading) {
         <span class="material-symbols-outlined">edit_document</span>
         <span><b>เขียนรายงาน</b><small>เยี่ยมร้านนี้</small></span>
       </a>
-      <a class="su-action" href="${orderNewUrl}">
+      ${suOrdersOpen() ? `<a class="su-action" href="${orderNewUrl}">
         <span class="material-symbols-outlined">shopping_cart</span>
         <span><b>สั่งซื้อ</b><small>ใบใหม่ของร้านนี้</small></span>
-      </a>
+      </a>` : `<div class="su-action is-soon" aria-disabled="true">
+        <span class="material-symbols-outlined">shopping_cart</span>
+        <span><b>สั่งซื้อ</b><small>เร็ว ๆ นี้</small></span>
+      </div>`}
       <a class="su-action" href="${claimUrl}">
         <span class="material-symbols-outlined">report</span>
         <span><b>แจ้งเคลม</b><small>สินค้าของร้านนี้</small></span>
@@ -589,7 +596,7 @@ function renderDetail(shop, loading) {
     <div class="su-tiles" role="tablist" aria-label="ประวัติร้าน">
       ${tileHtml("overview", "dashboard", "ภาพรวม", `${filled}/4`, "ข้อมูลติดต่อที่กรอก")}
       ${tileHtml("visits", "storefront", "การเยี่ยม", `${visits.length} <i>ครั้ง</i>`, visits[0] ? `ล่าสุด ${thDate(visits[0].date)}` : "ยังไม่เคยเยี่ยม")}
-      ${tileHtml("orders", "receipt_long", "ใบสั่งซื้อ", orders ? `${orders.length} <i>ใบ</i>` : dash, orders ? (openOrders ? `กำลังดำเนินการ ${openOrders} ใบ` : "ไม่มีใบค้าง") : "กำลังโหลด")}
+      ${!suOrdersOpen() ? "" : tileHtml("orders", "receipt_long", "ใบสั่งซื้อ", orders ? `${orders.length} <i>ใบ</i>` : dash, orders ? (openOrders ? `กำลังดำเนินการ ${openOrders} ใบ` : "ไม่มีใบค้าง") : "กำลังโหลด")}
       ${tileHtml("claims", "report", "เคลม", claims ? `${claims.length} <i>รายการ</i>` : dash, claims ? (openClaims ? `รอผล ${openClaims} รายการ` : "ไม่มีเรื่องค้าง") : "กำลังโหลด")}
     </div>
 

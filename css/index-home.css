@@ -742,3 +742,30 @@ a.home-iconbtn { text-decoration: none; }
   .ha-grp + .ha-grp { border-left: 0; padding-left: 0; }
   .ha-more { gap: 12px 16px; }
 }
+
+/* =====================================================
+   หน้าแรกเซล 2 แถว แถวละ 4 (23 ธ.ค. 2569)
+   - แถวบน: ไอคอนใหญ่ · แถวล่าง: แถวเดียว 4 ช่องเท่ากัน สีเขียวสีเดียว
+   - "เร็ว ๆ นี้": สีเทา กดไม่ได้
+   ===================================================== */
+.ha-soon { cursor: default; position: relative; background: #f8fafc !important; border-style: dashed !important; color: #94a3b8 !important; box-shadow: none !important; }
+.ha-soon:hover { transform: none !important; box-shadow: none !important; }
+.ha-soon .ha-ic { background: #f1f5f9 !important; color: #94a3b8 !important; }
+.ha-soon .ha-name { color: #94a3b8 !important; }
+.ha-soon-tag { position: absolute; top: 8px; right: 8px; font-size: 11px; font-weight: 500; color: #64748b; background: #e2e8f0; border-radius: 8px; padding: 1px 8px; line-height: 1.6; }
+
+#homeAppsMore.is-sales { padding: 10px 0 !important; }
+.ha-row4 { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.ha-row4 .ha-sm { flex-direction: row !important; justify-content: center; gap: 10px; width: auto !important; height: 52px; padding: 0 8px; position: relative; }
+.ha-row4 .ha-sm + .ha-sm { border-left: 1px solid #f1f5f9; }
+.ha-row4 .ha-sm .ha-ic { width: 40px !important; height: 40px !important; border-radius: 12px !important; background: var(--role-soft, #f0fdf4) !important; color: var(--role-color, #15803d) !important; flex: none; }
+.ha-row4 .ha-sm .ha-ic .material-symbols-outlined { font-size: 22px !important; }
+.ha-row4 .ha-sm .ha-name { font-size: 13.5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: unset; }
+.ha-row4 .ha-badge { position: absolute; top: 2px; left: calc(50% - 30px); }
+@media (max-width: 900px) {
+  .ha-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 6px; }
+  .ha-row4 .ha-sm:nth-child(odd) { border-left: 0; }
+}
+
+/* ประชาสัมพันธ์: ไม่มีแถบสีขอบซ้าย */
+.announce-card.is-pinned { border-left: 1px solid #fbbf24 !important; }

@@ -55,6 +55,12 @@ const PUBLIC_PAGES = [
 const PUBLIC_PREFIX = ["/pages/components/nav-"]; // ชิ้นส่วนเมนูที่ fetch มาใส่หน้า
 
 // หน้า → role ที่เข้าได้ (นอกจาก Admin)
+// ✏️ สวิตช์ใบสั่งขายของเซล (23 ธ.ค. 69) — ยังไม่เปิดให้เซลใช้ (รอข้อตกลงก่อน)
+//   false = เซลเปิดหน้าใบสั่งขายไม่ได้ (เมนู/ปุ่มซ่อนเอง · เปิดลิงก์ตรงจะกลับหน้าแรก · หน้าแรกขึ้น "เร็ว ๆ นี้")
+//   true  = เปิดให้เซลใช้ตามปกติ  ·  ตำแหน่งอื่นไม่ได้รับผลจากสวิตช์นี้
+const EA_SALES_ORDERS_OPEN = false;
+const _SALES_ORDER_ROLES = EA_SALES_ORDERS_OPEN ? ["sales", "manager"] : ["manager"];
+
 const PAGE_ACCESS = {
   // ---------- หน้า "แอปทั้งหมด" (ทุกตำแหน่ง · แต่ละคนเห็นเฉพาะแอปที่ตัวเองเข้าได้) ----------
   "/pages/apps/apps.html":                      [], // Admin เท่านั้น (21 ธ.ค. 69) — ทุกฝ่ายใช้แอปรวมบนหน้าแรกของตัวเอง · ปุ่ม "แอปทั้งหมด" ในเมนูข้างจึงซ่อนเองสำหรับ role อื่น
@@ -78,8 +84,8 @@ const PAGE_ACCESS = {
   "/pages/forms/shopUser.html":                 ["sales", "manager"],
   "/pages/forms/shopDetail.html":               ["sales", "manager"],
   "/pages/components/notifications.html":       ["sales", "manager", "salesCoordinator"],
-  "/pages/orders/my-orders.html":               ["sales", "manager"], // ใบสั่งซื้อของเซล
-  "/pages/orders/order-form.html":              ["sales", "manager"],
+  "/pages/orders/my-orders.html":               _SALES_ORDER_ROLES, // ใบสั่งซื้อของเซล
+  "/pages/orders/order-form.html":              _SALES_ORDER_ROLES,
   "/pages/dashboard/messages-New.html":         ["sales", "manager", "marketing", "executive", "adminQc", "accounting"],
 
   // ---------- ราคาพิเศษ (ผู้ขอ → Manager → ผู้บริหาร) ----------

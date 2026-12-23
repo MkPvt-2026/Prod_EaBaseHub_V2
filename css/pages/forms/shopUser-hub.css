@@ -122,3 +122,9 @@
 .su-hist-when { font-size: 12px; color: var(--role-text); font-weight: 500; }
 .su-hist-change { color: var(--su-text); overflow-wrap: anywhere; }
 .su-hist-change b { font-weight: 500; color: var(--su-muted); margin-right: 4px; }
+
+/* ใบสั่งขายยังไม่เปิดใช้ (23 ธ.ค. 69): ปุ่มสีเทา กดไม่ได้ · แท็บเหลือ 3 ช่อง */
+.su-action.is-soon { cursor: default; background: #f8fafc; border-style: dashed; color: #94a3b8; box-shadow: none; }
+.su-action.is-soon:hover { transform: none; box-shadow: none; }
+.su-action.is-soon .material-symbols-outlined, .su-action.is-soon b, .su-action.is-soon small { color: #94a3b8 !important; }
+.su-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
