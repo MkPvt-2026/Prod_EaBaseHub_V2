@@ -3,9 +3,9 @@
 const HOSTNAME = window.location.hostname;
 
 // ⚠️ เปลี่ยนเป็นโดเมนเว็บจริงของคุณ
-const PROD_HOSTNAME = "prod-eabasehub-v2.pages.dev";
+const PROD_HOSTNAMES = ["prod-eabasehub-v2.pages.dev", "prod-eabasehub-office.pages.dev"];
 
-const IS_PROD = HOSTNAME === PROD_HOSTNAME;
+const IS_PROD = PROD_HOSTNAMES.includes(HOSTNAME);
 
 export const CURRENT_SUPABASE = IS_PROD
   ? {

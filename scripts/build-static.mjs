@@ -13,8 +13,8 @@ const dist = path.join(root, 'dist');
 
 const INCLUDE = [
   'index.html', 'UnderDev.html', 'commingSoon.html',
-  'manifest.json', 'sw.js',
-  'assets', 'css', 'js', 'pages',
+  'manifest.json', 'manifest-office.json', 'sw.js',
+  'assets', 'css', 'js', 'pages', 'office',
 ];
 
 fs.rmSync(dist, { recursive: true, force: true });

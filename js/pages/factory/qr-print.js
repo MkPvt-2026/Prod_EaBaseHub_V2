@@ -18,7 +18,8 @@ function qToast(msg, kind = "") {
 }
 
 function entryUrl(token, machine) {
-  return location.origin + "/pages/factory/waste-entry.html?t=" + encodeURIComponent(token) + (machine ? "&m=" + encodeURIComponent(machine) : "");
+  // QR ชี้ไปเว็บหลักเสมอ แม้พิมพ์จากเว็บสำนักงาน (พนักงานโรงงาน login ที่เว็บสำนักงานไม่ได้)
+  return EA_SITE.mainOrigin + "/pages/factory/waste-entry.html?t=" + encodeURIComponent(token) + (machine ? "&m=" + encodeURIComponent(machine) : "");
 }
 
 function qrSvg(text) {

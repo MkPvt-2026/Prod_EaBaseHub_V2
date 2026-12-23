@@ -2094,3 +2094,43 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - เพิ่มรายการตรวจใน `sql/check_migrations.sql` และแถวใน `sql/migrations/README.md`
 - แก้จากรอบก่อน: แยกสินค้าตามชื่อแทนรหัส (ใน Express หลายรุ่นใช้รหัสเดียวกัน หรือไม่มีรหัส เดิมจึงปนกลุ่มกันได้) · แยก "เทปน้ำหยด" ออกจาก "เทปน้ำพุ่ง" · ยอดรวมไม่เปลี่ยน
 - ข้อจำกัดที่มีอยู่เดิม: ตอนนำเข้า ถ้าร้านเดียวกันซื้อหลายรุ่นที่ใช้รหัสเดียวกันในวันเดียว ระบบรวมเป็นบรรทัดเดียวในชื่อรุ่นแรก (ยอดเงินครบ แต่ชื่อรุ่นไม่ครบ)
+
+---
+
+## 2026-12-23 (รอบ 3) — นำเข้ายอดขาย: เก็บแยกทุกรุ่น
+
+**SQL:** รัน `sql/migrations/023_sales_import_by_name.sql` (ต้องรัน 019 มาก่อน) · รันซ้ำได้ ไม่ลบข้อมูลเดิม
+
+- สินค้าคนละตัวที่ Express ใช้รหัสเดียวกัน เช่น ดำเงิน(ช้าง) เจาะ 40 กับ เจาะ 60 เดิมถูกรวมเป็นบรรทัดเดียวในชื่อรุ่นแรก ตอนนี้เก็บแยกตามชื่อสินค้าและหน่วย
+- ถ้ายังไม่ได้รัน 023 หน้านำเข้ายังใช้ได้แบบเดิม และบอกหลังบันทึกว่ามีรุ่นที่ถูกรวม
+- เช็กฐานข้อมูลก่อนลบของเดิม ถ้าเชื่อมต่อไม่ได้จะไม่มีข้อมูลเปลี่ยน
+- วันที่นำเข้าไปแล้วจะแยกรุ่นเมื่อนำเข้าไฟล์เดิมของวันนั้นอีกครั้ง
+
+ไฟล์: `js/pages/dashboard/importData.js`, `js/pages/dashboard/express-sales-parser.js`, `sql/migrations/023_sales_import_by_name.sql`, `sql/migrations/README.md`, `sql/check_migrations.sql`
+
+---
+
+## 2026-12-23 (รอบ 4) — ติดตั้งแอปเซลกับแอปสำนักงานแยกกันบนเครื่องเดียวได้
+
+**สาเหตุ:** สองหน้า login อยู่โดเมนเดียวกัน และทั้งสองแอปครอบทั้งเว็บ (`scope: "/"`) พอติดตั้งแอปแรกแล้ว เบราว์เซอร์มองหน้า login อีกหน้าเป็นส่วนหนึ่งของแอปแรก จึงไม่ให้ติดตั้งเพิ่ม
+
+**วิธีแก้:** เพิ่มเว็บสำนักงานอีกโดเมน ใช้โค้ดและฐานข้อมูลชุดเดิม
+
+| | แอปเซล (EABaseHub) | แอปสำนักงาน (EA สำนักงาน) |
+|---|---|---|
+| Dev | `dav-eabasehub-v2.pages.dev` | `dav-eabasehub-office.pages.dev` |
+| Main | `prod-eabasehub-v2.pages.dev` | `prod-eabasehub-office.pages.dev` |
+
+**ต้องทำใน Cloudflare (ครั้งเดียวต่อเว็บ):** Workers & Pages → Create application → Pages → Import an existing Git repository → เลือก repo เดิม → Project name `dav-eabasehub-office` · Production branch `dev` · Build command และ Output directory ใส่ให้เหมือนโปรเจกต์เดิม → Save and Deploy
+(ของ Main: `prod-eabasehub-office` · branch `main` ทำหลังเอาโค้ดนี้ขึ้น main แล้ว)
+
+**ต้องทำใน Supabase:** Authentication → URL Configuration → Redirect URLs เพิ่ม `https://dav-eabasehub-office.pages.dev/**` (ของ Main: `https://prod-eabasehub-office.pages.dev/**`) ไม่งั้นลิงก์รีเซ็ตรหัสผ่านจากเว็บสำนักงานจะใช้ไม่ได้
+
+- `js/core/supabaseClient.js`: รายการ `EA_SITES` จับคู่เว็บหลักกับเว็บสำนักงาน · เว็บสำนักงานของ Main ใช้ฐาน Main · ในเว็บสำนักงาน หน้า `login` พาไป `login-office` และทุกหน้าใช้ manifest ของแอปสำนักงาน
+- `js/services/appConfig.js`: เพิ่มโดเมนสำนักงานของ Main
+- `js/pages/auth/login-office.js`: เปิด `login-office` จากเว็บหลัก → พาไปเว็บสำนักงานเอง ถ้ายังไม่ได้สร้างเว็บสำนักงาน หน้านี้ใช้ได้ตามเดิม
+- `js/pages/factory/qr-print.js`: QR โรงงานที่พิมพ์จากเว็บสำนักงานยังชี้ไปเว็บหลัก
+- `scripts/build-static.mjs`: คัดลอก `manifest-office.json` และ `office/` ด้วย
+- ถ้าตั้งชื่อโปรเจกต์ใน Cloudflare เป็นชื่ออื่น ต้องแก้ใน `EA_SITES` และ `appConfig.js` ให้ตรง
+- สองเว็บจำการ login แยกกัน ฝ่ายสำนักงานต้อง login ใหม่หนึ่งครั้ง
+- ไม่ต้องรัน SQL

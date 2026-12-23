@@ -207,11 +207,12 @@
   }
 
   // รวมบรรทัดซ้ำ (เซล + ร้าน + สินค้า เดียวกัน) เป็นบรรทัดเดียว — ไม่ทิ้งยอด
-  function mergeDuplicates(rows) {
+  // byName = true: รุ่นต่างกันที่ใช้รหัสเดียวกัน (เช่น ดำเงิน เจาะ 40 / เจาะ 60) เก็บแยกบรรทัด
+  function mergeDuplicates(rows, byName) {
     const m = new Map();
     const SUM = ["qty_cash", "qty_credit", "qty_free", "qty_return", "qty_net", "amount_cash", "amount_credit", "amount_net", "cost", "profit"];
     rows.forEach((r) => {
-      const k = `${r.sales_code}|${r.customer_code}|${r.product_code}`;
+      const k = `${r.sales_code}|${r.customer_code}|${r.product_code}` + (byName ? `|${r.product_name}|${r.unit}` : "");
       if (!m.has(k)) { m.set(k, Object.assign({}, r)); return; }
       const o = m.get(k);
       SUM.forEach((f) => { o[f] = r2(o[f] + r[f]); });

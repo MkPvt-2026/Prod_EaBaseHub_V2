@@ -46,6 +46,28 @@ function goHome(role) {
   if (home) location.href = home;
 }
 
+// เปิดจากเว็บหลัก → ย้ายไปเว็บสำนักงาน (คนละโดเมน) เพื่อให้ติดตั้งเป็นแอปแยกได้
+//   ลองโหลดไอคอนจากเว็บสำนักงานก่อน ถ้ายังไม่ได้สร้างเว็บนั้น จะใช้หน้านี้ต่อตามเดิม
+//   เปิดจากแอปที่ติดตั้งไว้แล้ว หรือเริ่มพิมพ์แล้ว → ไม่ย้าย
+//   คืนค่า true เมื่อกำลังย้าย
+function moveToOfficeSite() {
+  const site = window.EA_SITE;
+  if (!site || site.isOffice || !site.officeOrigin) return Promise.resolve(false);
+  if (matchMedia("(display-mode: standalone)").matches) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const probe = new Image();
+    const stay = setTimeout(() => { probe.onload = null; resolve(false); }, 3000);
+    probe.onerror = () => { clearTimeout(stay); resolve(false); };
+    probe.onload = () => {
+      clearTimeout(stay);
+      if ($("loPass").value || $("loOk").disabled) { resolve(false); return; }
+      location.replace(site.officeOrigin + "/pages/auth/login-office");
+      resolve(true);
+    };
+    probe.src = site.officeOrigin + "/assets/icons/ea-office-32.png?t=" + Date.now();
+  });
+}
+
 // เข้าระบบค้างอยู่แล้ว + เป็นฝ่ายสำนักงาน → ไปหน้าแรกเลย
 async function redirectIfLoggedIn() {
   try {
@@ -137,5 +159,5 @@ document.addEventListener("DOMContentLoaded", () => {
     if (e.key === "Enter" && !$("loPass").value) { e.preventDefault(); $("loPass").focus(); }
   });
 
-  redirectIfLoggedIn();
+  moveToOfficeSite().then((moving) => { if (!moving) redirectIfLoggedIn(); });
 });

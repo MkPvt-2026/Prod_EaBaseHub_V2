@@ -14,7 +14,15 @@
   const { $, esc, ymd, fromYmd, addD } = MK;
   const P = window.ExpressSalesParser;
   const TABLE = "sales_data";
-  const CONFLICT = "sales_code,customer_code,product_code,report_date";
+  // กันบรรทัดซ้ำ: แยกตามชื่อสินค้าด้วย (sql/migrations/023) · ยังไม่ได้รัน 023 → ใช้กติกาเดิม ไม่ให้บันทึกพลาด
+  const CONFLICT_OLD = "sales_code,customer_code,product_code,report_date";
+  const CONFLICT_NAME = "sales_code,customer_code,product_code,product_name,unit,report_date";
+  async function canSplitByName() {
+    const { data, error } = await sb().rpc("sd_import_by_name");
+    if (!error) return data === true;
+    if (error.code === "PGRST202" || error.code === "42883") return false; // ยังไม่ได้รัน 023
+    throw error;
+  }
   const TH_M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
   const TH_WD = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
   const TH_WD_FULL = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
@@ -179,7 +187,7 @@
     btn.disabled = !okish;
     btn.innerHTML = `${icon("save")}บันทึกยอดขาย`;
     $("barText").innerHTML = okish
-      ? `พร้อมบันทึก <b>${int(P.mergeDuplicates(r.rows).length)} บรรทัด</b> ของวันที่ <b>${thDate(r.reportDate)}</b> · ยอด <b>${money(r.total)}</b> บาท`
+      ? `พร้อมบันทึก <b>${int(r.rows.length)} บรรทัด</b> ของวันที่ <b>${thDate(r.reportDate)}</b> · ยอด <b>${money(r.total)}</b> บาท`
       : `<span class="dn">แก้ไขไฟล์ก่อนจึงจะบันทึกได้</span>`;
   }
   const note = (cls, ic, html) => `<div class="im-alert ${cls}">${icon(ic)}<div>${html}</div></div>`;
@@ -240,7 +248,17 @@
     const base = file.name.replace(/\.[^.]+$/, ""), ext = (file.name.match(/\.([^.]+)$/) || [, "csv"])[1];
     const fname = `${base}_${date}.${ext} · ${stamp.toISOString()}`; // ไม่ซ้ำกันทุกครั้ง → ใช้แยกข้อมูลเดิมออก
     const by = (MK.user && MK.user.name) || "Unknown";
-    const rows = P.mergeDuplicates(r.rows).map((x) => ({
+    let byName;
+    try { byName = await canSplitByName(); }
+    catch (e) {
+      console.error("sd_import_by_name:", e);
+      await dialog({ icon: "error", tone: "red", title: "บันทึกไม่สำเร็จ", html: "เชื่อมต่อฐานข้อมูลไม่ได้ ยังไม่มีข้อมูลเปลี่ยน ลองอีกครั้ง", ok: "ตกลง" });
+      saving = false;
+      btn.disabled = false; $("btnCancel").disabled = false; $("btnChange").disabled = false;
+      return;
+    }
+    const CONFLICT = byName ? CONFLICT_NAME : CONFLICT_OLD;
+    const rows = P.mergeDuplicates(r.rows, byName).map((x) => ({
       sales_name: x.sales_name, sales_phone: x.sales_phone, sales_code: x.sales_code,
       customer_name: x.customer_name, customer_code: x.customer_code,
       product_name: x.product_name, product_code: x.product_code,
@@ -283,7 +301,7 @@
       const inDb = Math.round(back.reduce((a, x) => a + (Number(x.amount_net) || 0), 0) * 100) / 100;
       const same = Math.abs(inDb - r.total) <= 0.05;
       $("doneTitle").textContent = same ? `บันทึกยอดขายวันที่ ${thDate(date)} แล้ว` : `บันทึกแล้ว แต่ยอดในระบบไม่ตรงกับไฟล์`;
-      $("doneSub").innerHTML = `${int(rows.length)} บรรทัด · ยอดในระบบ ${money(inDb)} บาท` + (same ? " ตรงกับรายงาน Express" : ` (ไฟล์ ${money(r.total)} บาท) ลองนำเข้าไฟล์นี้อีกครั้ง หรือแจ้งผู้ดูแลระบบ`);
+      $("doneSub").innerHTML = `${int(rows.length)} บรรทัด · ยอดในระบบ ${money(inDb)} บาท` + (same ? " ตรงกับรายงาน Express" + (rows.length < r.rows.length && !byName ? " · บางรุ่นที่ใช้รหัสเดียวกันถูกรวมบรรทัด (ยังไม่ได้รัน SQL 023)" : "") : ` (ไฟล์ ${money(r.total)} บาท) ลองนำเข้าไฟล์นี้อีกครั้ง หรือแจ้งผู้ดูแลระบบ`);
       document.querySelector(".im-done .ic").classList.toggle("bad", !same);
       show(3);
     } catch (e) {

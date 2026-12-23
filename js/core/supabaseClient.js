@@ -20,7 +20,33 @@ const SUPABASE_CONFIG = {
 // ===== 2. DETECT ENVIRONMENT อัตโนมัติ =====
 // ใช้ฐานข้อมูลจริง (Main) เฉพาะโดเมนในรายการนี้เท่านั้น เว็บอื่นทั้งหมดใช้ฐาน Dev
 // ⚠️ ถ้าเว็บจริงมีโดเมนใหม่ ต้องเพิ่มที่นี่ก่อน และแก้ js/services/appConfig.js ให้ตรงกัน
-const PRODUCTION_HOSTS = ['prod-eabasehub-v2.pages.dev'];
+// แต่ละคู่ = เว็บหลัก (เซล/ทุกฝ่าย) + เว็บสำนักงาน · โค้ดชุดเดียวกัน แต่คนละโดเมน จึงติดตั้งเป็นแอปแยกกันได้
+const EA_SITES = [
+  { main: 'prod-eabasehub-v2.pages.dev', office: 'prod-eabasehub-office.pages.dev', env: 'production' },
+  { main: 'dav-eabasehub-v2.pages.dev', office: 'dav-eabasehub-office.pages.dev', env: 'development' },
+];
+const PRODUCTION_HOSTS = EA_SITES.filter((s) => s.env === 'production').flatMap((s) => [s.main, s.office]);
+
+// ใช้ร่วมกันทุกหน้า: ตอนนี้อยู่เว็บไหน และที่อยู่ของเว็บหลัก/เว็บสำนักงานที่คู่กัน
+window.EA_SITE = (() => {
+  const host = window.location.hostname;
+  const pair = EA_SITES.find((s) => s.main === host || s.office === host);
+  return {
+    isOffice: !!pair && pair.office === host,
+    mainOrigin: pair ? `https://${pair.main}` : window.location.origin,
+    officeOrigin: pair ? `https://${pair.office}` : null,
+  };
+})();
+
+// เว็บสำนักงานใช้หน้า login สำนักงานหน้าเดียว (ลิงก์ "กลับไปเข้าสู่ระบบ" / ออกจากระบบ ในหลายหน้าชี้ไป login.html)
+if (EA_SITE.isOffice && /^\/pages\/auth\/login(\.html)?$/i.test(window.location.pathname)) {
+  window.location.replace('/pages/auth/login-office.html');
+}
+// ทุกหน้าในเว็บสำนักงาน ถ้ากดติดตั้ง ให้ได้แอป "EA สำนักงาน"
+if (EA_SITE.isOffice) {
+  document.querySelectorAll('link[rel="manifest"]').forEach((l) => { l.href = '/manifest-office.json'; });
+}
+
 const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
 function detectEnvironment() {
