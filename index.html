@@ -143,24 +143,26 @@
               </div>
             </header>
 
+            <!-- ยอดขายของฉัน (เฉพาะเซล · js/pages/home/home-sales.js) -->
+            <a class="sc-card" id="homeSales" href="/pages/dashboard/salesDashboard.html" hidden aria-label="ยอดขายของฉัน">
+              <div class="sc-month">
+                <div class="sc-lbl"><span class="material-symbols-outlined">payments</span>ยอดขายเดือนนี้</div>
+                <div class="sc-val"><span id="scMonth">—</span><small>บาท</small></div>
+                <div class="sc-sub" id="scSub"></div>
+              </div>
+              <div class="sc-year">
+                <div class="sc-chart-h"><span id="scYearLbl">ยอดขายทั้งปี</span><b id="scYear">—</b></div>
+                <div class="sc-line" id="scLine"></div>
+                <div class="sc-ax" id="scAx"></div>
+              </div>
+            </a>
+
             <!-- แอปของฉัน (แบบ Odoo): แถวบน = แอปใช้บ่อย ไอคอนใหญ่ · ล่าง = แอปที่เหลือแยกกลุ่ม
                  สร้างจาก js/core/appsCatalog.js ตามสิทธิ์ของตำแหน่ง (js/pages/home/home-apps.js) -->
             <nav class="home-apps-grid" id="homeApps" aria-label="แอปของฉัน">
               <div class="ha-feat" id="homeAppsFeat"></div>
               <div class="ha-more" id="homeAppsMore" hidden></div>
             </nav>
-
-            <!-- งานที่รอคุณทำต่อ (แจ้งเตือนที่ยังไม่อ่าน ล่าสุด) -->
-            <section class="home-card follow-card">
-              <div class="hc-head">
-                <span class="material-symbols-outlined hc-ic">pending_actions</span>
-                <h3>งานที่รอคุณทำต่อ <span id="followCount"></span></h3>
-                <a href="/pages/components/notifications.html">ดูทั้งหมด ›</a>
-              </div>
-              <div class="follow-list" id="followList">
-                <p class="follow-empty">กำลังโหลด...</p>
-              </div>
-            </section>
 
             <!-- ประชาสัมพันธ์ -->
             <section class="announce-section" id="announceSection">
@@ -476,6 +478,7 @@
     <script src="/js/index.js"></script>
     <script src="/js/core/appsCatalog.js"></script>
     <script src="/js/pages/home/home-apps.js"></script>
+    <script src="/js/pages/home/home-sales.js"></script>
     <script src="/js/core/splash.js"></script>
     <script src="/js/core/loadingSplash.js"></script>
 
