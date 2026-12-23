@@ -36,6 +36,29 @@ const CATEGORY_ICON_MAP = {
 };
 const DEFAULT_ICON = { icon: "category", color: "#6b7280" };
 
+// หาไอคอนหมวด: ชื่อที่มีวงเล็บ/เว้นวรรคต่างกัน เช่น "ตาข่ายกรองแสง ( สแลน )" ก็ได้ไอคอนที่ถูก (แบบเดียวกับหน้ารายงาน)
+function iconFor(name) {
+  if (CATEGORY_ICON_MAP[name]) return CATEGORY_ICON_MAP[name];
+  const norm = (t) => String(t || "").replace(/[\s()]/g, "");
+  const n = norm(name);
+  const key = Object.keys(CATEGORY_ICON_MAP)
+    .sort((a, b) => norm(b).length - norm(a).length)
+    .find((k) => n.startsWith(norm(k)));
+  return key ? CATEGORY_ICON_MAP[key] : DEFAULT_ICON;
+}
+
+// ปุ่มหมวด: แถวเดียวถ้าพอ ไม่พอก็แบ่งแถวให้เท่า ๆ กัน แถวล่างจัดกลาง (ไม่ให้เหลือปุ่มเดียวโดด ๆ)
+function layoutCats() {
+  const box = document.querySelector(".cv-item.is-open .cv-cats");
+  const n = box?.querySelectorAll(".cv-cat").length || 0;
+  if (!box || !n || !box.clientWidth) return;
+  const minW = 84;
+  const fit = Math.max(1, Math.floor((box.clientWidth + 8) / (minW + 8)));
+  const rows = Math.ceil(n / Math.min(n, fit));
+  box.style.setProperty("--cat-cols", Math.ceil(n / rows));
+}
+window.addEventListener("resize", () => layoutCats());
+
 // ---------- สถานะของฟอร์ม ----------
 let items = [];            // รายการสินค้าที่กำลังกรอก
 let openUid = null;        // รายการที่เปิดกรอกอยู่
@@ -272,6 +295,7 @@ async function loadCategories() {
   }
   const box = document.querySelector(".cv-item.is-open .cv-cats");
   if (box) box.innerHTML = categoriesHtml();
+  layoutCats();
 }
 
 function categoriesHtml() {
@@ -279,7 +303,7 @@ function categoriesHtml() {
   if (categoriesState === "error" || !categories.length)
     return '<div class="cv-empty is-error">โหลดหมวดสินค้าไม่สำเร็จ — พิมพ์ชื่อสินค้าเองในช่องด้านล่างได้</div>';
   return categories.map((c) => {
-    const { icon, color } = CATEGORY_ICON_MAP[c.name] || DEFAULT_ICON;
+    const { icon, color } = iconFor(c.name);
     return `<button type="button" class="cv-cat" data-cat-id="${esc(c.id)}" data-cat-name="${esc(c.name)}">
       <span class="material-symbols-outlined" style="color:${color}">${icon}</span>${esc(c.name)}</button>`;
   }).join("");
@@ -292,6 +316,7 @@ function renderItems() {
   const box = document.getElementById("cfItems");
   if (!box) return;
   box.innerHTML = items.map((it, i) => (it.uid === openUid ? openItemHtml(it, i) : closedItemHtml(it, i))).join("");
+  layoutCats();
   updateStatus();
 }
 
@@ -606,7 +631,7 @@ function setOpenProduct(name) {
 }
 
 window.openProductModal = async function (categoryId, categoryName) {
-  if (CATEGORY_ICON_MAP[categoryName]?.isCustom) { openCustomProductInput(); return; }
+  if (iconFor(categoryName).isCustom) { openCustomProductInput(); return; }
   const modal = document.getElementById("productModal");
   if (!modal) return;
   modal.style.display = "flex";

@@ -514,6 +514,7 @@ function renderShopList() {
       </button>`;
     })
     .join("");
+  layoutCategoryTiles();
 }
 
 function renderShopProgress() {
@@ -600,6 +601,29 @@ async function loadPickerCategories() {
   renderCategoryTiles();
 }
 
+// ไอคอนหมวด: ชื่อตรงก่อน แล้วค่อยเทียบแบบไม่สนช่องว่าง/วงเล็บ เช่น "ตาข่ายกรองแสง ( สแลน )"
+function categoryIcon(name) {
+  if (CATEGORY_ICON_MAP[name]) return CATEGORY_ICON_MAP[name];
+  const norm = (t) => String(t || "").replace(/[\s()]/g, "");
+  const n = norm(name);
+  const key = Object.keys(CATEGORY_ICON_MAP)
+    .sort((a, b) => norm(b).length - norm(a).length)
+    .find((k) => n.startsWith(norm(k)));
+  return key ? CATEGORY_ICON_MAP[key] : DEFAULT_ICON;
+}
+
+// จำนวนคอลัมน์ของปุ่มหมวด: แถวเดียวถ้าพอ ไม่พอก็แบ่งแถวให้เท่า ๆ กัน (ไม่ให้เหลือปุ่มเดียวโดด ๆ)
+function layoutCategoryTiles() {
+  const box = document.getElementById("catTiles");
+  const n = box?.querySelectorAll(".vr-cat").length || 0;
+  if (!box || !n || !box.clientWidth) return;
+  const minW = 74;
+  const fit = Math.max(1, Math.floor((box.clientWidth + 8) / (minW + 8)));
+  const rows = Math.ceil(n / Math.min(n, fit));
+  box.style.setProperty("--cat-cols", Math.ceil(n / rows));
+}
+window.addEventListener("resize", () => layoutCategoryTiles());
+
 function renderCategoryTiles() {
   const box = document.getElementById("catTiles");
   if (!box) return;
@@ -614,7 +638,7 @@ function renderCategoryTiles() {
   });
   box.innerHTML = categoriesCache
     .map((c) => {
-      const { icon, color } = CATEGORY_ICON_MAP[c.name] || DEFAULT_ICON;
+      const { icon, color } = categoryIcon(c.name);
       const n = countByCat[c.id] || 0;
       return `<button type="button" class="vr-cat${String(activeCatId) === String(c.id) ? " on" : ""}" data-cat-id="${escapeHtml(String(c.id))}">
         <span class="material-symbols-outlined" style="color:${color}">${icon}</span>${escapeHtml(c.name)}${n ? `<i>${n}</i>` : ""}

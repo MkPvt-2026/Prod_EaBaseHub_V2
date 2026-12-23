@@ -142,12 +142,16 @@ body.vr button, body.vr input, body.vr select, body.vr textarea { font-family: i
 .vr-reuse-t b { font-weight: 500; display: block; }
 .vr-reuse-t small { display: block; color: #4b5563; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.vr-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 12px; }
+/* ปุ่มหมวด: แถวเดียวถ้าพอ ไม่พอก็แบ่งแถวเท่า ๆ กัน แถวสุดท้ายจัดกลาง (คอลัมน์คำนวณใน report.js) */
+.vr-cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.vr-cats > .vr-cat { flex: 0 0 calc((100% - (var(--cat-cols, 4) - 1) * 8px) / var(--cat-cols, 4)); min-width: 0; }
+.vr-cats > .vr-empty { flex: 1 1 100%; }
 .vr-cat {
   position: relative; border: 1px solid var(--vr-border); border-radius: 12px; padding: 8px 4px; min-height: 72px; background: #fff;
   text-align: center; font-size: 12.5px; line-height: 1.25; color: #374151; cursor: pointer;
 }
 .vr-cat .material-symbols-outlined { display: block; font-size: 24px; margin: 0 auto 2px; }
+.vr-cat { overflow-wrap: break-word; padding: 8px 3px; }
 .vr-cat.on { border: 2px solid #15803d; background: var(--vr-green-bg); font-weight: 500; }
 .vr-cat i { position: absolute; top: -6px; right: -6px; font-style: normal; background: #15803d; color: #fff; border-radius: 9px; min-width: 20px; height: 20px; padding: 0 4px; font-size: 11.5px; display: grid; place-items: center; border: 2px solid #fff; }
 .vr-prods { display: flex; flex-wrap: wrap; gap: 8px; background: #f8fafc; border-radius: 14px; padding: 12px; }
@@ -290,7 +294,6 @@ body.vr button, body.vr input, body.vr select, body.vr textarea { font-family: i
   .vr-card-h { flex-wrap: wrap; }
   .vr-card-h .vr-toggle { width: 100%; }
   .vr-reuse { flex-wrap: wrap; }
-  .vr-cats { grid-template-columns: repeat(4, 1fr); }
   .vr-top-title h1 { font-size: 19px; }
 }
 .vr-ai-btn.is-wide { width: auto; padding: 0 10px; gap: 4px; display: inline-flex; align-items: center; font-size: 13px; }
@@ -322,4 +325,16 @@ body.vr button, body.vr input, body.vr select, body.vr textarea { font-family: i
   .vr-other-new input { flex: 1 1 100%; padding: 0 6px; }
   .vr-other-new .vr-btn { flex: 1 1 0; }
   .vr-attr.is-free input { width: 160px; }
+}
+
+/* ---------- เซล: เมนูซ้ายสีเขียว (sales-rail.js) + ใช้เต็มความกว้างจอ (23 ธ.ค. 69) ----------
+   เฉพาะ role sales (html.sr-on) · Manager ใช้เมนูของ mk-shell.js เหมือนเดิม ไม่โดนกฎนี้ */
+@media (min-width: 768px) {
+  html.sr-on body.vr .vr-page { max-width: none; margin-left: 104px; padding-left: 8px; padding-right: 20px; }
+  html.sr-on body.vr .vr-bar { left: 104px; }
+  html.sr-on body.vr .vr-bar-in { max-width: none; padding-left: 8px; padding-right: 20px; }
+  html.sr-on body.vr .vr-layout { grid-template-columns: minmax(0, 1fr) 310px; }
+}
+@media (min-width: 768px) and (max-width: 1000px) {
+  html.sr-on body.vr .vr-layout { grid-template-columns: 1fr; }
 }

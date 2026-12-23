@@ -145,14 +145,15 @@ body.cv {
 .cv-sub:first-child { margin-top: 0; }
 
 /* หมวดสินค้า */
-.cv-cats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.cv-cats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.cv-cats > .cv-cat { flex: 0 0 calc((100% - (var(--cat-cols, 4) - 1) * 8px) / var(--cat-cols, 4)); min-width: 0; overflow-wrap: break-word; }
 .cv-cat {
   border: 1px solid var(--cv-border); border-radius: 12px; padding: 8px 4px; text-align: center;
   font-size: 12.5px; line-height: 1.25; color: #374151; background: #fff; cursor: pointer; min-height: 64px;
 }
 .cv-cat .material-symbols-outlined { display: block; font-size: 24px; margin: 0 auto 2px; }
 .cv-cat:hover, .cv-cat:focus-visible { border-color: #16a34a; background: var(--cv-green-bg); outline: none; }
-.cv-cats .cv-empty { grid-column: 1 / -1; }
+.cv-cats > .cv-empty { flex: 1 1 100%; }
 
 /* ปัญหาที่พบ */
 .cv-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -305,7 +306,6 @@ body.cv {
   .cv-layout { grid-template-columns: 1fr; }
   .cv-side { position: static; order: -1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
   .cv-side .cv-card { margin: 0; }
-  .cv-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
 }
 
@@ -314,7 +314,6 @@ body.cv {
   .cv-page { padding: 12px 12px 130px; }
   .cv-side { grid-template-columns: 1fr; order: 0; margin: 0; }
   .cv-grid2, .cv-grid4 { grid-template-columns: 1fr; }
-  .cv-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cv-hide-sm { display: none !important; }
   .cv-top-title h1 { font-size: 19px; }
   .cv-item-sum { padding: 10px; gap: 10px; }
@@ -322,4 +321,16 @@ body.cv {
   .cv-bar-in { flex-wrap: wrap; padding: 10px 12px; }
   .cv-ready { flex-basis: 100%; }
   .cv-bar-in .cv-btn.is-primary { flex: 1; }
+}
+
+/* ---------- เซล: เมนูซ้ายสีเขียว (sales-rail.js) + ใช้เต็มความกว้างจอ (23 ธ.ค. 69) ----------
+   เฉพาะ role sales (html.sr-on) · เหมือนหน้ารายงาน/เบิกค่าใช้จ่าย · role อื่นหน้าตาเดิม */
+@media (min-width: 768px) {
+  html.sr-on body.cv .cv-page { max-width: none; margin-left: 104px; padding-left: 8px; padding-right: 20px; }
+  html.sr-on body.cv .cv-bar { left: 104px; }
+  html.sr-on body.cv .cv-bar-in { max-width: none; padding-left: 8px; padding-right: 20px; }
+  html.sr-on body.cv .cv-layout { grid-template-columns: minmax(0, 1fr) 310px; }
+}
+@media (min-width: 768px) and (max-width: 1000px) {
+  html.sr-on body.cv .cv-layout { grid-template-columns: 1fr; }
 }
