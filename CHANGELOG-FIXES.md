@@ -2065,3 +2065,16 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - `pages/admin/admintor.html` + `js/pages/admin/admintor.js`: หน้าแก้ไขผู้ใช้มีช่อง **รหัสเซลใน Express** (เซล · Manager · การตลาด) เลือกจากรหัสที่มีในยอดขาย
 
 **วิธีเริ่มใช้:** รัน SQL 021 → วางโค้ด → Admin → ผู้ใช้งาน → แก้ไขเซลแต่ละคน → เลือกรหัสเซลใน Express
+
+
+---
+
+## 2026-12-23 — เว็บ Dev ต่อฐานข้อมูล Main
+
+**สาเหตุ:** `supabaseClient.js` ใช้ฐาน Dev เฉพาะตอนเปิดบนเครื่อง (localhost / 127.0.0.1) เว็บอื่นทุกโดเมนใช้ฐาน Main หมด รวมถึง `dav-eabasehub-v2.pages.dev`
+
+- `js/core/supabaseClient.js`: ใช้ฐาน Main เฉพาะ `prod-eabasehub-v2.pages.dev` (รายการ `PRODUCTION_HOSTS`) เว็บอื่นทั้งหมดใช้ฐาน Dev และขึ้นป้าย 🧪 DEV มุมจอ
+- `js/core/supabaseClient.js`: `?env=production` / `?env=development` ใช้ได้เฉพาะบนเครื่อง
+- `js/pages/auth/login.js`: ข้อความแนะนำ `?env=production` ขึ้นเฉพาะบนเครื่อง
+- ถ้าเว็บจริงมีโดเมนใหม่ ต้องเพิ่มใน `PRODUCTION_HOSTS` ก่อน และแก้ `js/services/appConfig.js` ให้ตรงกัน
+- ไม่ต้องรัน SQL

@@ -47,7 +47,7 @@ function networkErrorMessage() {
   return `เชื่อมต่อฐานข้อมูล (${env}) ไม่ได้\n\n` +
     "• ตรวจสอบอินเทอร์เน็ต\n" +
     "• ถ้าเป็น Supabase แบบฟรี โปรเจกต์อาจถูก Pause อัตโนมัติ → เข้า Supabase Dashboard แล้วกด Restore\n" +
-    (env === "DEVELOPMENT"
+    (env === "DEVELOPMENT" && ["localhost", "127.0.0.1"].includes(location.hostname)
       ? "• หรือทดสอบกับฐานข้อมูลจริงโดยเปิดหน้านี้ด้วย ?env=production"
       : "");
 }

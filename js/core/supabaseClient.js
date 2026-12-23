@@ -18,27 +18,26 @@ const SUPABASE_CONFIG = {
 };
 
 // ===== 2. DETECT ENVIRONMENT อัตโนมัติ =====
-function detectEnvironment() {
-  const hostname = window.location.hostname;
+// ใช้ฐานข้อมูลจริง (Main) เฉพาะโดเมนในรายการนี้เท่านั้น เว็บอื่นทั้งหมดใช้ฐาน Dev
+// ⚠️ ถ้าเว็บจริงมีโดเมนใหม่ ต้องเพิ่มที่นี่ก่อน และแก้ js/services/appConfig.js ให้ตรงกัน
+const PRODUCTION_HOSTS = ['prod-eabasehub-v2.pages.dev'];
+const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 
-  // 🔧 บังคับ environment เองได้ (ใช้ตอนทดสอบบนเครื่อง):
+function detectEnvironment() {
+  // 🔧 บังคับ environment เองได้ เฉพาะตอนทดสอบบนเครื่อง (localhost / 127.0.0.1):
   //    เปิด  http://127.0.0.1:5500/pages/auth/login.html?env=production  → ใช้ PROD
   //    เปิด  ...?env=development → กลับมาใช้ DEV   |  ...?env=auto → ล้างค่าที่บังคับไว้
-  try {
-    const q = new URLSearchParams(window.location.search).get('env');
-    if (q === 'production' || q === 'development') localStorage.setItem('EA_ENV', q);
-    if (q === 'auto') localStorage.removeItem('EA_ENV');
-    const forced = localStorage.getItem('EA_ENV');
-    if (forced === 'production' || forced === 'development') return forced;
-  } catch (e) { /* localStorage ใช้ไม่ได้ → ใช้ค่าอัตโนมัติ */ }
-  
-  // localhost หรือ 127.0.0.1 = Development
-  if (hostname === 'localhost' || hostname === '127.0.0.1') {
-    return 'development';
+  if (IS_LOCAL_HOST) {
+    try {
+      const q = new URLSearchParams(window.location.search).get('env');
+      if (q === 'production' || q === 'development') localStorage.setItem('EA_ENV', q);
+      if (q === 'auto') localStorage.removeItem('EA_ENV');
+      const forced = localStorage.getItem('EA_ENV');
+      if (forced === 'production' || forced === 'development') return forced;
+    } catch (e) { /* localStorage ใช้ไม่ได้ → ใช้ค่าอัตโนมัติ */ }
   }
-  
-  // อื่นๆ = Production
-  return 'production';
+
+  return PRODUCTION_HOSTS.includes(window.location.hostname) ? 'production' : 'development';
 }
 
 // ===== 3. สร้าง CLIENT =====
@@ -62,7 +61,6 @@ console.log(`${envEmoji} Environment: ${envLabel}`);
 console.log(`📡 Supabase URL: ${config.url}`);
 
 // แสดง Badge มุมจอ (เฉพาะ Dev)
-const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);
 if (ENV === 'development' || IS_LOCAL_HOST) {
   document.addEventListener('DOMContentLoaded', () => {
     const badge = document.createElement('div');
