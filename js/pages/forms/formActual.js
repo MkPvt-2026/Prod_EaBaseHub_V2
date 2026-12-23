@@ -162,7 +162,7 @@ function renderPlanOptions() {
   html += myPlans.map((p) => {
     const used = actualsOfPlan(p.id).length;
     const adv = planAdvance(p);
-    return `<option value="${escHtml(p.id)}">${escHtml(planLabel(p))} · ${formatDateTH(p.start_date)} – ${formatDateTH(p.end_date)}${adv ? ` · เบิก ${fmtMoney(adv)}` : ""}${used ? " · ทำฟอร์ม ๒ แล้ว" : ""}</option>`;
+    return `<option value="${escHtml(p.id)}">${escHtml(planLabel(p))} · ${formatDateTH(p.start_date)} – ${formatDateTH(p.end_date)}${adv ? ` · เบิก ${fmtMoney(adv)}` : ""}${used ? " · ทำใบเดินทางจริงแล้ว" : ""}</option>`;
   }).join("");
   sel.innerHTML = html;
   sel.value = refPlanId || "";
@@ -182,7 +182,7 @@ function preselectPlan() {
   if (!pick) { renderPlanInfo(); return; }
   setRefPlan(pick, { silent: true });
   const info = document.getElementById("planInfo");
-  if (auto && info) info.insertAdjacentHTML("afterbegin", `<p class="fa-auto-note"><span class="material-symbols-outlined">auto_awesome</span>เลือกแผนล่าสุดที่ยังไม่ได้ทำฟอร์ม ๒ ให้แล้ว — เปลี่ยนได้ที่ช่องด้านบน</p>`);
+  if (auto && info) info.insertAdjacentHTML("afterbegin", `<p class="fa-auto-note"><span class="material-symbols-outlined">auto_awesome</span>เลือกแผนล่าสุดที่ยังไม่ได้ทำใบเดินทางจริงให้แล้ว — เปลี่ยนได้ที่ช่องด้านบน</p>`);
   if (q && !auto) importFromPlan({ quiet: true });
 }
 
@@ -321,19 +321,18 @@ function calculateSummary() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set("subAllowance", fmtMoney(a)); set("subHotel", fmtMoney(h)); set("subOther", fmtMoney(e.other_cost));
   set("grandTotal", fmtMoney(total));
-  // เทียบกับเงินเบิกล่วงหน้าในแผน
-  const plan = findPlan(refPlanId), box = document.getElementById("compareBox");
-  if (box) {
-    box.hidden = !plan;
-    if (plan) {
-      const adv = planAdvance(plan), diff = adv - total;
-      set("cmpPlan", fmtMoney(adv)); set("cmpActual", fmtMoney(total));
-      set("cmpDiffLabel", diff > 0 ? "คืนบริษัท" : diff < 0 ? "เบิกเพิ่ม" : "ส่วนต่าง");
-      set("cmpDiff", fmtMoney(Math.abs(diff)));
-      const d = document.getElementById("cmpDiffBox");
-      if (d) { d.classList.toggle("is-return", diff > 0); d.classList.toggle("is-more", diff < 0); }
-    }
+  // กล่อง "สรุปทริปนี้": เทียบกับเงินเบิกล่วงหน้าในแผน
+  const plan = findPlan(refPlanId), adv = plan ? planAdvance(plan) : 0, diff = adv - total;
+  set("cmpActual", fmtMoney(total));
+  set("cmpPlan", plan ? fmtMoney(adv) : "–");
+  const d = document.getElementById("cmpDiffBox");
+  if (d) {
+    d.hidden = !plan;
+    set("cmpDiffLabel", diff > 0 ? "คืนบริษัท" : diff < 0 ? "เบิกเพิ่ม" : "ส่วนต่าง");
+    set("cmpDiff", fmtMoney(Math.abs(diff)));
+    d.classList.toggle("is-return", diff > 0); d.classList.toggle("is-more", diff < 0);
   }
+  const no = document.getElementById("cmpNoPlan"); if (no) no.hidden = !!plan;
   return total;
 }
 function autoFillDays() {
@@ -376,7 +375,7 @@ function validateActual() {
   if (rows.length && expenseTotal(e) === 0) warnings.push("ยอดค่าใช้จ่ายจริงเป็น 0 บาท");
 
   const plan = findPlan(refPlanId);
-  if (!refPlanId) warnings.push("ไม่ได้อ้างอิงแผน (ฟอร์ม ๑) — จะเทียบยอดเบิกล่วงหน้าไม่ได้");
+  if (!refPlanId) warnings.push("ไม่ได้อ้างอิงแผน — จะเทียบยอดเบิกล่วงหน้าไม่ได้");
   if (plan) {
     const out = rows.filter((r) => r.date && ((plan.start_date && r.date < plan.start_date) || (plan.end_date && r.date > plan.end_date)));
     if (out.length) warnings.push(`วันที่อยู่นอกช่วงแผน ${formatDateTH(plan.start_date)} – ${formatDateTH(plan.end_date)}: ${out.map((r) => formatDateTH(r.date)).join(", ")}`);
@@ -575,7 +574,7 @@ async function saveAndClose() {
     closePreview();
     await loadCompletedActuals();
     renderPlanOptions(); renderPlanInfo();
-    showNotification(wasEdit ? "อัปเดตใบเดิมเรียบร้อย" : "ส่งใบเดินทางจริงเข้าระบบแล้ว — ดู/พิมพ์ได้ที่แผงด้านข้าง", "success");
+    showNotification(wasEdit ? "อัปเดตใบเดิมเรียบร้อย" : "ส่งใบเดินทางจริงเข้าระบบแล้ว — ดู/พิมพ์ได้ที่ ประวัติ / พิมพ์", "success");
   } catch (err) {
     alert("บันทึกไม่สำเร็จ: " + err.message);
   } finally {
@@ -666,64 +665,8 @@ async function deleteActualById(id) {
 // =====================================================
 // 🧾 เอกสาร A4 (ตัวอย่าง / พิมพ์ / PDF)
 // =====================================================
-function buildActualPreviewFromData(d) {
-  const rows = (Array.isArray(d.rows) ? d.rows : []).slice().sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
-  const p = periodOf(rows);
-  const ar = Number(d.allowance_rate) || 0, ad = Number(d.allowance_days) || 0, hr = Number(d.hotel_rate) || 0, hn = Number(d.hotel_nights) || 0, oc = Number(d.other_cost) || 0;
-  const ta = ar * ad, th = hr * hn, gt = ta + th + oc;
-  const today = new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
-  const plan = findPlan(d.ref_plan_id);
-  const planRef = d.ref_plan_id ? `<div><span class="ml">อ้างอิงแผน :</span>${plan ? escHtml(planLabel(plan)) : escHtml(String(d.ref_plan_id).slice(0, 8)) + "…"}</div>` : "";
-  let cmp = "";
-  if (plan) {
-    const adv = planAdvance(plan), diff = adv - gt;
-    cmp = `<tr><td>เบิกล่วงหน้า (ตามแผน)</td><td>–</td><td>${fmtMoney(adv)} บาท</td></tr>
-    <tr class="tr"><th colspan="2">${diff > 0 ? "คืนบริษัท" : diff < 0 ? "เบิกเพิ่ม" : "ส่วนต่าง"}</th><th>${fmtMoney(Math.abs(diff))} บาท</th></tr>`;
-  }
-  const tRows = rows.map((r, i) => `<tr${i % 2 ? ' style="background:#f7f9fb"' : ""}><td>${formatDateTH(r.date)}</td><td style="text-align:left;padding-left:6px">${escHtml(r.route || "-")}</td><td style="text-align:left;padding-left:4px">${escHtml(r.note || "")}</td></tr>`).join("");
-  return `
-<style>
-.dw{font-family:'Kanit',sans-serif;font-size:11px;color:#1a1a1a;line-height:1.35}
-.dc{text-align:center;margin-bottom:2px}.dc .cn{font-size:18px;font-weight:700}.dc .tt{font-size:14px;font-weight:600;margin-top:1px}
-hr.dv{border:none;border-top:1.5px solid #1a1a1a;margin:4px 0 8px}
-.dpd{text-align:right;font-size:9px;color:#777;margin-bottom:3px}
-.dm{display:grid;grid-template-columns:1fr 1fr;border:1px solid #999;border-radius:3px;margin-bottom:8px;overflow:hidden}
-.dmc{padding:4px 10px;font-size:14px;line-height:1.6}.dmc:first-child{border-right:1px solid #999}
-.ml{font-weight:700;color:#444;margin-right:3px}
-.dt{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:10px;table-layout:fixed}
-.dt th{background:#e8f5f4;color:#1a5550;padding:4px 4px;text-align:center;border:1px solid #b2d8d5;font-size:14px;font-weight:700}
-.dt td{padding:3px 4px;border:1px solid #ccc;text-align:center;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st{font-size:11px;font-weight:700;margin-bottom:3px;padding-bottom:2px;border-bottom:1.5px solid #1a6b64;display:flex;align-items:center;gap:4px}
-.st::before{content:'';display:inline-block;width:3px;height:12px;background:#3FB7AE;border-radius:2px}
-.ct{width:50%;margin-left:auto;margin-bottom:10px;border-collapse:collapse;font-size:14px}
-.ct td,.ct th{border:1px solid #ccc;padding:2px 6px}.ct td:first-child{font-weight:600;color:#333}.ct td:nth-child(2){text-align:center;color:#555}.ct td:last-child{text-align:right}
-.ct .tr th{background:#e8f5f4;color:#1a5550;text-align:right;padding:3px 6px;font-size:14px;border:1px solid #b2d8d5;font-weight:700}
-.sg{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center}
-.sb{font-size:12.5px;line-height:1.5}.sl{border-top:1px solid #555;padding-top:24px;margin-top:40px}
-.sn{font-weight:600}.sr{color:#555}
-</style>
-<div class="dw">
-  <div class="dpd">วันที่พิมพ์: ${today}</div>
-  <div class="dc"><div class="cn">บริษัท เอิร์นนี่ แอดวานซ์ จำกัด</div><div class="tt">ใบเดินทางจริงและเคลียร์ค่าใช้จ่าย ๒</div></div>
-  <hr class="dv">
-  <div class="dm"><div class="dmc"><div><span class="ml">พนักงานขาย :</span>${escHtml(d.user_name || "-")}</div><div><span class="ml">เขตการขาย :</span>${escHtml(d.zone || "-")}</div>${planRef}</div><div class="dmc"><div><span class="ml">ระหว่างวันที่ :</span>${formatDateTH(p.start || d.start_date)}</div><div><span class="ml">ถึงวันที่ :</span>${formatDateTH(p.end || d.end_date)}</div><div><span class="ml">จำนวน :</span>${p.days} วัน</div></div></div>
-  <table class="dt"><thead><tr><th style="width:15%">ว/ด/ป</th><th style="width:65%">เส้นทางจริง</th><th style="width:20%">หมายเหตุ</th></tr></thead><tbody>${tRows || '<tr><td colspan="3" style="text-align:center;color:#999;padding:10px">ไม่มีข้อมูล</td></tr>'}</tbody></table>
-  <div class="st">สรุปค่าใช้จ่าย</div>
-  <table class="ct">
-    <tr><td>เบี้ยเลี้ยง</td><td>${fmtMoney(ar)} × ${ad} วัน</td><td>${fmtMoney(ta)} บาท</td></tr>
-    <tr><td>ค่าที่พัก</td><td>${fmtMoney(hr)} × ${hn} คืน</td><td>${fmtMoney(th)} บาท</td></tr>
-    <tr><td>อื่นๆ</td><td style="text-align:center">–</td><td>${fmtMoney(oc)} บาท</td></tr>
-    <tr class="tr"><th colspan="2">รวมค่าใช้จ่ายจริง</th><th style="font-size:14px">${fmtMoney(gt)} บาท</th></tr>
-    ${cmp}
-  </table>
-  <div class="sg">
-    <div class="sb"><div class="sl"><div class="sn">(${escHtml(d.user_name || " - ")})</div><div class="sr">พนักงานขาย</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(...............................................................)</div><div class="sr">ผจก.ฝ่ายขาย</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(...............................................................)</div><div class="sr">ฝ่ายบัญชี</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(...............................................................)</div><div class="sr">ผู้อนุมัติ</div></div></div>
-  </div>
-</div>`;
-}
+// ตัวเอกสารอยู่ที่ js/pages/forms/trip-docs.js (ใช้ร่วมกับหน้าประวัติ / พิมพ์)
+function buildActualPreviewFromData(d) { return TripDocs.actual(d, findPlan(d.ref_plan_id)); }
 function currentFormAsData() {
   const rows = collectRows(), p = periodOf(rows);
   return {
@@ -750,36 +693,11 @@ function openPreview() {
 }
 function closePreview() { const m = document.getElementById("previewModal"); if (m) m.style.display = "none"; }
 
-function buildFullPageHTML(body) {
-  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>ใบเดินทางจริง</title>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;background:#fff;font-family:'Kanit',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-#print-wrap{width:190mm;margin:0 auto;padding:10mm 0}
-.no-print{text-align:center;padding:12px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
-.no-print button{font-family:'Kanit',sans-serif;font-size:15px;font-weight:600;padding:12px 28px;margin:4px;border-radius:10px;cursor:pointer;border:none;color:#fff;min-width:150px}
-.no-print p{font-size:12px;color:#64748b;margin-top:6px}
-.b1{background:#1E40AF}.b2{background:#64748b}
-@media print{@page{size:A4 portrait;margin:10mm}html,body{width:210mm}#print-wrap{padding:0}.no-print{display:none!important}}
-.dt th,.ct .tr th{background:#e8f5f4!important;color:#1a5550!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-</style></head><body>
-<div class="no-print"><button class="b1" onclick="window.print()">พิมพ์ / Save as PDF</button><button class="b2" onclick="window.close()">ปิด</button><p>เลือก "Save as PDF" ในหน้าพิมพ์ เพื่อเก็บเป็นไฟล์ PDF</p></div>
-<div id="print-wrap">${body}</div>
-</body></html>`;
-}
-function openPrintWindow(html) {
-  const w = window.open("", "_blank");
-  if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-  window.open(url, "_blank");
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-}
-function printPreview() { openPrintWindow(buildFullPageHTML(buildActualPreviewFromData(currentFormAsData()))); }
+function printPreview() { TripDocs.print([buildActualPreviewFromData(currentFormAsData())], { title: "ใบเดินทางจริง" }); }
 function exportPDF() { printPreview(); }
 function printActualById(id) {
   const a = findActual(id); if (!a) { alert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
-  openPrintWindow(buildFullPageHTML(buildActualPreviewFromData(a)));
+  TripDocs.print([buildActualPreviewFromData(a)], { title: "ใบเดินทางจริง" });
 }
 
 // ---------- ดูใบที่ส่งแล้ว ----------

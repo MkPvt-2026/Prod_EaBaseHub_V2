@@ -81,6 +81,7 @@ const PAGE_ACCESS = {
   "/pages/forms/formHub.html":                  ["sales", "manager"],
   "/pages/forms/formPlan.html":                 ["sales", "manager"],
   "/pages/forms/formActual.html":               ["sales", "manager"],
+  "/pages/forms/tripHistory.html":              ["sales", "manager"], // ประวัติ / พิมพ์ย้อนหลัง (ของตัวเอง)
   "/pages/forms/shopUser.html":                 ["sales", "manager"],
   "/pages/forms/shopDetail.html":               ["sales", "manager"],
   "/pages/components/notifications.html":       ["sales", "manager", "salesCoordinator"],

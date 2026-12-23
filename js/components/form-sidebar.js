@@ -1,6 +1,6 @@
 // =====================================================
 // form-sidebar.js — เมนูด้านข้างของชุดแบบฟอร์ม (Form Hub)
-// ใช้กับ: formHub, formPlan, formActual, special-price-sale, credit-limit-sale, new-shop-sale
+// ใช้กับ: formHub (เฉพาะปุ่มกลับ), special-price-sale, credit-limit-sale, new-shop-sale
 //
 // วิธีใช้: ใส่ <script src="/js/components/form-sidebar.js"></script> ต่อจาก </main> (ก่อนสคริปต์อื่น)
 //   → สร้างเมนูทันที (ระหว่างตรวจสิทธิ์หน้ายังซ่อนอยู่ จึงไม่เห็นหน้ากระพริบ)
@@ -18,14 +18,7 @@
   if (document.getElementById("formSidebar")) return;
 
   const FS_MENU = [
-    { items: [{ title: "ทุกแบบฟอร์ม", short: "ทั้งหมด", icon: "apps", url: "/pages/forms/formHub.html" }] },
-    {
-      group: "การเดินทาง",
-      items: [
-        { title: "แผนการเดินทาง", short: "แผนเดินทาง", icon: "emoji_transportation", color: "blue", url: "/pages/forms/formPlan.html" },
-        { title: "ใบเดินทางจริง", short: "เดินทางจริง", icon: "receipt_long", color: "green", url: "/pages/forms/formActual.html" },
-      ],
-    },
+    { items: [{ title: "เบิกค่าใช้จ่าย", short: "เบิกเงิน", icon: "receipt_long", url: "/pages/forms/formHub.html" }] },
     {
       group: "ขออนุมัติ",
       items: [

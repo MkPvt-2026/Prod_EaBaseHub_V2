@@ -135,14 +135,21 @@ function setupEventListeners() {
   ["allowanceRate", "allowanceDays", "hotelRate", "hotelNights", "otherCost"].forEach((id) => {
     document.getElementById(id)?.addEventListener("input", () => { calculateSummary(); markDirty(); });
   });
+  setupSideList();
   const tbody = document.getElementById("tripTableBody");
   tbody?.addEventListener("change", (ev) => {
     if (ev.target.classList.contains("to-province")) handleProvinceChange(ev.target);
     markDirty();
   });
   tbody?.addEventListener("input", markDirty);
+  tbody?.addEventListener("change", updatePlanSummary); // ต้องอยู่หลัง handleProvinceChange (ล้างร้านเมื่อเปลี่ยนจังหวัด)
   document.getElementById("previewModal")?.addEventListener("click", (ev) => { if (ev.target.id === "previewModal") closePreview(); });
-  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") { closePreview(); closeCompletedPopup(); } });
+  document.addEventListener("keydown", (ev) => { 
+    if (ev.key !== "Escape") return;
+    const doc = document.getElementById("completedPopupModal");
+    if (doc && doc.style.display === "flex") closeCompletedPopup(); // ปิดเอกสารก่อน แผงรายการยังอยู่
+    else { closePreview(); closeSideList(); }
+  });
 }
 
 // =====================================================
@@ -244,6 +251,7 @@ function handleProvinceChange(sel) {
 function refreshRowState() {
   const n = document.querySelectorAll("#tripTableBody tr").length;
   const empty = document.getElementById("emptyRows"); if (empty) empty.hidden = n > 0;
+  updatePlanSummary();
   const rc = document.getElementById("rowCount");
   if (rc) {
     const days = distinctTripDays(collectTableData());
@@ -317,7 +325,21 @@ function calculateSummary() {
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtMoney(v); };
   set("subAllowance", a); set("subHotel", h); set("subOther", o);
   const gt = document.getElementById("grandTotal"); if (gt) { gt.value = fmtMoney(a + h + o); gt.textContent = fmtMoney(a + h + o); }
+  updatePlanSummary();
   return a + h + o;
+}
+// กล่อง "สรุปแผนนี้" ข้างค่าใช้จ่าย
+function updatePlanSummary() {
+  const rows = collectTableData(), e = collectSummaryData();
+  const days = distinctTripDays(rows);
+  const provinces = [...new Set(rows.map((t) => t.to).filter((x) => x && x !== "จังหวัด"))];
+  const shops = new Set(rows.flatMap((t) => [t.shop1Id, t.shop2Id, t.shop3Id]).filter(Boolean)).size;
+  const total = e.allowance_rate * e.allowance_days + e.hotel_rate * e.hotel_nights + e.other_cost;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v || "–"; };
+  set("psDays", days && (days > 1 ? `${days} วัน ${days - 1} คืน` : "1 วัน"));
+  set("psProvinces", provinces.join(", "));
+  set("psShops", shops && `${shops} ร้าน`);
+  set("psAvg", days && total && `${fmtMoney(total / days)} บาท`);
 }
 // ใช้จำนวนวันจากแผน: วัน = จำนวนวันที่ไม่ซ้ำ, คืน = วัน − 1
 function autoFillDays() {
@@ -486,6 +508,32 @@ function loadLocalDraftList() {
 }
 
 // =====================================================
+// 🗂 แผงรายการ (ร่าง / แผนที่ส่งแล้ว) — เปิดจากกล่อง "แผนของฉัน"
+// =====================================================
+let _sideOpener = null;
+function openSideList(id) {
+  const side = document.getElementById("fpSide"); if (!side) return;
+  _sideOpener = document.activeElement;
+  side.querySelectorAll(".fp-panel").forEach((p) => { p.hidden = p.id !== id; });
+  side.hidden = false;
+  document.getElementById("fpSideScrim").hidden = false;
+  side.querySelector(`#${id} .ex-close`)?.focus();
+}
+function closeSideList() {
+  const side = document.getElementById("fpSide"); if (!side || side.hidden) return;
+  side.hidden = true;
+  document.getElementById("fpSideScrim").hidden = true;
+  _sideOpener?.focus?.();
+}
+function setupSideList() {
+  document.getElementById("fpSideScrim")?.addEventListener("click", closeSideList);
+  // เปิดร่าง / แก้ไขแผน → ปิดแผงเพื่อให้เห็นฟอร์ม
+  document.getElementById("fpSide")?.addEventListener("click", (ev) => {
+    if (/^(loadLocalDraftById|editCompleted)\(/.test(ev.target.closest("button")?.getAttribute("onclick") || "")) closeSideList();
+  });
+}
+
+// =====================================================
 // 🔢 DOC NO
 // =====================================================
 async function generateDocNo() {
@@ -546,14 +594,14 @@ async function saveCompletedToDatabase() {
     if (currentDraftKey) { try { localStorage.removeItem(currentDraftKey); } catch (e) { /* ignore */ } currentDraftKey = null; loadLocalDraftList(); }
     _dirty = false;
     closePreview();
-    // ส่งเสร็จ → เริ่มแผนใหม่ (แผนที่ส่งแล้วดู/พิมพ์/แก้ไขได้จากแผงด้านขวา)
+    // ส่งเสร็จ → เริ่มแผนใหม่ (แผนที่ส่งแล้วดู/พิมพ์/แก้ไขได้จากกล่อง "แผนของฉัน")
     currentPlanId = null; currentDocNo = null; currentVersion = 1; currentDraftKey = null;
     document.getElementById("tripTableBody").innerHTML = "";
     setExpense(null);
     document.getElementById("startDate").value = ""; document.getElementById("endDate").value = "";
     setDefaultDates(); refreshRowState(); updateStatus(); showWarnBox({ errors: [], warnings: [] });
     await loadCompletedList();
-    showNotification(`ส่ง ${docNo} v${version} เข้าระบบแล้ว — ดู/พิมพ์ได้ที่แผงด้านขวา`, "success");
+    showNotification(`ส่ง ${docNo} v${version} เข้าระบบแล้ว — ดู/พิมพ์ได้ที่ ประวัติ / พิมพ์`, "success");
   } catch (e) {
     alert("บันทึกไม่สำเร็จ: " + e.message);
   } finally {
@@ -612,61 +660,8 @@ function findCompletedPlan(id) { return _completedCache.find((p) => String(p.id)
 // =====================================================
 // 🧾 เอกสาร A4 (ใช้ทั้งตัวอย่าง พิมพ์ และ PDF)
 // =====================================================
-function buildPreviewHTMLFromPlan(plan) {
-  const { rows, expense } = planRowsOf(plan);
-  const fd = (d) => formatDateTH(d);
-  const cell = (v) => escHtml(isRealShopName(v) ? v : "-");
-  let tRows = rows.map((t, i) => `<tr${i % 2 ? ' style="background:#f7f9fb"' : ""}><td>${fd(t.date)}</td><td>${escHtml(t.from && t.from !== "จังหวัด" ? t.from : "-")}</td><td>${escHtml(t.to && t.to !== "จังหวัด" ? t.to : "-")}</td><td>${cell(t.shop1)}</td><td>${cell(t.shop2)}</td><td>${cell(t.shop3)}</td><td style="text-align:left;padding-left:4px">${escHtml(t.note || "")}</td></tr>`).join("");
-  if (!tRows) tRows = `<tr><td colspan="7" style="text-align:center;color:#999;padding:10px">ไม่มีข้อมูล</td></tr>`;
-  const ar = expense.allowance_rate || 0, ad = expense.allowance_days || 0, hr = expense.hotel_rate || 0, hn = expense.hotel_nights || 0, oc = expense.other_cost || 0;
-  const ta = ar * ad, th = hr * hn, gt = ta + th + oc;
-  const emp = escHtml(plan.user_name || "-"), area = escHtml(plan.area || "-");
-  const pd = new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
-  return `
-<style>
-.dw{font-family:'Kanit',sans-serif;font-size:11px;color:#1a1a1a;line-height:1.35}
-.dc{text-align:center;margin-bottom:2px}.dc .cn{font-size:18px;font-weight:700}.dc .tt{font-size:14px;font-weight:600;margin-top:1px}
-hr.dv{border:none;border-top:1.5px solid #1a1a1a;margin:4px 0 8px}
-.dm{display:grid;grid-template-columns:1fr 1fr;border:1px solid #999;border-radius:3px;margin-bottom:8px;overflow:hidden}
-.dmc{padding:4px 10px;font-size:14px;line-height:1.6}.dmc:first-child{border-right:1px solid #999}
-.ml{font-weight:700;color:#444;margin-right:3px}
-.dt{width:100%;border-collapse:collapse;margin-bottom:8px;table-layout:fixed}
-.dt th{background:#e8f5f4;color:#1a5550;padding:4px 2px;text-align:center;font-weight:700;font-size:13px;border:1px solid #b2d8d5}
-.dt td{padding:3px 4px;text-align:center;border:1px solid #ccc;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st{font-size:12px;font-weight:700;margin-bottom:3px;padding-bottom:2px;border-bottom:1.5px solid #b2d8d5}
-.ct{width:55%;margin-left:auto;margin-bottom:10px;border-collapse:collapse;font-size:13px}
-.ct td,.ct th{border:1px solid #ccc;padding:2px 6px}.ct td:first-child{font-weight:600;color:#333}.ct td:nth-child(2){text-align:center;color:#555}.ct td:last-child{text-align:right}
-.ct .tr th{background:#e8f5f4;color:#1a5550;text-align:right;padding:3px 6px;font-size:14px;border:1px solid #b2d8d5;font-weight:700}
-.sg{margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;text-align:center}
-.sb{font-size:12.5px;line-height:1.5}.sl{border-top:1px solid #555;padding-top:24px;margin-top:40px}.sn{font-weight:600}.sr{color:#555}
-.dpd{text-align:right;font-size:9px;color:#777;margin-bottom:3px}
-</style>
-<div class="dw">
-  <div class="dpd">วันที่พิมพ์: ${pd}</div>
-  <div style="text-align:right;font-size:12px;margin-bottom:4px">เลขที่เอกสาร: ${escHtml(plan.doc_no || "(ยังไม่ออกเลข)")}<br>Version: v${plan.version || 1}</div>
-  <hr style="margin:4px 0;">
-  <div class="dc"><div class="cn">บริษัท เอิร์นนี่ แอดวานซ์ จำกัด</div><div class="tt">แผนการเดินทางและเบิกทดลองจ่าย ๑</div></div>
-  <hr class="dv">
-  <div class="dm">
-    <div class="dmc"><div><span class="ml">พนักงานขาย :</span>${emp}</div><div><span class="ml">เขตการขาย :</span>${area}</div></div>
-    <div class="dmc"><div><span class="ml">ระหว่างวันที่ :</span>${fd(plan.start_date)}</div><div><span class="ml">ถึงวันที่ :</span>${fd(plan.end_date)}</div><div><span class="ml">จำนวน :</span>${distinctTripDays(rows)} วัน</div></div>
-  </div>
-  <table class="dt"><thead><tr><th style="width:11%">ว/ด/ป</th><th style="width:13%">จากจังหวัด</th><th style="width:13%">ไปจังหวัด</th><th style="width:18%">ร้านค้า 1</th><th style="width:18%">ร้านค้า 2</th><th style="width:15%">ร้านค้า 3</th><th style="width:12%">หมายเหตุ</th></tr></thead><tbody>${tRows}</tbody></table>
-  <div class="st">สรุปค่าใช้จ่าย</div>
-  <table class="ct">
-    <tr><td>เบี้ยเลี้ยง</td><td>${fmtMoney(ar)} × ${ad} วัน</td><td>${fmtMoney(ta)} บาท</td></tr>
-    <tr><td>ค่าที่พัก</td><td>${fmtMoney(hr)} × ${hn} คืน</td><td>${fmtMoney(th)} บาท</td></tr>
-    <tr><td>อื่น ๆ</td><td>–</td><td>${fmtMoney(oc)} บาท</td></tr>
-    <tr class="tr"><th colspan="2">รวมเบิกทั้งหมด</th><th>${fmtMoney(gt)} บาท</th></tr>
-  </table>
-  <div class="sg">
-    <div class="sb"><div class="sl"><div class="sn">(${emp})</div><div class="sr">พนักงานขาย</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(.............................................)</div><div class="sr">ผจก.ฝ่ายขาย</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(.............................................)</div><div class="sr">ฝ่ายบัญชี</div></div></div>
-    <div class="sb"><div class="sl"><div class="sn">(.............................................)</div><div class="sr">ผู้อนุมัติ</div></div></div>
-  </div>
-</div>`;
-}
+// ตัวเอกสารอยู่ที่ js/pages/forms/trip-docs.js (ใช้ร่วมกับหน้าประวัติ / พิมพ์)
+function buildPreviewHTMLFromPlan(plan) { return TripDocs.plan(plan); }
 // แผนจากฟอร์มปัจจุบัน (ยังไม่บันทึก)
 function currentFormAsPlan() {
   return {
@@ -699,45 +694,19 @@ function openPreview() {
 function closePreview() { const m = document.getElementById("previewModal"); if (m) m.style.display = "none"; }
 
 // ---------- พิมพ์ / PDF (เปิดหน้าใหม่ แล้วใช้ "Save as PDF" ของเครื่อง) ----------
-function buildPrintPageHTML(body, autoPrint) {
-  return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>แผนการเดินทาง</title>
-<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}html,body{width:100%;background:#fff;font-family:'Kanit',sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.print-wrap{width:190mm;margin:0 auto;padding:10mm 0}
-.no-print{text-align:center;padding:12px;background:#f8fafc;border-bottom:1px solid #e2e8f0}
-.no-print button{font-family:'Kanit',sans-serif;font-size:15px;font-weight:600;padding:12px 28px;margin:4px;border-radius:10px;cursor:pointer;border:none;color:#fff;min-width:150px}
-.no-print p{font-size:12px;color:#64748b;margin-top:6px}
-.b1{background:#1E40AF}.b2{background:#64748b}.page-break{break-after:page;page-break-after:always}
-@media print{@page{size:A4 portrait;margin:10mm}html,body{width:210mm}.print-wrap{padding:0}.no-print{display:none!important}}
-</style></head><body>
-<div class="no-print"><button class="b1" onclick="window.print()">พิมพ์ / Save as PDF</button><button class="b2" onclick="window.close()">ปิด</button><p>เลือก "Save as PDF" ในหน้าพิมพ์ เพื่อเก็บเป็นไฟล์ PDF</p></div>
-${body}
-${autoPrint ? `<script>document.fonts.ready.then(function(){setTimeout(function(){window.print()},400)});<\/script>` : ""}
-</body></html>`;
-}
-function openPrintWindow(html) {
-  const w = window.open("", "_blank");
-  if (w) { w.document.open(); w.document.write(html); w.document.close(); return; }
-  const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
-  window.open(url, "_blank");
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-}
-function printPreview() { openPrintWindow(buildPrintPageHTML(`<div class="print-wrap">${buildPreviewHTML()}</div>`, false)); }
+function printPreview() { TripDocs.print([buildPreviewHTML()], { title: "แผนการเดินทาง", auto: false }); }
 function exportPDF() { printPreview(); }
 function printCompletedById(id) {
   const plan = findCompletedPlan(id); if (!plan) { alert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
-  openPrintWindow(buildPrintPageHTML(`<div class="print-wrap">${buildPreviewHTMLFromPlan(plan)}</div>`, false));
+  TripDocs.print([buildPreviewHTMLFromPlan(plan)], { title: "แผนการเดินทาง", auto: false });
 }
 function exportCompletedPDF(id) {
   const plan = findCompletedPlan(id); if (!plan) { alert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
-  openPrintWindow(buildPrintPageHTML(`<div class="print-wrap">${buildPreviewHTMLFromPlan(plan)}</div>`, true));
+  TripDocs.print([buildPreviewHTMLFromPlan(plan)], { title: "แผนการเดินทาง", auto: true });
 }
 function exportAllCompletedPDF() {
   if (!_completedCache.length) { alert("ยังไม่มีแผนในระบบ"); return; }
-  const pages = _completedCache.map((p, i) => `<div class="print-wrap${i < _completedCache.length - 1 ? " page-break" : ""}">${buildPreviewHTMLFromPlan(p)}</div>`).join("");
-  openPrintWindow(buildPrintPageHTML(pages, true));
+  TripDocs.print(_completedCache.map(buildPreviewHTMLFromPlan), { title: "แผนการเดินทาง", auto: true });
 }
 
 // ---------- ดูแผนที่ส่งแล้ว ----------
@@ -758,7 +727,7 @@ function openCompletedPopup(id) {
     <span class="preview-title">${escHtml(plan.doc_no || "แผนการเดินทาง")} v${plan.version || 1}</span>
     <button type="button" onclick="printCompletedById('${escHtml(plan.id)}')"><span class="material-symbols-outlined">print</span>พิมพ์ / PDF</button>
     <button type="button" onclick="closeCompletedPopup();editCompleted('${escHtml(plan.id)}')"><span class="material-symbols-outlined">edit</span>แก้ไข</button>
-    <button type="button" onclick="location.href='/pages/forms/formActual.html?plan=${encodeURIComponent(plan.id)}'"><span class="material-symbols-outlined">receipt_long</span>ทำใบเดินทางจริง (ฟอร์ม ๒)</button>
+    <button type="button" onclick="location.href='/pages/forms/formActual.html?plan=${encodeURIComponent(plan.id)}'"><span class="material-symbols-outlined">receipt_long</span>ทำใบเดินทางจริง</button>
     <button type="button" class="pa-close" onclick="closeCompletedPopup()" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>`;
   document.getElementById("completedPopupModal").style.display = "flex";
 }
@@ -790,7 +759,7 @@ async function loadCompletedById(id) {
 }
 async function deleteCompletedById(id) {
   const plan = findCompletedPlan(id);
-  if (!confirm(`ลบแผน ${plan?.doc_no || ""} ออกจากระบบ?\n\nถ้าใช้แผนนี้ทำฟอร์ม ๒ แล้ว การอ้างอิงจะหายไป`)) return;
+  if (!confirm(`ลบแผน ${plan?.doc_no || ""} ออกจากระบบ?\n\nถ้าใช้แผนนี้ทำใบเดินทางจริงแล้ว การอ้างอิงจะหายไป`)) return;
   try {
     const { error } = await supabaseClient.from("trips").delete().eq("id", id);
     if (error) throw error;

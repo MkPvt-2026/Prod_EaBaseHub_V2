@@ -7,39 +7,31 @@
     <link rel="stylesheet" href="/css/base/role-colors.css" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>EABaseHub | ใบเดินทางจริงและเคลียร์ค่าใช้จ่าย (ฟอร์ม ๒)</title>
+    <title>EABaseHub | ใบเดินทางจริง (สรุป)</title>
     <link rel="icon" href="/assets/icons/icon-192.png" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/base/layout.css" />
     <link rel="stylesheet" href="/css/pages/forms/formPlan-ux.css" />
     <link rel="stylesheet" href="/css/pages/forms/formActual-ux.css" />
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
-    <link rel="stylesheet" href="/css/components/sidebar-forms.css" />
+    <link rel="stylesheet" href="/css/pages/forms/expense.css" />
   </head>
-  <body>
-    <header class="app-header ui-role-bar">
-      <div class="logo">
-        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
-        <h2>EABaseHub</h2>
-      </div>
-      <div class="user-box">
-        <div class="user-avatar" id="userAvatar">👤</div>
-        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
-        <button id="logoutBtn" class="logout-btn" onclick="logout()">ออกจากระบบ</button>
-      </div>
-    </header>
-
-
-    <main class="fp fa">
-      <section class="fp-head ui-role-hero">
-        <div>
-          <a class="fp-back" href="/pages/forms/formHub.html"><span class="material-symbols-outlined">arrow_back</span>แบบฟอร์ม</a>
-          <h1>ใบเดินทางจริงและเคลียร์ค่าใช้จ่าย <span class="fp-no">ฟอร์ม ๒</span></h1>
-          <p>บันทึกเส้นทางที่ไปจริงและค่าใช้จ่ายจริง เทียบกับยอดที่เบิกล่วงหน้าใน <a href="/pages/forms/formPlan.html">ฟอร์ม ๑ แผนการเดินทาง</a></p>
+  <body class="ex">
+    <main class="ex-page fp fa">
+      <header class="ex-top">
+        <a class="ex-iconbtn ex-back" href="/pages/forms/formHub.html" title="ย้อนกลับ" aria-label="ย้อนกลับ"><span class="material-symbols-outlined">arrow_back</span></a>
+        <div class="ex-title">
+          <small><a href="/index.html">หน้าแรก</a> › <a href="/pages/forms/formHub.html">เบิกค่าใช้จ่าย</a> › ใบเดินทางจริง (สรุป)</small>
+          <h1><span class="ex-ic is-amber"><span class="material-symbols-outlined">receipt_long</span></span>ใบเดินทางจริง (สรุป)</h1>
         </div>
-      </section>
+        <nav class="ex-seg" aria-label="สลับฟอร์ม">
+          <a href="/pages/forms/formPlan.html"><span class="material-symbols-outlined">map</span>แผนการเดินทาง</a>
+          <a href="/pages/forms/formActual.html" class="is-on" aria-current="page"><span class="material-symbols-outlined">receipt_long</span>ใบเดินทางจริง (สรุป)</a>
+        </nav>
+        <a class="ex-iconbtn ex-bell" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+          <span class="material-symbols-outlined">notifications</span><span class="ex-dot" id="notifyBadge" hidden>0</span>
+        </a>
+      </header>
 
       <div class="fp-layout">
         <!-- ===================== ฟอร์ม ===================== -->
@@ -53,7 +45,7 @@
           <!-- 1 อ้างอิงแผน -->
           <div class="fp-sec">
             <div class="fp-sec-head">
-              <h2 class="fp-sec-title"><b>1</b> อ้างอิงแผน (ฟอร์ม ๑)</h2>
+              <h2 class="fp-sec-title"><b>1</b> อ้างอิงแผนการเดินทาง</h2>
               <span class="fp-hint">เลือกแผนที่ใช้เบิกล่วงหน้า เพื่อเทียบยอดและนำเส้นทางมาใช้</span>
             </div>
             <div class="fa-plan-pick">
@@ -132,11 +124,6 @@
                 <output id="grandTotal">0.00</output>
                 <em>บาท</em>
               </div>
-              <div class="fa-compare" id="compareBox" hidden>
-                <div><span>เบิกล่วงหน้าตามแผน</span><b id="cmpPlan">0.00</b></div>
-                <div><span>ใช้จริง</span><b id="cmpActual">0.00</b></div>
-                <div class="fa-cmp-diff" id="cmpDiffBox"><span id="cmpDiffLabel">ส่วนต่าง</span><b id="cmpDiff">0.00</b></div>
-              </div>
             </div>
             <div class="fp-warn" id="fpWarn" hidden></div>
           </div>
@@ -152,6 +139,14 @@
 
         <!-- ===================== ด้านข้าง ===================== -->
         <aside class="fp-side">
+          <section class="fp-card fp-panel ex-sum" aria-live="polite">
+            <h2 class="fp-panel-title"><span class="material-symbols-outlined">fact_check</span> สรุปทริปนี้</h2>
+            <p>เบิกล่วงหน้า <b id="cmpPlan">–</b></p>
+            <p>ใช้จริง <b id="cmpActual">0.00</b></p>
+            <div class="ex-diff" id="cmpDiffBox" hidden><span id="cmpDiffLabel">ส่วนต่าง</span><b id="cmpDiff">0.00</b></div>
+            <small id="cmpNoPlan">เลือกแผนการเดินทาง เพื่อเทียบกับยอดที่เบิกล่วงหน้า</small>
+          </section>
+
           <section class="fp-card fp-panel" id="localDraftSection">
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">inventory</span> ร่างในเครื่องนี้
@@ -171,7 +166,6 @@
         </aside>
       </div>
     </main>
-    <script src="/js/components/form-sidebar.js"></script>
 
     <!-- ตัวอย่างเอกสารก่อนส่ง -->
     <div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-label="ตัวอย่างเอกสาร">
@@ -192,6 +186,8 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
+    <script src="/js/components/sales-rail.js" data-on="/pages/forms/formHub.html"></script>
+    <script src="/js/pages/forms/trip-docs.js"></script>
     <script src="/js/pages/forms/formActual.js"></script>
     <script src="/js/core/splash.js"></script>
     <script src="/js/core/loadingSplash.js"></script>

@@ -351,6 +351,7 @@ console.log("✅ auth.js loaded");
       }
       const role = normalizeRole(profile.role);
       window.EA_ROLE = role;
+      if (role === "sales" && typeof eaUseSalesName === "function") eaUseSalesName(); // เซลเห็นชื่อ EAConnect ทุกหน้า
       // ระบบบันทึกของเสีย: สิทธิ์รายคน (profiles.factory_apps) นอกเหนือจาก role
       const factoryOk = (p) => typeof factoryPageAllowed !== "function" || factoryPageAllowed(profile, p);
       if (!canAccessPage(role, path) || !factoryOk(path)) {

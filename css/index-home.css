@@ -798,3 +798,7 @@ a.home-iconbtn { text-decoration: none; }
   .sidebar.expanded .logo-circle img { width: 38px !important; }
   .sidebar.expanded .toggle-btn { height: 44px !important; min-height: 44px !important; }
 }
+
+/* เมนูซ้ายสีเขียวแบบปุ่ม (23 ธ.ค. 69 รอบ 15): เมนูที่เลือก = พื้นขาวโปร่ง ไม่มีขีดซ้าย */
+.sidebar .menu-item.active::before { display: none !important; }
+.sidebar .menu-item.active { background: rgba(255, 255, 255, 0.2) !important; }

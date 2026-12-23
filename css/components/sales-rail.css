@@ -1,0 +1,46 @@
+/* =====================================================
+   sales-rail.css — เมนูซ้ายของเซลบนหน้าใช้งาน (23 ธ.ค. 2569) · คู่กับ js/components/sales-rail.js
+   หน้าตาเดียวกับเมนูซ้ายหน้าแรก (css/index-home.css) · แสดงตั้งแต่จอกว้าง 768px ขึ้นไป
+   ===================================================== */
+.sr { display: none; }
+@media (min-width: 768px) {
+  .sr {
+    position: fixed; left: 10px; top: 10px; bottom: 10px; z-index: 60; width: 84px; box-sizing: border-box; padding: 14px 8px;
+    display: flex; flex-direction: column; align-items: center; border-radius: 48px;
+    background: var(--sale-side, linear-gradient(180deg, #16a34a 0%, #15803d 100%)); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+    font-family: Kanit, sans-serif;
+  }
+  .sr *, .sr *::before { box-sizing: border-box; }
+  .sr .material-symbols-outlined { flex: none; font-size: 26px; line-height: 1; }
+  .sr-logo { flex: none; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; color: #fff; font-size: 19px; font-weight: 600; text-decoration: none; }
+  .sr-logo i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: #fff; }
+  .sr-logo img { width: 44px; height: 44px; object-fit: contain; }
+  .sr nav { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; scrollbar-width: none; }
+  .sr nav::-webkit-scrollbar { display: none; }
+  .sr nav a { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; height: 52px; border-radius: 18px; color: rgba(255, 255, 255, 0.9); font-size: 15px; text-decoration: none; white-space: nowrap; }
+  .sr nav a:hover { background: rgba(255, 255, 255, 0.12); }
+  .sr nav a.is-on { background: rgba(255, 255, 255, 0.2); color: #fff; }
+  .sr nav a.is-on .material-symbols-outlined { font-variation-settings: "FILL" 1; }
+  .sr-toggle { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 52px; height: 52px; margin-top: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-size: 15px; cursor: pointer; }
+  .sr-toggle:hover { background: rgba(255, 255, 255, 0.22); }
+  .sr-toggle .material-symbols-outlined { transform: rotate(180deg); }
+  .sr :is(a, button):focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+  .sr:not(.is-open) .sr-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* ขยาย: ชื่อเต็ม ลอยทับหน้า */
+  .sr-dim { position: fixed; inset: 0; z-index: 59; background: rgba(15, 23, 42, 0.35); }
+  .sr.is-open { width: 240px; padding: 14px 12px; border-radius: 24px; align-items: stretch; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); }
+  .sr.is-open nav a { justify-content: flex-start; padding: 0 12px; }
+  .sr.is-open .sr-toggle { width: 100%; justify-content: flex-start; padding: 0 14px; border-radius: 14px; }
+  .sr.is-open .sr-toggle .material-symbols-outlined { transform: none; }
+}
+/* จอเตี้ย (แท็บเล็ตแนวนอน HONOR Pad 10): เห็นครบทุกเมนู */
+@media (min-width: 768px) and (max-height: 820px) {
+  .sr nav { gap: 2px; }
+  .sr nav a { height: 40px; }
+  .sr nav .material-symbols-outlined { font-size: 23px; }
+  .sr-logo i { width: 52px; height: 52px; }
+  .sr-logo img { width: 38px; height: 38px; }
+  .sr-toggle { width: 44px; height: 44px; }
+}
+@media print { .sr, .sr-dim { display: none !important; } }

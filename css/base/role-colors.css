@@ -64,8 +64,8 @@
   --sale-border: #bbf7d0;
   --sale-text:   #166534;
   --sale-rgb:    21, 128, 61;
-  --sale-side:   linear-gradient(180deg, #052e16 0%, #0f3d22 100%);
-  --sale-light:  #86efac;
+  --sale-side:   linear-gradient(180deg, #16a34a 0%, #15803d 100%); /* 23 ธ.ค. 69: เขียวแบบปุ่ม (เดิมเขียวเข้ม #052e16) */
+  --sale-light:  #ffffff;
 
   /* บัญชี — ครีม / เหลืองทอง (เมนูข้างพื้นครีม: css/components/sidebar-accounting.css)
      สีหลักใช้เหลืองทองเข้ม (yellow-700) ให้ตัวหนังสือขาวบนปุ่มอ่านได้ (contrast ≈ 4.9:1) */

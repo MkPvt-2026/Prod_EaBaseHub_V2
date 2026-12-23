@@ -7,37 +7,29 @@
     <link rel="stylesheet" href="/css/base/role-colors.css" />
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>EABaseHub | แผนการเดินทาง (ฟอร์ม ๑)</title>
+    <title>EABaseHub | แผนการเดินทาง</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
-    <link rel="stylesheet" href="/css/base/layout.css" />
     <link rel="stylesheet" href="/css/pages/forms/formPlan-ux.css" />
-    <link rel="stylesheet" href="/css/base/ui-cards.css" />
-    <link rel="stylesheet" href="/css/components/sidebar-forms.css" />
+    <link rel="stylesheet" href="/css/pages/forms/expense.css" />
   </head>
-  <body>
-    <header class="app-header ui-role-bar">
-      <div class="logo">
-        <div class="logo-circle"><img src="/assets/icons/icon-192.png" alt="logo" /></div>
-        <h2>EABaseHub</h2>
-      </div>
-      <div class="user-box">
-        <div class="user-avatar" id="userAvatar">👤</div>
-        <div class="user-info"><div class="user-name" id="userName">กำลังโหลด...</div></div>
-        <button id="logoutBtn" class="logout-btn" onclick="logout()">ออกจากระบบ</button>
-      </div>
-    </header>
-
-
-    <main class="fp">
-      <section class="fp-head ui-role-hero">
-        <div>
-          <a class="fp-back" href="/pages/forms/formHub.html"><span class="material-symbols-outlined">arrow_back</span>แบบฟอร์ม</a>
-          <h1>แผนการเดินทางและเบิกทดลองจ่าย <span class="fp-no">ฟอร์ม ๑</span></h1>
-          <p>วางแผนวัน–จังหวัด–ร้านที่จะเข้าพบ และขอเบิกค่าใช้จ่ายล่วงหน้า · เดินทางเสร็จแล้วไปทำ <a href="/pages/forms/formActual.html">ฟอร์ม ๒ ใบเดินทางจริง</a></p>
+  <body class="ex">
+    <main class="ex-page fp">
+      <header class="ex-top">
+        <a class="ex-iconbtn ex-back" href="/pages/forms/formHub.html" title="ย้อนกลับ" aria-label="ย้อนกลับ"><span class="material-symbols-outlined">arrow_back</span></a>
+        <div class="ex-title">
+          <small><a href="/index.html">หน้าแรก</a> › <a href="/pages/forms/formHub.html">เบิกค่าใช้จ่าย</a> › แผนการเดินทาง</small>
+          <h1><span class="ex-ic is-blue"><span class="material-symbols-outlined">map</span></span>แผนการเดินทาง</h1>
         </div>
-      </section>
+        <nav class="ex-seg" aria-label="สลับฟอร์ม">
+          <a href="/pages/forms/formPlan.html" class="is-on" aria-current="page"><span class="material-symbols-outlined">map</span>แผนการเดินทาง</a>
+          <a href="/pages/forms/formActual.html"><span class="material-symbols-outlined">receipt_long</span>ใบเดินทางจริง (สรุป)</a>
+        </nav>
+        <a class="ex-iconbtn ex-bell" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+          <span class="material-symbols-outlined">notifications</span><span class="ex-dot" id="notifyBadge" hidden>0</span>
+        </a>
+      </header>
 
       <div class="fp-layout">
         <!-- ===================== ฟอร์ม ===================== -->
@@ -49,6 +41,7 @@
           </div>
 
           <!-- 1 ช่วงเวลา -->
+          <div class="ex-row">
           <div class="fp-sec">
             <h2 class="fp-sec-title"><b>1</b> ช่วงเวลาเดินทาง</h2>
             <div class="fp-grid fp-grid-dates">
@@ -71,6 +64,12 @@
               <span class="fp-dot">·</span> เขต <input id="area" readonly aria-label="เขตการขาย" />
               <span class="fp-dot">·</span> ร้านที่ดูแล <b id="shopCount">0</b> ร้าน
             </div>
+          </div>
+          <div class="fp-sec ex-mine">
+            <h2 class="fp-sec-title">แผนของฉัน</h2>
+            <button type="button" onclick="openSideList('localDraftSection')"><span class="material-symbols-outlined">inventory</span>ร่างในเครื่อง<b id="localDraftCountBadge">0</b><span class="material-symbols-outlined">chevron_right</span></button>
+            <button type="button" onclick="openSideList('completedSection')"><span class="material-symbols-outlined">task_alt</span>ส่งเข้าระบบแล้ว<b id="completedCountBadge">0</b><span class="material-symbols-outlined">chevron_right</span></button>
+          </div>
           </div>
 
           <!-- 2 แผน -->
@@ -105,6 +104,7 @@
           </div>
 
           <!-- 3 ค่าใช้จ่าย -->
+          <div class="ex-row">
           <div class="fp-sec">
             <div class="fp-sec-head">
               <h2 class="fp-sec-title"><b>3</b> ขอเบิกค่าใช้จ่าย</h2>
@@ -138,6 +138,14 @@
             </div>
             <div class="fp-warn" id="fpWarn" hidden></div>
           </div>
+          <div class="fp-sec ex-psum">
+            <h2 class="fp-sec-title">สรุปแผนนี้</h2>
+            <p>วันเดินทาง <b id="psDays">–</b></p>
+            <p>จังหวัด <b id="psProvinces">–</b></p>
+            <p>ร้านที่จะเข้าพบ <b id="psShops">–</b></p>
+            <p>เฉลี่ยต่อวัน <b id="psAvg">–</b></p>
+          </div>
+          </div>
 
           <!-- แถบปุ่ม -->
           <div class="fp-actionbar">
@@ -149,11 +157,12 @@
         </section>
 
         <!-- ===================== ด้านข้าง ===================== -->
-        <aside class="fp-side">
+        <div class="ex-scrim" id="fpSideScrim" hidden></div>
+        <aside class="fp-side ex-sheet" id="fpSide" role="dialog" aria-label="แผนของฉัน" hidden>
           <section class="fp-card fp-panel" id="localDraftSection">
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">inventory</span> ร่างในเครื่องนี้
-              <span class="fp-count" id="localDraftCountBadge">0</span>
+              <button type="button" class="fp-icon-only ex-close" onclick="closeSideList()" title="ปิด" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
             </h2>
             <div id="localDraftList" class="fp-list"></div>
           </section>
@@ -161,16 +170,15 @@
           <section class="fp-card fp-panel" id="completedSection">
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">task_alt</span> แผนที่ส่งเข้าระบบแล้ว
-              <span class="fp-count" id="completedCountBadge">0</span>
               <button type="button" class="fp-icon-only" onclick="exportAllCompletedPDF()" title="พิมพ์ / PDF ทุกแผน"><span class="material-symbols-outlined">print</span></button>
               <button type="button" class="fp-icon-only" onclick="loadCompletedList()" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+              <button type="button" class="fp-icon-only ex-close" onclick="closeSideList()" title="ปิด" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
             </h2>
             <div id="completedList" class="fp-list"></div>
           </section>
         </aside>
       </div>
     </main>
-    <script src="/js/components/form-sidebar.js"></script>
 
     <!-- ตัวอย่างเอกสารก่อนส่ง -->
     <div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-label="ตัวอย่างเอกสาร">
@@ -191,6 +199,8 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
+    <script src="/js/components/sales-rail.js" data-on="/pages/forms/formHub.html"></script>
+    <script src="/js/pages/forms/trip-docs.js"></script>
     <script src="/js/pages/forms/formPlan.js"></script>
     <script src="/js/core/splash.js"></script>
     <script src="/js/core/loadingSplash.js"></script>

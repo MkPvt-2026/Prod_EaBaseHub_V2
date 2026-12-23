@@ -1,90 +1,33 @@
-
+// =====================================================
+// formHub.js — หน้าเบิกค่าใช้จ่าย (3 ปุ่ม)
+// =====================================================
 document.addEventListener("DOMContentLoaded", async () => {
-
-  await protectPage(["admin","sales","manager","user"]);
-
-  await loadUserHeader();
-
-  setupLogout();
-
+  document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+    await supabaseClient.auth.signOut();
+    window.location.href = "/pages/auth/login.html";
+  });
+  await protectPage(["admin", "sales", "manager", "user"]);
+  await loadWaitingTrips();
 });
 
-// =====================================================
-// 👤 LOAD USER HEADER
-// =====================================================
-async function loadUserHeader() {
-
+// ป้าย "รอทำ n ทริป" บนปุ่มใบเดินทางจริง = แผนของตัวเองที่ถึงวันกลับแล้ว แต่ยังไม่มีใบเดินทางจริงที่ส่งเข้าระบบ
+async function loadWaitingTrips() {
+  const badge = document.getElementById("waitBadge");
+  if (!badge) return;
   try {
-
-    // ดึง session
-    const { data, error } = await supabaseClient.auth.getSession();
-
-    if (error) {
-      console.error("Session error:", error);
-      return;
-    }
-
-    const session = data.session;
-
-    if (!session) {
-      console.warn("No session found");
-      return;
-    }
-
-    const userId = session.user.id;
-
-    // ดึง profile
-    const { data: profile, error: profileError } = await supabaseClient
-      .from("profiles")
-      .select("display_name, role")
-      .eq("id", userId)
-      .single();
-
-    if (profileError) {
-      console.error("Profile error:", profileError);
-    }
-
-    const name = profile?.display_name || session.user.email;
-    const role = profile?.role || "user";
-
-    // ===== แสดงบนหน้าเว็บ =====
-    const userName = document.getElementById("userName");
-    const userRole = document.getElementById("userRole");
-    const userAvatar = document.getElementById("userAvatar");
-
-    if (userName) userName.textContent = name;
-    if (userRole) userRole.textContent = role;
-
-    // Avatar ตัวอักษรแรก
-    if (userAvatar) {
-      userAvatar.textContent = name.charAt(0).toUpperCase();
-    }
-
-  } catch (err) {
-    console.error("loadUserHeader error:", err);
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) return;
+    const mine = (table) => supabaseClient.from(table).select("*").eq("user_id", session.user.id);
+    const [t, a] = await Promise.all([mine("trips"), mine("actuals")]);
+    if (t.error) throw t.error;
+    if (a.error) throw a.error;
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const done = new Set((a.data || []).filter((x) => x.status !== "draft").map((x) => String(x.ref_plan_id)));
+    const n = (t.data || []).filter((p) => p.is_latest !== false && p.end_date && String(p.end_date).slice(0, 10) <= today && !done.has(String(p.id))).length;
+    badge.textContent = `รอทำ ${n} ทริป`;
+    badge.hidden = !n;
+  } catch (e) {
+    console.warn("โหลดจำนวนทริปที่รอทำไม่สำเร็จ:", e.message); // ปุ่มยังใช้งานได้ตามปกติ
   }
-
 }
-
-
-// =====================================================
-// 🚪 LOGOUT
-// =====================================================
-function setupLogout() {
-
-  const logoutBtn = document.getElementById("logoutBtn");
-
-  if (!logoutBtn) return;
-
-  logoutBtn.addEventListener("click", async () => {
-
-    await supabaseClient.auth.signOut();
-
-    window.location.href = "/pages/auth/login.html";
-
-  });
-
-}
-
-
- 
