@@ -2198,3 +2198,15 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - เอากราฟแท่ง+เส้นของหน้าเดิมออก
 
 ไฟล์: `pages/dashboard/salesDashboard.html`, `js/pages/dashboard/salesDashboard.js`, `css/pages/dashboard/salesDashboard.css`, `sql/migrations/024_sales_own_rows.sql`, `sql/migrations/README.md`, `sql/check_migrations.sql`
+
+---
+
+## 2026-12-23 (รอบ 9) — ยอดขายของฉัน: ขยายกราฟวงกลม
+
+**ติดตั้ง:** ลง `sales-filters-table.zip` (รอบ 8) ก่อน แล้วค่อยลงไฟล์นี้ · ไม่ต้องรัน SQL
+
+- วงกลมหมวด จังหวัด ลูกค้า: แท็บเล็ต 136 → 220 px · จอคอม 136 → 290 px · ตัวเลข % ใหญ่ขึ้น
+- ย้ายรายชื่อสีไปไว้ใต้วงกลม 2 คอลัมน์ · ตัวกรอง 4 ช่องสูงขึ้นและกระจายเท่าความสูงกราฟ
+- ตารางแสดงอย่างน้อย 8 แถวต่อหน้า · บนแท็บเล็ตเลื่อนลงเพื่อดูตารางต่อ
+
+ไฟล์: `js/pages/dashboard/salesDashboard.js`, `css/pages/dashboard/salesDashboard.css`

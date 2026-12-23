@@ -195,18 +195,18 @@
       a = e;
       const pct = (share * 100).toFixed(1) + "%", white = c === "#257de0" || c === "#6a4ce2";
       return `<g ${go(r)} data-tip="${esc(`${r.name}\n${money(r.amount)} บาท · ${pct}`)}">${shape}` +
-        (share >= 0.08 ? `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11.5" font-weight="500" fill="${white ? "#fff" : "#0b0b0b"}">${pct}</text>` : "") + "</g>";
+        (share >= 0.06 ? `<text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8.5" font-weight="500" fill="${white ? "#fff" : "#0b0b0b"}">${pct}</text>` : "") + "</g>";
     });
     $(id).innerHTML = (total > 0 ? `<svg viewBox="0 0 136 136" role="img" aria-label="${esc(list.map((r) => `${r.name} ${(r.amount / total * 100).toFixed(1)}%`).join(", "))}">${slices.join("")}</svg>` : "<span></span>") +
       `<div class="sd-leg">${list.map((r, i) => `<button type="button" ${go(r)} title="${esc(r.name)}"><i style="background:${color(r, i)}"></i><span>${esc(r.name)}</span></button>`).join("")}</div>`;
   }
 
   // ---------- ตารางรายการ ----------
-  // จำนวนแถวต่อหน้า = เท่าที่พอดีจอ (5–15)
+  // จำนวนแถวต่อหน้า = เท่าที่พอดีจอ 8–15 (จอเตี้ยเลื่อนลงดูตาราง)
   function fit() {
     if ($("sdTable").hidden) return;
     const top = $("sdTable").getBoundingClientRect().top + scrollY;
-    per = Math.max(5, Math.min(15, Math.floor((innerHeight - top - 31 - 38 - 10) / 31)));
+    per = Math.max(8, Math.min(15, Math.floor((innerHeight - top - 31 - 38 - 10) / 31)));
     drawTable();
   }
   function drawTable() {
