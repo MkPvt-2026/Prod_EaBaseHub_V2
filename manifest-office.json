@@ -1,8 +1,8 @@
 {
   "id": "/pages/auth/login-office.html",
-  "name": "EA สำนักงาน",
-  "short_name": "EA สำนักงาน",
-  "description": "EABaseHub สำหรับฝ่ายสำนักงาน · ประสานงานขาย · บัญชี · แอดมิน",
+  "name": "EABaseHub",
+  "short_name": "EABaseHub",
+  "description": "ระบบงานสำนักงาน",
   "start_url": "/pages/auth/login-office.html",
   "scope": "/",
   "display": "standalone",

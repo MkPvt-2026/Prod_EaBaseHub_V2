@@ -98,7 +98,7 @@
     <div class="sp-logo">
       <img src="/assets/icons/icon-192.png" alt="EABaseHub Logo">
     </div>
-    <div class="sp-title">EABaseHub</div>
+    <div class="sp-title">${location.hostname.includes("-office.") ? "EABaseHub" : "EAConnect"}</div>
     <div class="sp-sub">ศูนย์รวมข้อมูลและระบบงาน</div>
     <div class="sp-dots">
       <span></span><span></span><span></span>

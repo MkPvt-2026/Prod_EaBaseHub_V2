@@ -56,3 +56,16 @@ body {
 .lo-eye .off, .lo-eye.is-show .on { display: none; }
 .lo-eye.is-show .off { display: block; }
 .lo-pw input::-ms-reveal { display: none; }
+
+/* แท็บเล็ตแนวนอน / มือถือ: ให้พอดีจอ (23 ธ.ค. 69) */
+body, .lo-mid { grid-template-columns: minmax(0, 1fr); }
+.lo-mid > div { width: 100%; }
+@media (max-height: 640px) {
+  .lo-hero { margin-bottom: 14px; }
+  .lo-hero img { width: 84px; height: 84px; }
+  .lo-hero h1 { margin-top: 8px; font-size: 26px; }
+}
+@media (max-width: 520px) {
+  .lo-db { padding: 20px 18px; }
+  .lo-b { min-width: 0; flex: 1; }
+}

@@ -217,6 +217,15 @@ document.addEventListener("DOMContentLoaded", () => {
       // ══════════════════════════════════════════════
       // Active + มี role → redirect ตาม role
       // ══════════════════════════════════════════════
+      // ฝ่ายที่ย้ายไปแอปออฟฟิศแล้ว → ชวนไป EABaseHub · กดยกเลิก = ใช้ที่นี่ต่อ (เช่น ยังมีร่างค้างในเครื่อง)
+      const roleKey = normalizeRole(profile.role);
+      if (roleKey !== "admin" && window.EA_OFFICE_ROLES.includes(roleKey) && await eaOfficeSiteUp()
+          && confirm("ฝ่ายของคุณย้ายไปใช้แอป EABaseHub แล้ว\n\nกด ตกลง เพื่อไปหน้าเข้าสู่ระบบใหม่\nกด ยกเลิก เพื่อเข้าที่นี่ต่อ (ถ้ามีร่างที่ยังไม่ได้ส่ง)")) {
+        await supabaseClient.auth.signOut({ scope: "local" });
+        window.location.href = EA_SITE.officeOrigin + "/pages/auth/login-office";
+        return;
+      }
+
       const home = getRoleHomePage(profile.role);
       if (home) {
         try { localStorage.removeItem("eaLoginPage"); } catch (e) { /* ignore */ } // เข้าจากหน้าปกติ → ออกจากระบบแล้วกลับหน้าปกติ

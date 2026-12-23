@@ -38,13 +38,52 @@ window.EA_SITE = (() => {
   };
 })();
 
+// มีเว็บสำนักงานคู่กับเว็บนี้และเปิดได้ไหม (ลองโหลดไอคอน) · ยังไม่ได้สร้างเว็บนั้น → false
+window.eaOfficeSiteUp = () => new Promise((resolve) => {
+  if (EA_SITE.isOffice || !EA_SITE.officeOrigin) { resolve(false); return; }
+  const probe = new Image();
+  const timer = setTimeout(() => resolve(false), 3000);
+  probe.onerror = () => { clearTimeout(timer); resolve(false); };
+  probe.onload = () => { clearTimeout(timer); resolve(true); };
+  probe.src = EA_SITE.officeOrigin + '/assets/icons/ea-office-32.png?t=' + Date.now();
+});
+
 // เว็บสำนักงานใช้หน้า login สำนักงานหน้าเดียว (ลิงก์ "กลับไปเข้าสู่ระบบ" / ออกจากระบบ ในหลายหน้าชี้ไป login.html)
 if (EA_SITE.isOffice && /^\/pages\/auth\/login(\.html)?$/i.test(window.location.pathname)) {
   window.location.replace('/pages/auth/login-office.html');
 }
-// ทุกหน้าในเว็บสำนักงาน ถ้ากดติดตั้ง ให้ได้แอป "EA สำนักงาน"
+// ทุกหน้าในเว็บสำนักงาน ถ้ากดติดตั้ง ให้ได้แอป "EABaseHub"
 if (EA_SITE.isOffice) {
   document.querySelectorAll('link[rel="manifest"]').forEach((l) => { l.href = '/manifest-office.json'; });
+}
+
+// ชื่อระบบ: เซลเห็น "EAConnect" ทุกหน้า · ตำแหน่งอื่นเห็น "EABaseHub" ตามที่เขียนในหน้า (auth.js เรียกหลังรู้ตำแหน่ง)
+// เปลี่ยนเฉพาะชื่อระบบ (ชื่อแท็บ · โลโก้ · หัวเมนู · ท้ายหน้า) ไม่แตะข้อความที่ผู้ใช้พิมพ์
+window.eaUseSalesName = () => {
+  if (window.__eaSalesName) return;
+  window.__eaSalesName = true;
+  const OLD = 'EABaseHub', NEW = 'EAConnect';
+  const fixText = (t) => {
+    if (!t.data.includes(OLD)) return;
+    if (t.data.trim() === OLD || t.parentElement?.closest('title, footer, .footer')) t.data = t.data.replaceAll(OLD, NEW);
+  };
+  const fix = (n) => {
+    if (n.nodeType === 3) { fixText(n); return; }
+    if (n.nodeType !== 1) return;
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) fixText(w.currentNode);
+    [n, ...n.querySelectorAll(`img[alt*="${OLD}"]`)].forEach((el) => {
+      if (el.tagName === 'IMG' && el.alt.includes(OLD)) el.alt = el.alt.replaceAll(OLD, NEW);
+    });
+  };
+  fix(document.documentElement);
+  // เมนูที่โหลดทีหลัง และชื่อแท็บที่เปลี่ยนระหว่างใช้งาน
+  new MutationObserver((muts) => muts.forEach((m) => m.addedNodes.forEach(fix)))
+    .observe(document.documentElement, { childList: true, subtree: true });
+};
+// หน้าก่อนเข้าระบบ (ลืม/ตั้งรหัสผ่าน · รออนุมัติ) ยังไม่รู้ตำแหน่ง → ใช้ชื่อตามเว็บ
+if (!EA_SITE.isOffice && /^\/pages\/auth\/(forgotPassword|resetPassword|update-password|pending-approval)(\.html)?$/i.test(window.location.pathname)) {
+  eaUseSalesName();
 }
 
 const IS_LOCAL_HOST = ['localhost', '127.0.0.1'].includes(window.location.hostname);

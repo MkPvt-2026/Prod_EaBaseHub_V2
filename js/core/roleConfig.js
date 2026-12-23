@@ -18,6 +18,9 @@
 
 const ROLES_ALL = ["admin", "adminQc", "manager", "executive", "sales", "salesCoordinator", "marketing", "accounting", "user", "factoryStaff", "factorySupervisor"];
 
+// ตำแหน่งที่ใช้แอปออฟฟิศ EABaseHub (login-office.html) · แอปเซล EAConnect (login.html) = เซล · พนักงานโรงงาน
+window.EA_OFFICE_ROLES = ["admin", "manager", "executive", "marketing", "adminQc", "salesCoordinator", "accounting"];
+
 // ตำแหน่งที่ให้สิทธิ์ระบบของเสียรายคนได้ (ทุกตำแหน่ง ยกเว้นผู้สมัครที่ยังไม่อนุมัติ)
 const FACTORY_ROLES = ROLES_ALL.filter((r) => r !== "user");
 

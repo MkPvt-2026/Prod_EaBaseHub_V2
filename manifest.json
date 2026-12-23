@@ -1,7 +1,7 @@
 {
   "id": "/pages/auth/login.html",
-  "name": "EABaseHub",
-  "short_name": "EABaseHub",
+  "name": "EAConnect",
+  "short_name": "EAConnect",
   "start_url": "/pages/auth/login.html",
   "scope": "/",
   "display": "standalone",

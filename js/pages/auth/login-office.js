@@ -1,21 +1,20 @@
 // =====================================================
 // login-office.js — หน้า login ฝ่ายสำนักงาน (17 ธ.ค. 69)
 //   ใช้บัญชีเดียวกับหน้า login ปกติ
-//   เข้าได้เฉพาะ: ประสานงานขาย · บัญชี · แอดมิน
-//   ตำแหน่งอื่น → ออกจากระบบทันที + แนะนำให้ใช้หน้า login ปกติ
+//   เข้าได้: ผู้จัดการ · ผู้บริหาร · การตลาด · QC · ประสานงานขาย · บัญชี · แอดมิน (EA_OFFICE_ROLES ใน roleConfig.js)
+//   ตำแหน่งอื่น (เซล · โรงงาน) → ออกจากระบบทันที + บอกให้ใช้แอป EAConnect
 //   Enter = ตกลง · Esc = ยกเลิก (ล้างช่อง)
 // =====================================================
 
-const OFFICE_ROLES = ["salesCoordinator", "accounting", "admin"];
 const ROLE_TH = {
   sales: "เซล", manager: "ผู้จัดการ", executive: "ผู้บริหาร", marketing: "การตลาด",
-  adminQc: "QC", user: "ยังไม่กำหนดตำแหน่ง", salesCoordinator: "ประสานงานขาย", accounting: "บัญชี", admin: "แอดมิน",
+  adminQc: "QC", user: "ยังไม่กำหนดตำแหน่ง", factoryStaff: "พนักงานโรงงาน", factorySupervisor: "หัวหน้างานโรงงาน", salesCoordinator: "ประสานงานขาย", accounting: "บัญชี", admin: "แอดมิน",
 };
 const REMEMBER_KEY = "eaOfficeUser";
 const $ = (id) => document.getElementById(id);
 
 const roleOf = (r) => (typeof normalizeRole === "function" ? normalizeRole(r) : r);
-const isOffice = (r) => OFFICE_ROLES.includes(roleOf(r));
+const isOffice = (r) => window.EA_OFFICE_ROLES.includes(roleOf(r));
 const isActive = (s) => String(s || "").toLowerCase() === "active";
 
 function homeOf(role) {
@@ -50,22 +49,12 @@ function goHome(role) {
 //   ลองโหลดไอคอนจากเว็บสำนักงานก่อน ถ้ายังไม่ได้สร้างเว็บนั้น จะใช้หน้านี้ต่อตามเดิม
 //   เปิดจากแอปที่ติดตั้งไว้แล้ว หรือเริ่มพิมพ์แล้ว → ไม่ย้าย
 //   คืนค่า true เมื่อกำลังย้าย
-function moveToOfficeSite() {
-  const site = window.EA_SITE;
-  if (!site || site.isOffice || !site.officeOrigin) return Promise.resolve(false);
-  if (matchMedia("(display-mode: standalone)").matches) return Promise.resolve(false);
-  return new Promise((resolve) => {
-    const probe = new Image();
-    const stay = setTimeout(() => { probe.onload = null; resolve(false); }, 3000);
-    probe.onerror = () => { clearTimeout(stay); resolve(false); };
-    probe.onload = () => {
-      clearTimeout(stay);
-      if ($("loPass").value || $("loOk").disabled) { resolve(false); return; }
-      location.replace(site.officeOrigin + "/pages/auth/login-office");
-      resolve(true);
-    };
-    probe.src = site.officeOrigin + "/assets/icons/ea-office-32.png?t=" + Date.now();
-  });
+async function moveToOfficeSite() {
+  if (matchMedia("(display-mode: standalone)").matches) return false;
+  if (!(await eaOfficeSiteUp())) return false;
+  if ($("loPass").value || $("loOk").disabled) return false;
+  location.replace(EA_SITE.officeOrigin + "/pages/auth/login-office");
+  return true;
 }
 
 // เข้าระบบค้างอยู่แล้ว + เป็นฝ่ายสำนักงาน → ไปหน้าแรกเลย
@@ -116,7 +105,7 @@ async function submit(e) {
     if (!isOffice(role)) {
       await supabaseClient.auth.signOut();
       setBusy(false);
-      showErr(`<b>บัญชีนี้ไม่ได้อยู่ในฝ่ายสำนักงาน</b> (ตำแหน่ง: ${esc(ROLE_TH[role] || role || "-")})\nกรุณาเข้าจากแอปหรือลิงก์ของฝ่ายคุณ`);
+      showErr(`<b>บัญชีนี้ใช้แอป EABaseHub ไม่ได้</b> (ตำแหน่ง: ${esc(ROLE_TH[role] || role || "-")})\nกรุณาเข้าจากแอป EAConnect`);
       return;
     }
 

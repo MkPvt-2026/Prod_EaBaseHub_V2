@@ -1043,7 +1043,7 @@ function loadFollowUps() {
    🔔 Update Document Title + Favicon
 ================================================= */
 function updateDocumentTitle(count) {
-  const baseTitle = "Home - EABaseHub";
+  const baseTitle = "Home - EAConnect";
   if (count > 0) {
     document.title = `(${count}) 🔔 ${baseTitle}`;
   } else {
