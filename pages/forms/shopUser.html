@@ -47,12 +47,30 @@
       <a href="/pages/forms/shopUser.html" class="active">ร้านของฉัน</a>
     </nav>
 
+    <!-- ส่วนหัวแบบหน้ารายงาน/แจ้งเคลม: แสดงเฉพาะเซล (html.sr-on · มีเมนูซ้ายสีเขียว) · ตำแหน่งอื่นใช้หัวเว็บด้านบนตามเดิม -->
+    <header class="su-top">
+      <a class="su-iconbtn" href="/index.html" title="กลับหน้าแรก" aria-label="กลับหน้าแรก">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </a>
+      <div class="su-top-title">
+        <small><a href="/index.html">หน้าแรก</a> › ร้านค้าของฉัน</small>
+        <h1><span class="su-top-ic"><span class="material-symbols-outlined">storefront</span></span>ร้านค้าของฉัน</h1>
+      </div>
+      <a class="su-iconbtn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+        <span class="material-symbols-outlined">notifications</span>
+        <span class="su-dot" id="notifyBadge" hidden>0</span>
+      </a>
+      <button class="su-iconbtn su-logout" id="suLogoutBtn" type="button" title="ออกจากระบบ">
+        <span class="material-symbols-outlined">logout</span><span class="su-hide-sm">ออกจากระบบ</span>
+      </button>
+    </header>
+
     <main class="su" id="shopApp">
       <!-- ===================== รายชื่อร้าน ===================== -->
       <section class="su-list-pane" aria-label="รายชื่อร้าน">
         <div class="su-list-head">
           <div class="su-title">
-            <h1>ร้านของฉัน</h1>
+            <h1>รายชื่อร้าน</h1>
             <span class="su-count" id="shopCount">0 ร้าน</span>
           </div>
           <div class="su-search">
@@ -95,6 +113,7 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
   <script src="/js/core/auth.js"></script>
+    <script src="/js/components/sales-rail.js" data-on="/pages/forms/shopUser.html"></script>
     <script src="/js/services/shopDetailService.js"></script>
     <script src="/js/pages/forms/shopUser.js"></script>
 

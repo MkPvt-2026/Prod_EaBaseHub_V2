@@ -43,7 +43,18 @@ async function spLoadMe() {
   } catch (e) { console.error("spLoadMe:", e); }
   setText("userName", me.name || "-");
   setText("userAvatar", (me.name || "?").trim().charAt(0).toUpperCase());
+  loadNotifyBadge(me.id);
   return me;
+}
+// จำนวนแจ้งเตือนที่ยังไม่อ่าน (กระดิ่งในส่วนหัวของเซล · หน้าที่ไม่มีกระดิ่งข้ามไป)
+async function loadNotifyBadge(userId) {
+  const b = document.getElementById("notifyBadge");
+  if (!b || !userId) return;
+  try {
+    const { count, error } = await supabaseClient.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("is_read", false);
+    if (error) throw error;
+    if (count > 0) { b.textContent = count > 99 ? "99+" : count; b.hidden = false; }
+  } catch (e) { console.warn("loadNotifyBadge:", e?.message); }
 }
 
 // ---------- คำนวณ ----------
@@ -135,7 +146,8 @@ function createSignaturePad(canvasId, wrapId, hintId, onInk) {
   const end = () => { if (drawing && hasInk) { dataUrl = c.toDataURL("image/png"); onInk && onInk(); } drawing = false; };
   ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => c.addEventListener(ev, end));
   fit();
-  window.addEventListener("resize", () => { clearTimeout(c._fitT); c._fitT = setTimeout(fit, 150); });
+  // กรอบเปลี่ยนขนาด (หมุนจอ / เมนูซ้ายของเซลโหลดเสร็จ) → ปรับผืนเซ็นให้ตรงกรอบ เส้นไม่เลื่อนจากปลายปากกา
+  new ResizeObserver(() => { clearTimeout(c._fitT); c._fitT = setTimeout(fit, 150); }).observe(wrap);
   return {
     get: () => dataUrl,
     clear() { ctx.clearRect(0, 0, c.width, c.height); hasInk = false; dataUrl = null; if (hint) hint.hidden = false; },

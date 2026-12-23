@@ -351,7 +351,7 @@ function openDraft(key) {
     applySnapshot(JSON.parse(raw));
     currentDraftKey = key; _dirty = false;
     loadDraftList(); updateStatus(); showWarnBox({ errors: [], warnings: [] });
-    document.getElementById("spForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
     showNotification("เปิดร่างแล้ว", "success");
   } catch (e) { alert("เปิดร่างไม่สำเร็จ: " + e.message); }
 }
@@ -524,7 +524,7 @@ function copyRequest(id) {
     reason_type: p.reason_type || "", reason_text: p.reason_text || "", signature: null,
   });
   currentDraftKey = null; _dirty = true; updateStatus();
-  document.getElementById("spForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0, behavior: "smooth" });
   showNotification("คัดลอกมาเป็นคำขอใหม่แล้ว — แก้ไข เซ็นชื่อ แล้วส่งได้เลย", "info");
 }
 // ยกเลิกได้เฉพาะคำขอที่ Manager ยังไม่พิจารณา

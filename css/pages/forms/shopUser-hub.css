@@ -128,3 +128,58 @@
 .su-action.is-soon:hover { transform: none; box-shadow: none; }
 .su-action.is-soon .material-symbols-outlined, .su-action.is-soon b, .su-action.is-soon small { color: #94a3b8 !important; }
 .su-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* =====================================================
+   เซล (html.sr-on · 23 ธ.ค. 69): เมนูซ้ายสีเขียว + ส่วนหัวแบบหน้ารายงาน/แจ้งเคลม + เต็มความกว้างจอ
+   ตำแหน่งอื่น (ผู้จัดการ) ใช้หัวเว็บและเมนูด้านบนตามเดิม
+   ===================================================== */
+.su-top { display: none; }
+html.sr-on body:has(.su) { background: #f1f5f9 !important; }
+html.sr-on body:has(.su) > .app-header,
+html.sr-on body:has(.su) > .app-nav { display: none !important; }
+html.sr-on .su-top {
+  display: flex; align-items: center; gap: 10px;
+  padding: 18px 20px 0; font-family: "Kanit", sans-serif; color: #1f2937;
+}
+.su-top-title { flex: 1; min-width: 0; }
+.su-top-title small { display: block; font-size: 14px; color: #6b7280; }
+.su-top-title small a { color: inherit; text-decoration: none; }
+.su-top-title h1 {
+  margin: 0; font-size: 22px; font-weight: 600;
+  display: flex; align-items: center; gap: 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.su-top-ic { width: 36px; height: 36px; border-radius: 10px; background: #dcfce7; color: #15803d; display: grid; place-items: center; flex: none; }
+.su-top-ic .material-symbols-outlined { font-size: 22px; }
+.su-iconbtn {
+  position: relative; flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 48px; height: 48px; padding: 0 12px;
+  border-radius: 14px; border: 1px solid #e5e7eb; background: #fff;
+  color: #374151; font-family: inherit; font-size: 14.5px; text-decoration: none; cursor: pointer;
+}
+.su-iconbtn:hover { border-color: #cbd5e1; background: #f8fafc; }
+.su-logout { padding: 0 16px; }
+.su-dot {
+  position: absolute; top: -6px; right: -6px;
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px;
+  background: #ef4444; color: #fff; font-size: 11.5px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; border: 2px solid #fff;
+}
+.su-dot[hidden] { display: none; }
+html.sr-on .su { max-width: none; padding-top: 16px; }
+html.sr-on .su-list-pane, html.sr-on .su-detail-pane { border-radius: 18px; }
+
+@media (min-width: 768px) {
+  html.sr-on body:has(.su) { padding-left: 104px; box-sizing: border-box; }
+  html.sr-on .su-top { padding-left: 8px; }
+  html.sr-on .su { padding-left: 8px; }
+}
+@media (min-width: 900px) {
+  html.sr-on body:has(.su) > .su-top { flex: none; }
+}
+@media (max-width: 599px) {
+  .su-hide-sm { display: none; }
+  html.sr-on .su-top { padding: 12px 12px 0; }
+  .su-top-title h1 { font-size: 19px; }
+}

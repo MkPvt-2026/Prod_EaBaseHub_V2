@@ -41,6 +41,20 @@ async function getUser() {
   return user;
 }
 
+// จำนวนแจ้งเตือนที่ยังไม่อ่าน (กระดิ่งในส่วนหัวของเซล)
+async function loadNotifyBadge(userId) {
+  try {
+    const { count, error } = await supabaseClient
+      .from("notifications").select("*", { count: "exact", head: true })
+      .eq("user_id", userId).eq("is_read", false);
+    if (error) throw error;
+    const b = document.getElementById("notifyBadge");
+    if (b && count > 0) { b.textContent = count > 99 ? "99+" : count; b.hidden = false; }
+  } catch (e) {
+    console.warn("loadNotifyBadge:", e?.message);
+  }
+}
+
 async function loadUserName(userId) {
   const nameEl = document.getElementById("userName");
   const avatarEl = document.getElementById("userAvatar");
@@ -557,7 +571,7 @@ function renderDetail(shop, loading) {
   if (SU.tab === "visits") content = tabVisits(shop, visits);
   else if (SU.tab === "orders" && suOrdersOpen()) content = tabOrders(shop, orders, loading);
   else if (SU.tab === "claims") content = tabClaims(shop, claims, loading);
-  else content = tabOverview(shop, d, visits, orders, claims, loading);
+  else content = tabOverview(shop, d, visits, suOrdersOpen() ? orders : [], claims, loading);
 
   body.innerHTML = `
     <div class="su-detail-head">
@@ -627,10 +641,10 @@ function initEvents() {
     const item = e.target.closest(".su-item");
     if (item) selectShop(item.dataset.id);
   });
-  document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+  ["logoutBtn", "suLogoutBtn"].forEach((id) => document.getElementById(id)?.addEventListener("click", async () => {
     try { await supabaseClient.auth.signOut(); } catch (e) { /* ignore */ }
     window.location.href = "/pages/auth/login.html";
-  });
+  }));
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeDetail();
   });
@@ -643,6 +657,7 @@ async function init() {
     SU.user = await getUser();
     if (!SU.user) return;
     initEvents();
+    loadNotifyBadge(SU.user.id);
     await Promise.all([loadUserName(SU.user.id), loadShops(), loadVisits()]);
     fillProvinceFilter();
     renderList();

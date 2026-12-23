@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/css/base/ui-cards.css" />
     <link rel="stylesheet" href="/css/pages/forms/new-shop.css" />
     <link rel="stylesheet" href="/css/components/sidebar-forms.css" />
+    <link rel="stylesheet" href="/css/pages/forms/request-sales.css" />
   </head>
   <body>
     <header class="app-header ui-role-bar">
@@ -32,6 +33,23 @@
       </div>
     </header>
 
+    <!-- ส่วนหัวของเซล (html.sr-on · มีเมนูซ้ายสีเขียว) · ตำแหน่งอื่นใช้หัวเว็บด้านบนตามเดิม · css/pages/forms/request-sales.css -->
+    <header class="rq-top">
+      <a class="rq-btn" href="/index.html" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><span class="material-symbols-outlined">arrow_back</span></a>
+      <div class="rq-title">
+        <small><a href="/index.html">หน้าแรก</a> › ขอเปิดร้านใหม่</small>
+        <h1><span class="rq-ic"><span class="material-symbols-outlined">add_business</span></span>ขอเปิดร้านใหม่</h1>
+      </div>
+      <ol class="rq-steps" aria-label="ขั้นตอนอนุมัติ">
+        <li class="is-now"><b>1</b>กรอกคำขอ</li>
+        <li><b>2</b>Manager</li>
+        <li><b>3</b>ผู้บริหาร</li>
+      </ol>
+      <a class="rq-btn" href="/pages/components/notifications.html" title="แจ้งเตือน" aria-label="แจ้งเตือน">
+        <span class="material-symbols-outlined">notifications</span><span class="rq-dot" id="notifyBadge" hidden>0</span>
+      </a>
+      <button type="button" class="rq-btn rq-logout" onclick="logout()" title="ออกจากระบบ"><span class="material-symbols-outlined">logout</span><span class="rq-hide-sm">ออกจากระบบ</span></button>
+    </header>
 
     <main class="fp sp cl ns">
       <section class="fp-head ui-role-hero sp-head">
@@ -245,6 +263,7 @@
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
+    <script src="/js/components/sales-rail.js" data-on="/pages/forms/new-shop-sale.html"></script>
     <script src="/js/services/approval-notify.js"></script>
     <script src="/js/pages/forms/special-price-common.js"></script>
     <script src="/js/pages/forms/new-shop-common.js"></script>
