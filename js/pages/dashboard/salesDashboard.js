@@ -68,8 +68,19 @@
     }
   }
 
+  // ร้านทั้งหมดที่เซลคนนี้ดูแล (นับแบบเดียวกับหน้า "ร้านของฉัน") · ไม่ขึ้นกับช่วงวันที่
+  async function loadShopCount() {
+    try {
+      const { data: { user } } = await supabaseClient.auth.getUser();
+      const { count, error } = await supabaseClient.from("shops").select("id", { count: "exact", head: true }).eq("sale_id", user.id);
+      if (error) throw error;
+      $("sdCust").textContent = num(count || 0);
+    } catch (e) { console.warn("shops:", e); }
+  }
+
   function message(title, text, retry) {
-    ["sdNet", "sdCust", "sdMonth"].forEach((id) => { $(id).textContent = "–"; });
+    ["sdNet", "sdMonth"].forEach((id) => { $(id).textContent = "–"; });
+    $("sdBuy").textContent = "";
     $("sdCharts").hidden = true;
     const m = $("sdMsg");
     m.hidden = false;
@@ -109,13 +120,13 @@
     $("sdMonthLb").textContent = `ยอดขายสะสมเดือน ${MONTHS[mm - 1]} ${yy(my)} (บาท)`;
     if (!shops.length) {
       message("ไม่มียอดขายในช่วงนี้", `ข้อมูลของคุณมีตั้งแต่ ${thDate(R.first_date)} เลือกช่วงวันที่อื่นได้`);
-      $("sdNet").textContent = money(0); $("sdCust").textContent = "0"; $("sdMonth").textContent = money(R.month_total);
+      $("sdNet").textContent = money(0); $("sdBuy").textContent = " · ซื้อช่วงนี้ 0 ร้าน"; $("sdMonth").textContent = money(R.month_total);
       return;
     }
     $("sdMsg").hidden = true;
     $("sdCharts").hidden = false;
     $("sdNet").textContent = money(sum(shops));
-    $("sdCust").textContent = num(shops.length);
+    $("sdBuy").textContent = ` · ซื้อช่วงนี้ ${num(shops.length)} ร้าน`;
     $("sdMonth").textContent = money(R.month_total);
     pie("sdShops", "sdShopsLeg", shops, "ร้าน", 54, "shop");
     pie("sdProds", "sdProdsLeg", groups, "กลุ่ม", 0, "group");
@@ -345,6 +356,7 @@
       $("sdName").textContent = name;
       $("sdAv").textContent = name.trim().charAt(0).toUpperCase() || "?";
     } catch (e) { console.warn("profile:", e); }
+    loadShopCount();
     load();
   });
 })();

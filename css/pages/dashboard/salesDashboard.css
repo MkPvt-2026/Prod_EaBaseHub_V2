@@ -32,6 +32,7 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-asof { justify-content: center; background: #fbe0dc; }
 .sd-box { border-radius: 14px; padding: 8px 14px 9px; text-align: center; display: grid; gap: 1px; }
 .sd-box span { font-size: 13.5px; color: #465062; }
+.sd-box i { font-style: normal; }
 .sd-box b { font-size: 28px; font-weight: 600; line-height: 1.2; }
 .is-blue { background: #d9eff4; } .is-yellow { background: #fbf3cd; } .is-pink { background: #fbe0dc; }
 
