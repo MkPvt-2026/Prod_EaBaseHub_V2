@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>ยอดขายของฉัน · EABaseHub</title>
+    <link rel="icon" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/pages/dashboard/salesDashboard.css" />
+  </head>
+
+  <body class="sd">
+    <header class="sd-top">
+      <a class="sd-back" href="/index.html" aria-label="กลับหน้าแรก">‹</a>
+      <h1>ยอดขายของฉัน</h1>
+      <span class="sp"></span>
+      <span id="sdName"></span>
+      <span class="sd-av" id="sdAv">?</span>
+    </header>
+
+    <main class="sd-body">
+      <section class="sd-grid sd-head">
+        <div class="sd-pick">
+          <button type="button" class="sd-date" id="sdDate" aria-haspopup="dialog" aria-expanded="false" disabled>
+            <span id="sdDateTx">กำลังโหลด</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg>
+          </button>
+          <div class="sd-pop" id="sdPop" role="dialog" aria-label="เลือกช่วงวันที่" hidden></div>
+        </div>
+        <h2 class="sd-title">รายงานยอดขายประจำวัน</h2>
+        <div class="sd-asof" id="sdAsof">&nbsp;</div>
+
+        <div class="sd-box is-blue"><span>ขายสุทธิ (บาท)</span><b id="sdNet">–</b></div>
+        <div class="sd-box is-yellow"><span>จำนวนลูกค้า</span><b id="sdCust">–</b></div>
+        <div class="sd-box is-pink"><span id="sdMonthLb">ยอดขายสะสมประจำเดือน (บาท)</span><b id="sdMonth">–</b></div>
+      </section>
+
+      <div class="sd-msg" id="sdMsg" role="status" hidden></div>
+
+      <section class="sd-grid sd-charts" id="sdCharts" hidden>
+        <article class="sd-card">
+          <h3>Revenue (Baht) by Shop</h3>
+          <div class="sd-plot" id="sdShops"></div>
+          <div class="sd-leg" id="sdShopsLeg"></div>
+          <button type="button" class="sd-all" data-go="shops">ดูทุกร้าน</button>
+        </article>
+        <article class="sd-card">
+          <h3>Revenue by Products</h3>
+          <div class="sd-plot" id="sdProds"></div>
+          <div class="sd-leg" id="sdProdsLeg"></div>
+          <button type="button" class="sd-all" data-go="groups">ดูทุกกลุ่มสินค้า</button>
+        </article>
+        <article class="sd-card">
+          <h3>Revenue and Category (Unit)</h3>
+          <div class="sd-combo" id="sdCombo"></div>
+          <div class="sd-key"><span><i class="ln"></i>Revenue (แกนซ้าย)</span><span><i class="br"></i>จำนวน (แกนขวา)</span></div>
+          <button type="button" class="sd-all" data-go="items">ดูรายสินค้า</button>
+        </article>
+      </section>
+    </main>
+
+    <div class="sd-tip" id="sdTip" role="status" hidden></div>
+    <dialog class="sd-dlg" id="sdDlg" aria-labelledby="sdDlgT">
+      <div class="sd-dlg-h"><button type="button" id="sdDlgBack" hidden>‹ กลับ</button><h3 id="sdDlgT"></h3><span id="sdDlgR"></span><button type="button" id="sdDlgX">ปิด</button></div>
+      <div class="sd-dlg-b" id="sdDlgB"></div>
+    </dialog>
+
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/dashboard/salesDashboard.js"></script>
+  </body>
+</html>

@@ -43,9 +43,10 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 .sd-plot svg { height: 178px; width: 178px; }
 .sd-combo { height: 268px; }
 .sd-combo svg { width: 100%; height: 100%; display: block; }
-.sd [data-tip] { cursor: pointer; }
-.sd-leg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; margin-top: 10px; font-size: 12.5px; align-content: start; }
-.sd-leg div { min-height: 19px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sd [data-go] { cursor: pointer; }
+.sd-plot g:hover path { opacity: .86; }
+.sd-leg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; margin-top: 8px; font-size: 12.5px; align-content: start; }
+.sd-leg button { min-height: 25px; padding: 0; border: 0; background: none; text-align: left; display: flex; align-items: center; gap: 6px; min-width: 0; }
 .sd-leg i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .sd-leg span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sd-key { display: flex; justify-content: center; gap: 16px; font-size: 12.5px; }
@@ -79,13 +80,24 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
 /* ---------- รายการทั้งหมด ---------- */
 .sd-dlg { width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-radius: 16px; padding: 0; color: var(--ink); }
 .sd-dlg::backdrop { background: rgba(15, 23, 42, .4); }
-.sd-dlg-h { position: sticky; top: 0; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--line); }
-.sd-dlg-h h3 { font-size: 16px; }
-.sd-dlg-h button { border: 1px solid var(--line); background: #fff; border-radius: 10px; min-height: 40px; padding: 0 16px; }
+.sd-dlg-h { position: sticky; top: 0; background: #fff; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+.sd-dlg-h h3 { font-size: 17px; }
+.sd-dlg-h span { color: var(--mut); font-size: 13px; margin-right: auto; white-space: nowrap; }
+.sd-dlg-h button { flex: none; white-space: nowrap; border: 1px solid var(--line); background: #fff; border-radius: 10px; min-height: 40px; padding: 0 16px; }
 .sd-dlg-b { padding: 4px 18px 16px; }
 .sd-dlg table { width: 100%; border-collapse: collapse; }
 .sd-dlg th, .sd-dlg td { padding: 9px 6px; text-align: left; font-weight: 400; border-bottom: 1px solid #f0f2f5; }
 .sd-dlg th { color: var(--mut); font-size: 13px; }
+.sd-dlg td button { border: 0; background: none; padding: 0; text-align: left; }
+.sd-dlg tr[data-go]:hover { background: var(--ac-soft); }
+.sd-dlg .go { width: 18px; padding-left: 0; color: var(--ac); font-size: 18px; line-height: 1; }
+.sd-dlg.is-wide { width: min(940px, calc(100vw - 32px)); }
+.sd-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 10px 0 6px; }
+.sd-kv div { border-radius: 12px; padding: 7px 12px; text-align: center; display: grid; }
+.sd-kv span { font-size: 13px; color: #465062; } .sd-kv b { font-size: 20px; font-weight: 600; }
+.sd-two { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 24px; align-items: start; }
+.sd-two h4 { margin: 8px 0 2px; font-weight: 500; font-size: 14.5px; }
+.sd-wait { text-align: center; color: var(--mut); padding: 40px 0; margin: 0; }
 .sd-dlg .n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (min-width: 1300px) and (min-height: 700px) {
@@ -97,6 +109,8 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้แถบบนขอ
   .sd-leg { justify-self: center; width: 100%; }
 }
 @media (max-width: 620px) {
+  .sd-two { grid-template-columns: minmax(0, 1fr); }
+  .sd-kv b { font-size: 15px; } .sd-kv span { font-size: 12px; }
   .sd-head { grid-template-columns: minmax(0, 1fr); }
   .sd-title { order: -1; }
   .sd-pop { grid-template-columns: minmax(0, 1fr); }

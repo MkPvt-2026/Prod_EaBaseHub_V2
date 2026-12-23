@@ -46,26 +46,26 @@
           <h3>Revenue (Baht) by Shop</h3>
           <div class="sd-plot" id="sdShops"></div>
           <div class="sd-leg" id="sdShopsLeg"></div>
-          <button type="button" class="sd-all" data-list="shops">ดูทุกร้าน</button>
+          <button type="button" class="sd-all" data-go="shops">ดูทุกร้าน</button>
         </article>
         <article class="sd-card">
           <h3>Revenue by Products</h3>
           <div class="sd-plot" id="sdProds"></div>
           <div class="sd-leg" id="sdProdsLeg"></div>
-          <button type="button" class="sd-all" data-list="groups">ดูทุกกลุ่มสินค้า</button>
+          <button type="button" class="sd-all" data-go="groups">ดูทุกกลุ่มสินค้า</button>
         </article>
         <article class="sd-card">
           <h3>Revenue and Category (Unit)</h3>
           <div class="sd-combo" id="sdCombo"></div>
           <div class="sd-key"><span><i class="ln"></i>Revenue (แกนซ้าย)</span><span><i class="br"></i>จำนวน (แกนขวา)</span></div>
-          <button type="button" class="sd-all" data-list="items">ดูรายสินค้า</button>
+          <button type="button" class="sd-all" data-go="items">ดูรายสินค้า</button>
         </article>
       </section>
     </main>
 
     <div class="sd-tip" id="sdTip" role="status" hidden></div>
     <dialog class="sd-dlg" id="sdDlg" aria-labelledby="sdDlgT">
-      <div class="sd-dlg-h"><h3 id="sdDlgT"></h3><button type="button" id="sdDlgX">ปิด</button></div>
+      <div class="sd-dlg-h"><button type="button" id="sdDlgBack" hidden>‹ กลับ</button><h3 id="sdDlgT"></h3><span id="sdDlgR"></span><button type="button" id="sdDlgX">ปิด</button></div>
       <div class="sd-dlg-b" id="sdDlgB"></div>
     </dialog>
 

@@ -156,7 +156,10 @@ with item(ver, mname, kind, sch, tbl, obj, note) as (values
   ('021','sales_own_report','policy','public','sales_data','sales_data_hide_from_sales',null),
   ('021','sales_own_report','function','public',null,'my_sales_report',null),
   ('021','sales_own_report','function','public',null,'sd_sales_codes',null),
-  ('021','sales_own_report','trigger','public','profiles','profiles_guard_sales_code',null)
+  ('021','sales_own_report','trigger','public','profiles','profiles_guard_sales_code',null),
+
+  ('022','sales_own_detail','function','public',null,'my_sales_lines',null),
+  ('022','sales_own_detail','funcbody','public',null,'my_sales_report','trim(coalesce(product_name')
 ),
 checked as (
   select i.*,
