@@ -387,7 +387,7 @@ async function save() {
   if (!decision) return showErr("กรุณาเลือกผลการพิจารณา");
   if (decision !== "approved" && !comment) { $("adComment").focus(); return showErr("กรุณาระบุเหตุผล"); }
   if (decision !== "request_more_info" && !sig) return showErr("กรุณาเซ็นชื่อก่อนบันทึก");
-  if (!confirm(`ยืนยัน "${DECISIONS[decision].label}" คำขอ ${docNo()} ?`)) return;
+  if (!(await eaConfirm(`ยืนยัน "${DECISIONS[decision].label}" คำขอ ${docNo()} ?`, { okText: "ยืนยัน" }))) return;
 
   const btn = $("adSave");
   btn.disabled = true;

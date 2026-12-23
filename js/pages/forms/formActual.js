@@ -36,7 +36,7 @@ let _saving = false;
 // 🚀 INIT
 // =====================================================
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   const ok = await checkAuthorization();
   if (!ok) return;
   await initUserInfo();
@@ -216,12 +216,12 @@ function renderPlanInfo() {
 }
 
 // นำเส้นทาง + ค่าใช้จ่ายจากแผนมาเป็นค่าเริ่มต้น
-function importFromPlan(opt = {}) {
+async function importFromPlan(opt = {}) {
   const plan = findPlan(refPlanId);
-  if (!plan) { alert("กรุณาเลือกแผนก่อน"); return; }
+  if (!plan) { eaAlert("กรุณาเลือกแผนก่อน"); return; }
   const { rows, expense } = planParts(plan);
-  if (!rows.length) { alert("แผนนี้ยังไม่มีเส้นทางรายวัน"); return; }
-  if (!opt.quiet && collectRows().length && !confirm("แทนที่เส้นทางในตารางตอนนี้ด้วยเส้นทางจากแผน?")) return;
+  if (!rows.length) { eaAlert("แผนนี้ยังไม่มีเส้นทางรายวัน"); return; }
+  if (!opt.quiet && collectRows().length && !(await eaConfirm("แทนที่เส้นทางในตารางตอนนี้ด้วยเส้นทางจากแผน?", { type: "warning", okText: "แทนที่" }))) return;
   const list = rows.slice().sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
   document.getElementById("tableBody").innerHTML = "";
   list.forEach((t) => addRow({ date: t.date || "", route: routeFromPlanRow(t), note: t.note || "" }, true));
@@ -263,10 +263,10 @@ function addRow(prefill, bulk) {
   if (!bulk) { refreshRowState(); markDirty(); tr.querySelector(".fa-route")?.focus(); }
   return tr;
 }
-function removeRowAt(btn) {
+async function removeRowAt(btn) {
   const tr = btn.closest("tr"); if (!tr) return;
   const hasData = tr.querySelector(".fa-route")?.value.trim() || tr.querySelector(".fa-note")?.value.trim();
-  if (hasData && !confirm("ลบวันนี้ออกจากตาราง?")) return;
+  if (hasData && !(await eaConfirm("ลบวันนี้ออกจากตาราง?", { type: "danger", okText: "ลบ" }))) return;
   tr.remove(); refreshRowState(); markDirty();
 }
 // แถวที่มีข้อมูล (แถวว่างทั้งแถวไม่นับ)
@@ -337,7 +337,7 @@ function calculateSummary() {
 }
 function autoFillDays() {
   const p = periodOf(collectRows());
-  if (!p.days) { alert("ยังไม่มีวันในตารางเส้นทาง"); return; }
+  if (!p.days) { eaAlert("ยังไม่มีวันในตารางเส้นทาง"); return; }
   document.getElementById("allowanceDays").value = p.days;
   document.getElementById("hotelNights").value = Math.max(0, p.days - 1);
   calculateSummary(); markDirty();
@@ -460,7 +460,7 @@ function getAllLocalDrafts() {
 }
 function saveDraft() {
   const rows = collectRows();
-  if (!rows.length && !expenseTotal(collectExpense()) && !refPlanId) { alert("ยังไม่มีข้อมูลให้บันทึก"); return; }
+  if (!rows.length && !expenseTotal(collectExpense()) && !refPlanId) { eaAlert("ยังไม่มีข้อมูลให้บันทึก"); return; }
   let created = new Date().toISOString();
   try { if (currentDraftKey) created = JSON.parse(localStorage.getItem(currentDraftKey))?.created_at || created; } catch (e) { /* ignore */ }
   const dd = {
@@ -477,15 +477,15 @@ function saveDraft() {
   };
   if (!currentDraftKey) currentDraftKey = generateDraftKey();
   try { localStorage.setItem(currentDraftKey, JSON.stringify(dd)); }
-  catch (e) { alert("บันทึกร่างไม่สำเร็จ (พื้นที่ในเครื่องเต็มหรือถูกปิดไว้)"); return; }
+  catch (e) { eaAlert("บันทึกร่างไม่สำเร็จ (พื้นที่ในเครื่องเต็มหรือถูกปิดไว้)"); return; }
   _dirty = false;
   showNotification("บันทึกร่างในเครื่องแล้ว", "success");
   loadDraftListLocal(); updateStatus();
 }
-function loadDraftLocal(key) {
+async function loadDraftLocal(key) {
   try {
-    const raw = localStorage.getItem(key); if (!raw) { alert("ไม่พบร่างนี้"); loadDraftListLocal(); return; }
-    if (_dirty && !confirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — เปิดร่างนี้แทน?")) return;
+    const raw = localStorage.getItem(key); if (!raw) { eaAlert("ไม่พบร่างนี้"); loadDraftListLocal(); return; }
+    if (_dirty && !(await eaConfirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — เปิดร่างนี้แทน?", { type: "warning", okText: "เปิด" }))) return;
     const d = JSON.parse(raw);
     currentDraftKey = key;
     currentActualId = d.actual_id || null;
@@ -498,10 +498,10 @@ function loadDraftLocal(key) {
     loadDraftListLocal(); updateStatus(); showWarnBox({ errors: [], warnings: [] }); markActiveCompleted();
     document.getElementById("actualForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
     showNotification("เปิดร่างแล้ว", "success");
-  } catch (e) { alert("เปิดร่างไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("เปิดร่างไม่สำเร็จ: " + e.message); }
 }
-function deleteDraftLocal(key) {
-  if (!confirm("ลบร่างนี้? (กู้คืนไม่ได้)")) return;
+async function deleteDraftLocal(key) {
+  if (!(await eaConfirm("ลบร่างนี้? (กู้คืนไม่ได้)", { type: "danger", okText: "ลบ" }))) return;
   try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
   if (currentDraftKey === key) { currentDraftKey = null; updateStatus(); }
   loadDraftListLocal();
@@ -537,17 +537,17 @@ async function saveAndClose() {
   const res = validateActual();
   showWarnBox(res);
   renderPreviewIssues(res);
-  if (res.errors.length) { alert("ยังส่งไม่ได้:\n• " + res.errors.join("\n• ")); return; }
+  if (res.errors.length) { eaAlert("ยังส่งไม่ได้:\n• " + res.errors.join("\n• ")); return; }
   const total = calculateSummary();
   const ask = currentActualId ? `บันทึกทับใบเดิม (ยอด ${fmtMoney(total)} บาท)?` : `ส่งใบเดินทางจริงเข้าระบบ (ยอด ${fmtMoney(total)} บาท)?`;
-  if (!confirm((res.warnings.length ? "มีข้อควรตรวจ:\n• " + res.warnings.join("\n• ") + "\n\n" : "") + ask)) return;
+  if (!(await eaConfirm((res.warnings.length ? "มีข้อควรตรวจ:\n• " + res.warnings.join("\n• ") + "\n\n" : "") + ask, { okText: "ส่งเข้าระบบ" }))) return;
 
   _saving = true;
   const btn = document.querySelector("#previewModal .pa-primary");
-  if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = "กำลังบันทึก..."; }
+  eaBusy.on(btn, "กำลังส่ง...");
   try {
     const uid = await getCurrentUserId();
-    if (!uid) { alert("ไม่พบข้อมูลผู้ใช้ กรุณาเข้าสู่ระบบใหม่"); return; }
+    if (!uid) { eaAlert("ไม่พบข้อมูลผู้ใช้ กรุณาเข้าสู่ระบบใหม่"); return; }
     const rows = collectRows().sort((a, b) => a.date.localeCompare(b.date));
     const p = periodOf(rows), e = collectExpense(), now = new Date().toISOString();
     const payload = {
@@ -576,10 +576,10 @@ async function saveAndClose() {
     renderPlanOptions(); renderPlanInfo();
     showNotification(wasEdit ? "อัปเดตใบเดิมเรียบร้อย" : "ส่งใบเดินทางจริงเข้าระบบแล้ว — ดู/พิมพ์ได้ที่ ประวัติ / พิมพ์", "success");
   } catch (err) {
-    alert("บันทึกไม่สำเร็จ: " + err.message);
+    eaAlert("บันทึกไม่สำเร็จ: " + err.message);
   } finally {
     _saving = false;
-    if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.t || "ส่งเข้าระบบ"; }
+    eaBusy.off(btn);
   }
 }
 
@@ -634,10 +634,12 @@ function markActiveCompleted() {
 }
 
 async function editActual(id) {
-  if (_dirty && !confirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — เปิดใบนี้มาแก้ไขแทน?")) return;
+  if (_dirty && !(await eaConfirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — เปิดใบนี้มาแก้ไขแทน?", { type: "warning", okText: "เปิด" }))) return;
+  const btn = eaBusy.pressed();
+  eaBusy.on(btn);
   try {
     const { data, error } = await supabaseClient.from("actuals").select("*").eq("id", id).maybeSingle();
-    if (error) throw error; if (!data) { alert("ไม่พบข้อมูล"); return; }
+    if (error) throw error; if (!data) { eaAlert("ไม่พบข้อมูล"); return; }
     currentActualId = data.id; currentActualStatus = data.status || null; currentDraftKey = null;
     refPlanId = data.ref_plan_id || null;
     renderPlanOptions(); renderPlanInfo();
@@ -647,11 +649,13 @@ async function editActual(id) {
     updateStatus(); showWarnBox({ errors: [], warnings: [] }); loadDraftListLocal(); markActiveCompleted();
     document.getElementById("actualForm")?.scrollIntoView({ behavior: "smooth", block: "start" });
     showNotification("เปิดใบเดิมมาแก้ไขแล้ว", "success");
-  } catch (e) { alert("เปิดไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("เปิดไม่สำเร็จ: " + e.message); } finally { eaBusy.off(btn); }
 }
 async function deleteActualById(id) {
   const a = findActual(id);
-  if (!confirm(`ลบใบเดินทางจริง ${a ? formatDateTH(a.start_date) + " – " + formatDateTH(a.end_date) : ""} ออกจากระบบ?\n(กู้คืนไม่ได้)`)) return;
+  if (!(await eaConfirm(`ลบใบเดินทางจริง ${a ? formatDateTH(a.start_date) + " – " + formatDateTH(a.end_date) : ""} ออกจากระบบ?\n(กู้คืนไม่ได้)`, { type: "danger", okText: "ลบ" }))) return;
+  const btn = eaBusy.pressed();
+  eaBusy.on(btn);
   try {
     const { error } = await supabaseClient.from("actuals").delete().eq("id", id);
     if (error) throw error;
@@ -659,7 +663,7 @@ async function deleteActualById(id) {
     showNotification("ลบแล้ว", "success");
     await loadCompletedActuals();
     renderPlanOptions(); renderPlanInfo();
-  } catch (e) { alert("ลบไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("ลบไม่สำเร็จ: " + e.message); } finally { eaBusy.off(btn); }
 }
 
 // =====================================================
@@ -696,13 +700,13 @@ function closePreview() { const m = document.getElementById("previewModal"); if 
 function printPreview() { TripDocs.print([buildActualPreviewFromData(currentFormAsData())], { title: "ใบเดินทางจริง" }); }
 function exportPDF() { printPreview(); }
 function printActualById(id) {
-  const a = findActual(id); if (!a) { alert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
+  const a = findActual(id); if (!a) { eaAlert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
   TripDocs.print([buildActualPreviewFromData(a)], { title: "ใบเดินทางจริง" });
 }
 
 // ---------- ดูใบที่ส่งแล้ว ----------
 function openViewPopup(id) {
-  const a = findActual(id); if (!a) { alert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
+  const a = findActual(id); if (!a) { eaAlert("ไม่พบข้อมูล กรุณารีเฟรช"); return; }
   let m = document.getElementById("viewPopupModal");
   if (!m) {
     m = document.createElement("div");
@@ -727,7 +731,7 @@ function closeViewPopup() { const m = document.getElementById("viewPopupModal");
 // =====================================================
 function exportCSV() {
   const rows = collectRows();
-  if (!rows.length) { alert("ยังไม่มีข้อมูล"); return; }
+  if (!rows.length) { eaAlert("ยังไม่มีข้อมูล"); return; }
   const esc = (t) => { if (t == null) return ""; const s = String(t); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const e = collectExpense();
   let csv = "วันที่,เส้นทาง,หมายเหตุ\n" + rows.map((r) => [r.date, esc(r.route), esc(r.note)].join(",")).join("\n");
@@ -748,8 +752,8 @@ function resetForm() {
   _dirty = false;
   refreshRowState(); updateStatus(); showWarnBox({ errors: [], warnings: [] }); loadDraftListLocal(); markActiveCompleted();
 }
-function clearForm() {
-  if ((_dirty || currentActualId || currentDraftKey) && !confirm("เริ่มใบใหม่? ข้อมูลที่ยังไม่บันทึกในฟอร์มจะหาย")) return;
+async function clearForm() {
+  if ((_dirty || currentActualId || currentDraftKey) && !(await eaConfirm("เริ่มใบใหม่? ข้อมูลที่ยังไม่บันทึกในฟอร์มจะหาย", { type: "warning", okText: "เริ่มใหม่" }))) return;
   resetForm();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

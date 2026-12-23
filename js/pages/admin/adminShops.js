@@ -196,7 +196,7 @@ async function updateShops(ids, patch, okMsg) {
     return true;
   } catch (e) {
     console.error("updateShops:", e);
-    alert("บันทึกไม่สำเร็จ: " + (e.message || e));
+    eaAlert("บันทึกไม่สำเร็จ: " + (e.message || e));
     return false;
   } finally { _busy = false; }
 }
@@ -215,24 +215,24 @@ async function deleteShops(ids) {
     _sel.clear(); renderSide(); render();
     toast(`ลบ ${fmtN(done)} ร้านแล้ว`);
   } catch (e) {
-    alert("ลบไม่สำเร็จ: " + (e.code === "23503" ? "ร้านนี้มีข้อมูลอื่นอ้างอิงอยู่ (รายงาน / คำสั่งซื้อ ฯลฯ) — แนะนำให้เอาเซลล์ออกแทนการลบ" : e.message || e));
+    eaAlert("ลบไม่สำเร็จ: " + (e.code === "23503" ? "ร้านนี้มีข้อมูลอื่นอ้างอิงอยู่ (รายงาน / คำสั่งซื้อ ฯลฯ) — แนะนำให้เอาเซลล์ออกแทนการลบ" : e.message || e));
   } finally { _busy = false; }
 }
 async function bulkMove() {
   const to = $("bulkSale").value, ids = selectedIds();
-  if (!to) { alert("เลือกเซลล์ที่จะย้ายร้านไปให้ก่อน"); $("bulkSale").focus(); return; }
+  if (!to) { eaAlert("เลือกเซลล์ที่จะย้ายร้านไปให้ก่อน"); $("bulkSale").focus(); return; }
   const u = users.find((x) => x.id === to);
-  if (!confirm(`ย้าย ${fmtN(ids.length)} ร้านไปให้ ${nameOf(u)}?`)) return;
+  if (!(await eaConfirm(`ย้าย ${fmtN(ids.length)} ร้านไปให้ ${nameOf(u)}?`, { okText: "ย้าย" }))) return;
   await updateShops(ids, { sale_id: to }, `ย้าย ${fmtN(ids.length)} ร้านไปให้ ${nameOf(u)} แล้ว`);
 }
 async function bulkUnlink() {
   const ids = selectedIds();
-  if (!confirm(`เอาเซลล์ผู้ดูแลออกจาก ${fmtN(ids.length)} ร้าน?\nร้านจะอยู่ในกลุ่ม "ไม่มีเซลล์ดูแล"`)) return;
+  if (!(await eaConfirm(`เอาเซลล์ผู้ดูแลออกจาก ${fmtN(ids.length)} ร้าน?\nร้านจะอยู่ในกลุ่ม "ไม่มีเซลล์ดูแล"`, { type: "warning", okText: "เอาออก" }))) return;
   await updateShops(ids, { sale_id: null }, `เอาเซลล์ออกจาก ${fmtN(ids.length)} ร้านแล้ว`);
 }
 async function bulkDelete() {
   const ids = selectedIds();
-  if (!confirm(`ลบ ${fmtN(ids.length)} ร้านออกจากระบบ?\n⚠️ กู้คืนไม่ได้`)) return;
+  if (!(await eaConfirm(`ลบ ${fmtN(ids.length)} ร้านออกจากระบบ?\n⚠️ กู้คืนไม่ได้`, { type: "danger", okText: "ลบ" }))) return;
   await deleteShops(ids);
 }
 
@@ -267,8 +267,8 @@ async function menuDo(a) {
   const s = shops.find((x) => x.id === id); if (!s) return;
   if (a === "edit") openShopModal(id);
   else if (a === "move") openMove(id);
-  else if (a === "unlink") { if (confirm(`เอาเซลล์ผู้ดูแลออกจาก “${s.shop_name}”?`)) await updateShops([id], { sale_id: null }, "เอาเซลล์ออกแล้ว"); }
-  else if (a === "delete") { if (confirm(`ลบร้าน “${s.shop_name}” ออกจากระบบ?\n⚠️ กู้คืนไม่ได้`)) await deleteShops([id]); }
+  else if (a === "unlink") { if (await eaConfirm(`เอาเซลล์ผู้ดูแลออกจาก “${s.shop_name}”?`, { type: "warning", okText: "เอาออก" })) await updateShops([id], { sale_id: null }, "เอาเซลล์ออกแล้ว"); }
+  else if (a === "delete") { if (await eaConfirm(`ลบร้าน “${s.shop_name}” ออกจากระบบ?\n⚠️ กู้คืนไม่ได้`, { type: "danger", okText: "ลบ" })) await deleteShops([id]); }
 }
 
 // ============================================================

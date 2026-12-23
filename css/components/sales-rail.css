@@ -2,9 +2,9 @@
    sales-rail.css — เมนูซ้ายของเซลบนหน้าใช้งาน (23 ธ.ค. 2569) · คู่กับ js/components/sales-rail.js
    หน้าตาเดียวกับเมนูซ้ายหน้าแรก (css/index-home.css) · แสดงตั้งแต่จอกว้าง 768px ขึ้นไป
    ===================================================== */
-.sr { display: none; }
+aside.sr { display: none; }
 @media (min-width: 768px) {
-  .sr {
+  aside.sr {
     position: fixed; left: 10px; top: 10px; bottom: 10px; z-index: 60; width: 84px; box-sizing: border-box; padding: 14px 8px;
     display: flex; flex-direction: column; align-items: center; border-radius: 48px;
     background: var(--sale-side, linear-gradient(180deg, #16a34a 0%, #15803d 100%)); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
@@ -43,4 +43,4 @@
   .sr-logo img { width: 38px; height: 38px; }
   .sr-toggle { width: 44px; height: 44px; }
 }
-@media print { .sr, .sr-dim { display: none !important; } }
+@media print { aside.sr, .sr-dim { display: none !important; } }

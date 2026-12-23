@@ -170,7 +170,7 @@ async function sendSelected() {
   const ids = [...FR.sel];
   if (!ids.length) return;
   const sum = FR.rows.filter((r) => FR.sel.has(r.id)).reduce((s, r) => s + Number(r.total_waste_kg || 0), 0);
-  if (!confirm(`ส่งบัญชี ${ids.length} รายการ (${kg(sum)} kg)?\nส่งแล้วแก้ไขไม่ได้`)) return;
+  if (!(await eaConfirm(`ส่งบัญชี ${ids.length} รายการ (${kg(sum)} kg)?\nส่งแล้วแก้ไขไม่ได้`, { okText: "ส่งบัญชี" }))) return;
   $r("frSend").disabled = true;
   const { data, error } = await sbr().rpc("factory_send_accounting", { p_ids: ids });
   if (error) { rToast("ส่งไม่สำเร็จ: " + rErr(error), "bad"); syncSel(); return; }
@@ -182,7 +182,7 @@ async function sendSelected() {
 async function cancelSelected() {
   const ids = [...FR.sel];
   if (!ids.length) return;
-  const reason = prompt(`ยกเลิก ${ids.length} รายการ — เหตุผล (เช่น บันทึกซ้ำ / กรอกผิดเครื่อง)`);
+  const reason = await eaPrompt(`ยกเลิก ${ids.length} รายการ — เหตุผล (เช่น บันทึกซ้ำ / กรอกผิดเครื่อง)`);
   if (reason === null) return;
   if (!reason.trim()) { rToast("กรุณาใส่เหตุผลที่ยกเลิก", "bad"); return; }
   const { data, error } = await sbr().rpc("factory_review_cancel", { p_ids: ids, p_reason: reason.trim() });

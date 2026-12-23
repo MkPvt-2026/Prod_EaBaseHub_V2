@@ -69,12 +69,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // ── validation ──────────────────────────────
     if (newPassword.length < 8) {
-      alert("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");
+      eaAlert("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      alert("รหัสผ่านไม่ตรงกัน");
+      eaAlert("รหัสผ่านไม่ตรงกัน");
       return;
     }
 
@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         msg = "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม";
       }
 
-      alert("บันทึกรหัสผ่านไม่สำเร็จ\n\n" + msg);
+      eaAlert("บันทึกรหัสผ่านไม่สำเร็จ\n\n" + msg);
 
       resetBtn.disabled = false;
       resetBtn.classList.remove("loading");

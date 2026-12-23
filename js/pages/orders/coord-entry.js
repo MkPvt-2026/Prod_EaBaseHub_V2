@@ -361,7 +361,7 @@ async function save() {
   const bill = $("keBill").value.trim();
   if (bill) {
     const { data: dup } = await supabaseClient.from("sales_orders").select("order_no").eq("express_doc_no", bill).neq("id", editing?.id || "00000000-0000-0000-0000-000000000000").limit(1);
-    if (dup?.length && !confirm(`เลขบิล ${bill} ใช้กับใบ ${dup[0].order_no} แล้ว ยังจะบันทึกไหม?`)) return;
+    if (dup?.length && !(await eaConfirm(`เลขบิล ${bill} ใช้กับใบ ${dup[0].order_no} แล้ว ยังจะบันทึกไหม?`, { type: "warning", okText: "บันทึกต่อ" }))) return;
   }
 
   const contact = infoContact();
@@ -476,7 +476,7 @@ function soStatusText(o) {
 
 async function cancelOrder() {
   if (!editing) return;
-  const reason = prompt(`ยกเลิกใบ ${editing.order_no} · ใส่เหตุผล (เช่น ร้านขอยกเลิก)`);
+  const reason = await eaPrompt(`ยกเลิกใบ ${editing.order_no} · ใส่เหตุผล (เช่น ร้านขอยกเลิก)`);
   if (reason === null) return;
   if (!reason.trim()) return soToast("ต้องใส่เหตุผล", "err");
   const { error } = await supabaseClient.rpc("so_coord_cancel", { p_order_id: editing.id, p_reason: reason.trim() });
@@ -612,7 +612,7 @@ function bind() {
   $("keDel").addEventListener("click", (e) => { const b = e.target.closest(".ke-chip"); if (b) setDelivery(b.dataset.d === delivery ? "" : b.dataset.d); });
   $("keInfo").addEventListener("click", (e) => { if (e.target.closest("#keLast")) pullLastOrder(); });
   $("keSave").addEventListener("click", save);
-  $("keClear").addEventListener("click", () => { if (editing) location.href = "/pages/orders/coord-entry.html"; else if (!lines.length || confirm("ล้างใบนี้?")) newOrder(); });
+  $("keClear").addEventListener("click", async () => { if (editing) location.href = "/pages/orders/coord-entry.html"; else if (!lines.length || (await eaConfirm("ล้างใบนี้?", { type: "danger", okText: "ล้าง" }))) newOrder(); });
   $("keEditBar").addEventListener("click", (e) => { if (e.target.closest("#keCancelOrder")) cancelOrder(); });
   $("keNote").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.ctrlKey) { e.preventDefault(); $("keBill").focus(); } });
   $("keBill").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.ctrlKey) { e.preventDefault(); $("keSave").focus(); } });

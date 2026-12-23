@@ -12,13 +12,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Material Icons -->
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
 
   <!-- Kanit font -->
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
 
   <!-- Base CSS -->
   <link rel="stylesheet" href="/css/base/layout.css"/>
+  <link rel="stylesheet" href="/css/pages/forms/request-sales.css"/>
   <link rel="stylesheet" href="/css/components/notifications.css"/>
     <link rel="stylesheet" href="/css/base/ui-cards.css" />
   </head>
@@ -46,7 +47,27 @@
   </header>
 
   
+  <!-- ส่วนหัวของเซล (html.sr-on · มีเมนูซ้ายสีเขียว) · ตำแหน่งอื่นใช้หัวเว็บด้านบนตามเดิม · css/pages/forms/request-sales.css -->
+  <header class="rq-top">
+    <a class="rq-btn" href="/index.html" title="กลับหน้าแรก" aria-label="กลับหน้าแรก"><span class="material-symbols-outlined">arrow_back</span></a>
+    <div class="rq-title">
+      <small><a href="/index.html">หน้าแรก</a> › แจ้งเตือน</small>
+      <h1><span class="rq-ic"><span class="material-symbols-outlined">notifications</span></span>แจ้งเตือน</h1>
+    </div>
+    <button type="button" class="rq-btn rq-logout" id="ntLogoutBtn" title="ออกจากระบบ"><span class="material-symbols-outlined">logout</span><span class="rq-hide-sm">ออกจากระบบ</span></button>
+  </header>
+
   <main class="notif-container">
+    <!-- แถบเครื่องมือของเซล -->
+    <div class="nt-bar">
+      <div class="nt-tabs" role="group" aria-label="กรองแจ้งเตือน">
+        <button type="button" class="is-on" data-nt-filter="all" aria-pressed="true">ทั้งหมด <b id="ntAll">0</b></button>
+        <button type="button" data-nt-filter="unread" aria-pressed="false">ยังไม่อ่าน <b id="ntUnread">0</b></button>
+      </div>
+      <button type="button" class="rq-btn" id="ntRefreshBtn" title="รีเฟรช" aria-label="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+      <button type="button" class="rq-btn nt-readall" id="ntReadAllBtn"><span class="material-symbols-outlined">done_all</span>อ่านทั้งหมด</button>
+    </div>
+
     <div class="notif-header">
       <h2>
         🔔 แจ้งเตือน
@@ -65,10 +86,12 @@
   </main>
 
   <!-- EXTERNAL SCRIPTS (โหลดตามลำดับ) -->
+  <script src="/js/core/busy.js"></script>
   <script src="/js/core/supabaseClient.js"></script>
   <script src="/js/core/userService.js"></script>
   <script src="/js/core/roleConfig.js"></script>
   <script src="/js/core/auth.js"></script>
+  <script src="/js/components/sales-rail.js" data-on="/pages/components/notifications.html"></script>
   <script src="/js/services/notifications.js"></script>
   <script src="/js/core/splash.js"></script>
   <script src="/js/core/loadingSplash.js"></script>

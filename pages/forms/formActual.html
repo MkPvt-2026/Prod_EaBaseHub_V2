@@ -159,7 +159,7 @@
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">task_alt</span> ใบที่ส่งเข้าระบบแล้ว
               <span class="fp-count" id="completedCountBadge">0</span>
-              <button type="button" class="fp-icon-only" onclick="loadCompletedActuals()" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+              <button type="button" class="fp-icon-only" onclick="eaBusy.run(this, '', loadCompletedActuals)" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
             </h2>
             <div id="completedActualList" class="fp-list"></div>
           </section>
@@ -182,6 +182,8 @@
       </div>
     </div>
 
+    <script src="/js/core/confirm-dialog.js"></script>
+    <script src="/js/core/busy.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>

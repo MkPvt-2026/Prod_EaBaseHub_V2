@@ -65,7 +65,7 @@ function mustRows(res, what) {
 // เริ่มต้น
 // =====================================================
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   if (typeof protectPage === "function") await protectPage(["admin"]);
   if (!window.currentUser?.id && typeof loadCurrentUser === "function") await loadCurrentUser();
   const r = String(window.currentUser?.role || "").toLowerCase();
@@ -175,14 +175,14 @@ async function saveCat() {
 async function deleteCat(id) {
   const c = C.find((x) => x.id === id); if (!c) return;
   const n = P.filter((p) => p.category_id === id).length;
-  if (n) { alert(`หมวด “${c.name}” ยังมีสินค้า ${n} รายการ\nย้ายสินค้าไปหมวดอื่นหรือลบสินค้าก่อน แล้วค่อยลบหมวด`); return; }
-  if (!confirm(`ลบหมวด “${c.name}”?`)) return;
+  if (n) { eaAlert(`หมวด “${c.name}” ยังมีสินค้า ${n} รายการ\nย้ายสินค้าไปหมวดอื่นหรือลบสินค้าก่อน แล้วค่อยลบหมวด`); return; }
+  if (!(await eaConfirm(`ลบหมวด “${c.name}”?`, { type: "danger", okText: "ลบ" }))) return;
   try {
     mustRows(await supabaseClient.from("categories").delete().eq("id", id).select("id"), "ลบหมวดหมู่");
     C = C.filter((x) => x.id !== id); A.forEach((a) => { if (a.category_id === id) a.category_id = null; });
     if (_cat === id) _cat = "";
     renderAll(); toast("ลบหมวดหมู่แล้ว");
-  } catch (e) { alert("ลบไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("ลบไม่สำเร็จ: " + e.message); }
 }
 
 // =====================================================
@@ -261,10 +261,10 @@ async function deleteProd(id) {
   try {
     const { count, error } = await supabaseClient.from("reports").select("id", { count: "exact", head: true }).eq("product_id", id);
     if (error) throw error; used = count || 0;
-  } catch (e) { alert("ตรวจการใช้งานในรายงานไม่สำเร็จ — ลองใหม่อีกครั้ง\n" + e.message); return; }
-  if (used) { alert(`ลบ “${p.name}” ไม่ได้\nสินค้านี้ถูกใช้ในรายงานเยี่ยมร้าน ${used.toLocaleString("th-TH")} รายการ — ถ้าลบ ประวัติรายงานจะไม่มีชื่อสินค้า\n\nถ้าเลิกขายแล้ว แนะนำเปลี่ยนชื่อ เช่น ต่อท้าย “(เลิกขาย)” แทน`); return; }
+  } catch (e) { eaAlert("ตรวจการใช้งานในรายงานไม่สำเร็จ — ลองใหม่อีกครั้ง\n" + e.message); return; }
+  if (used) { eaAlert(`ลบ “${p.name}” ไม่ได้\nสินค้านี้ถูกใช้ในรายงานเยี่ยมร้าน ${used.toLocaleString("th-TH")} รายการ — ถ้าลบ ประวัติรายงานจะไม่มีชื่อสินค้า\n\nถ้าเลิกขายแล้ว แนะนำเปลี่ยนชื่อ เช่น ต่อท้าย “(เลิกขาย)” แทน`); return; }
   const at = attrsOf(id), vs = varsOf(id);
-  if (!confirm(`ลบสินค้า “${p.name}”?` + (at.length || vs.length ? `\nจะลบ Attribute ${at.length} รายการ (และตัวเลือก) กับ Variant ${vs.length} รายการด้วย` : ""))) return;
+  if (!(await eaConfirm(`ลบสินค้า “${p.name}”?` + (at.length || vs.length ? `\nจะลบ Attribute ${at.length} รายการ (และตัวเลือก) กับ Variant ${vs.length} รายการด้วย` : ""), { type: "danger", okText: "ลบ" }))) return;
   try {
     const aids = at.map((a) => a.id);
     if (aids.length) {
@@ -276,7 +276,7 @@ async function deleteProd(id) {
     O = O.filter((o) => !aids.includes(o.attribute_id)); A = A.filter((a) => a.product_id !== id); V = V.filter((v) => v.product_id !== id); P = P.filter((x) => x.id !== id);
     if (_drawerId === id) closeDrawer();
     renderAll(); toast("ลบสินค้าแล้ว");
-  } catch (e) { alert("ลบไม่สำเร็จ: " + e.message); await loadAll(); }
+  } catch (e) { eaAlert("ลบไม่สำเร็จ: " + e.message); await loadAll(); }
 }
 
 // =====================================================
@@ -364,7 +364,7 @@ async function saveAttr() {
   if (!name) return formErr("กรุณาใส่ชื่อ Attribute");
   if (A.some((a) => a.id !== _form.id && a.product_id === _drawerId && norm(a.name) === norm(name))) return formErr(`สินค้านี้มี Attribute “${name}” แล้ว`);
   const live = _chips.filter((c) => !c.del);
-  if (type === "select" && !live.length && !confirm("ยังไม่มีตัวเลือก — เซลล์จะเลือกค่าไม่ได้ บันทึกต่อไหม?")) return false;
+  if (type === "select" && !live.length && !(await eaConfirm("ยังไม่มีตัวเลือก — เซลล์จะเลือกค่าไม่ได้ บันทึกต่อไหม?", { type: "warning", okText: "บันทึกต่อ" }))) return false;
   const ord = parseInt($("f-order").value, 10);
   const row = { name, input_type: type, order_no: isNaN(ord) ? null : ord, product_id: _drawerId, category_id: prodOf(_drawerId)?.category_id || null };
   if (_hasRequired) row.is_required = $("f-req").checked;
@@ -392,18 +392,18 @@ async function moveAttr(id, dir) {
       mustRows(r, "เปลี่ยนลำดับ"); a.order_no = n;
     }
     renderDrawer();
-  } catch (e) { alert("เปลี่ยนลำดับไม่สำเร็จ: " + e.message); } finally { _busy = false; }
+  } catch (e) { eaAlert("เปลี่ยนลำดับไม่สำเร็จ: " + e.message); } finally { _busy = false; }
 }
 async function deleteAttr(id) {
   const a = A.find((x) => x.id === id); if (!a) return;
   const n = optsOf(id).length;
-  if (!confirm(`ลบ Attribute “${a.name}”${n ? ` และตัวเลือก ${n} ค่า` : ""}?\nรายงานเก่าที่เคยกรอกช่องนี้จะไม่แสดงชื่อช่อง`)) return;
+  if (!(await eaConfirm(`ลบ Attribute “${a.name}”${n ? ` และตัวเลือก ${n} ค่า` : ""}?\nรายงานเก่าที่เคยกรอกช่องนี้จะไม่แสดงชื่อช่อง`, { type: "danger", okText: "ลบ" }))) return;
   try {
     let r = await supabaseClient.from("attribute_options").delete().eq("attribute_id", id); if (r.error) throw r.error;
     mustRows(await supabaseClient.from("attributes").delete().eq("id", id).select("id"), "ลบ Attribute");
     O = O.filter((o) => o.attribute_id !== id); A = A.filter((x) => x.id !== id);
     renderAll(); toast("ลบ Attribute แล้ว");
-  } catch (e) { alert("ลบไม่สำเร็จ: " + e.message); await loadAll(); }
+  } catch (e) { eaAlert("ลบไม่สำเร็จ: " + e.message); await loadAll(); }
 }
 
 function openVarModal(id) {
@@ -427,11 +427,11 @@ async function saveVar() {
   return "บันทึก Variant แล้ว";
 }
 async function deleteVar(id) {
-  if (!confirm("ลบ Variant นี้?")) return;
+  if (!(await eaConfirm("ลบ Variant นี้?", { type: "danger", okText: "ลบ" }))) return;
   try {
     mustRows(await supabaseClient.from("product_variants").delete().eq("id", id).select("id"), "ลบ Variant");
     V = V.filter((v) => v.id !== id); renderAll(); toast("ลบ Variant แล้ว");
-  } catch (e) { alert("ลบไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("ลบไม่สำเร็จ: " + e.message); }
 }
 
 // =====================================================

@@ -100,10 +100,6 @@
             <span class="material-symbols-outlined menu-icon">shopping_cart</span>
             <span class="menu-text">ใบสั่งขาย</span>
           </a>
-          <a class="menu-item" href="/pages/dashboard/messages-New.html" data-short="ข้อความ">
-            <span class="material-symbols-outlined menu-icon">chat</span>
-            <span class="menu-text">ข้อความ</span>
-          </a>
           <!-- "ดาวน์โหลด" ยังไม่เปิดใช้ → ซ่อนไว้ก่อน ลดความสับสน -->
         </nav>
 
@@ -178,6 +174,7 @@
                   >
                 </div>
                 <div class="announce-header-right">
+                  <a class="announce-more" data-menu href="/pages/dashboard/messages-New.html">ดูประกาศทั้งหมด ›</a>
                   <button
                     class="announce-btn-add"
                     id="announceBtnAdd"
@@ -423,7 +420,7 @@
 
       // OPEN SHOP MODAL
       function openShopModal() {
-        alert("🏪 ฟีเจอร์เปิดร้านค้าใหม่กำลังพัฒนา");
+        eaAlert("🏪 ฟีเจอร์เปิดร้านค้าใหม่กำลังพัฒนา");
       }
 
       // ★ NAVIGATION (ใช้โดย index.js)
@@ -468,6 +465,8 @@
     </script>
 
     <!-- EXTERNAL SCRIPTS (โหลดตามลำดับ) -->
+    <script src="/js/core/confirm-dialog.js"></script>
+    <script src="/js/core/busy.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>

@@ -106,7 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const password   = passwordInput.value.trim();
 
     if (!identifier || !password) {
-      alert("กรุณากรอก Username/Email และรหัสผ่าน");
+      eaAlert("กรุณากรอก Username/Email และรหัสผ่าน");
       return;
     }
 
@@ -220,7 +220,7 @@ document.addEventListener("DOMContentLoaded", () => {
       // ฝ่ายที่ย้ายไปแอปออฟฟิศแล้ว → ชวนไป EABaseHub · กดยกเลิก = ใช้ที่นี่ต่อ (เช่น ยังมีร่างค้างในเครื่อง)
       const roleKey = normalizeRole(profile.role);
       if (roleKey !== "admin" && window.EA_OFFICE_ROLES.includes(roleKey) && await eaOfficeSiteUp()
-          && confirm("ฝ่ายของคุณย้ายไปใช้แอป EABaseHub แล้ว\n\nกด ตกลง เพื่อไปหน้าเข้าสู่ระบบใหม่\nกด ยกเลิก เพื่อเข้าที่นี่ต่อ (ถ้ามีร่างที่ยังไม่ได้ส่ง)")) {
+          && (await eaConfirm("ฝ่ายของคุณย้ายไปใช้แอป EABaseHub แล้ว\nถ้ายังมีร่างที่ไม่ได้ส่ง ให้เลือก “เข้าที่นี่ต่อ”", { okText: "ไปหน้าเข้าสู่ระบบใหม่", cancelText: "เข้าที่นี่ต่อ" }))) {
         await supabaseClient.auth.signOut({ scope: "local" });
         window.location.href = EA_SITE.officeOrigin + "/pages/auth/login-office";
         return;
@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
         errorMessage = "Username/Email หรือรหัสผ่านไม่ถูกต้อง";
       }
 
-      alert("เข้าสู่ระบบไม่สำเร็จ\n\n" + errorMessage);
+      eaAlert("เข้าสู่ระบบไม่สำเร็จ\n\n" + errorMessage);
 
       loginBtn.disabled = false;
       loginBtn.classList.remove("loading");

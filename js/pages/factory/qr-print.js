@@ -88,7 +88,7 @@ function render() {
 
 async function newToken(code) {
   const d = FQ.depts.find((x) => x.code === code);
-  if (!confirm(`สร้าง QR ใหม่ของแผนก "${d ? d.name : code}"?\nQR เดิมที่ติดไว้จะใช้ไม่ได้ทันที ต้องพิมพ์ติดใหม่ทุกจุด`)) return;
+  if (!(await eaConfirm(`สร้าง QR ใหม่ของแผนก "${d ? d.name : code}"?\nQR เดิมที่ติดไว้จะใช้ไม่ได้ทันที ต้องพิมพ์ติดใหม่ทุกจุด`, { type: "warning", okText: "สร้าง QR ใหม่" }))) return;
   const sb = supabaseClient;
   const off = await sb.from("factory_qr_tokens").update({ is_active: false }).eq("department_code", code).eq("is_active", true);
   if (off.error) { qToast("สร้างไม่สำเร็จ: " + off.error.message, "bad"); return; }

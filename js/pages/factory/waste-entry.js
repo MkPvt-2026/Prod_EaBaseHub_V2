@@ -344,8 +344,8 @@ function afterSaved(msg, kind = "ok") {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function clearForm() {
-  if (!confirm("ล้างรายการปัญหาที่กรอกไว้?")) return;
+async function clearForm() {
+  if (!(await eaConfirm("ล้างรายการปัญหาที่กรอกไว้?", { type: "danger", okText: "ล้าง" }))) return;
   $("fxItems").innerHTML = "";
   addItem();
   $("fxNote").value = "";
@@ -381,7 +381,7 @@ async function flushQueue(manual) {
   let q = getQueue();
   if (!q.length) { renderQueue(); return; }
   if (manual && q.every((x) => x.error)) {
-    if (confirm(`ลบ ${q.length} รายการที่ส่งไม่ได้ออกจากเครื่องนี้?`)) setQueue([]);
+    if (await eaConfirm(`ลบ ${q.length} รายการที่ส่งไม่ได้ออกจากเครื่องนี้?`, { type: "danger", okText: "ลบ" })) setQueue([]);
     return;
   }
   if (!navigator.onLine) { renderQueue(); return; }

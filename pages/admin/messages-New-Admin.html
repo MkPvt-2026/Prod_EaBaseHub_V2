@@ -12,6 +12,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- ✅ 2. แล้วค่อย core scripts -->
+  <script src="/js/core/confirm-dialog.js"></script>
   <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/components/admin-shell.js"></script>
   <script src="/js/core/userService.js"></script>
@@ -486,7 +487,7 @@ function editMsg(id) {
 
 // ── delete ────────────────────────────────────────────
 async function deleteMsg(id) {
-  if (!confirm('ต้องการลบข้อความนี้?\n(ไม่สามารถย้อนกลับได้)')) return;
+  if (!(await eaConfirm('ต้องการลบข้อความนี้?\n(ไม่สามารถย้อนกลับได้)', { type: "danger", okText: "ลบ" }))) return;
   const { error } = await sb.from('announcements').delete().eq('id', id);
   if (error) { toast('ลบไม่สำเร็จ: '+error.message, true); return; }
   toast('🗑️ ลบข้อความแล้ว');

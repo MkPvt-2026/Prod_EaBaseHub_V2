@@ -215,7 +215,7 @@ async function srSave() {
 
 async function srReturn(tr) {
   const g = SR.groups.find((x) => x.key === tr.dataset.key);
-  const reason = prompt(`ตีกลับ ${g.machine} (${dayLabel(g.date)}) ${g.ids.length} รายงาน ให้หัวหน้าแก้ — เหตุผล:`);
+  const reason = await eaPrompt(`ตีกลับ ${g.machine} (${dayLabel(g.date)}) ${g.ids.length} รายงาน ให้หัวหน้าแก้ — เหตุผล:`);
   if (reason == null) return;
   if (!reason.trim()) { sToast("กรุณาใส่เหตุผลที่ตีกลับ", "bad"); return; }
   try {
@@ -254,10 +254,10 @@ document.addEventListener("DOMContentLoaded", () => {
   srInit();
   $s("srMonth").addEventListener("change", () => srLoad().catch((e) => sToast("โหลดไม่สำเร็จ: " + sErr(e), "bad")));
   $s("srDept").addEventListener("change", () => srLoad().catch((e) => sToast("โหลดไม่สำเร็จ: " + sErr(e), "bad")));
-  $s("srTabs").addEventListener("click", (e) => {
+  $s("srTabs").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-tab]");
     if (!b || b.dataset.tab === SR.tab) return;
-    if (SR.dirty.size && !confirm("มียอดที่กรอกแต่ยังไม่บันทึก ต้องการทิ้งหรือไม่?")) return;
+    if (SR.dirty.size && !(await eaConfirm("มียอดที่กรอกแต่ยังไม่บันทึก ต้องการทิ้งหรือไม่?", { type: "danger", okText: "ทิ้ง" }))) return;
     SR.tab = b.dataset.tab; SR.dirty.clear(); srRender();
   });
   $s("srRows").addEventListener("input", (e) => { if (e.target.classList.contains("sr-in")) srInput(e.target); });

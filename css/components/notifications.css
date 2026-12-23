@@ -302,3 +302,66 @@
   color: #d95858;
   background: #fff8f8;
 }
+
+/* =====================================================
+   เซล (html.sr-on · 23 ธ.ค. 69): เมนูซ้ายสีเขียว + เต็มความกว้างจอ
+   ส่วนหัว (.rq-top) อยู่ใน css/pages/forms/request-sales.css · ตำแหน่งอื่นหน้าตาเดิม
+   ===================================================== */
+.nt-bar, .nt-day, .nt-ic, .nt-time, .nt-dot, .nt-go { display: none; }
+html.sr-on :is(.notif-header, .notif-icon, .notif-time, .nt-old) { display: none; }
+html.sr-on .notif-container { max-width: none; margin: 0; padding: 16px 18px 28px; box-sizing: border-box; font-family: Kanit, sans-serif; color: #1f2937; }
+
+html.sr-on .nt-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.nt-tabs { display: flex; gap: 8px; margin-right: auto; }
+.nt-tabs button {
+  display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px;
+  border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; color: #374151; font: inherit; font-size: 15px; cursor: pointer;
+}
+.nt-tabs b { font-weight: 500; color: #6b7280; }
+.nt-tabs .is-on { background: #dcfce7; border-color: #86efac; color: #166534; font-weight: 500; }
+.nt-tabs .is-on b { color: inherit; }
+.nt-bar .material-symbols-outlined { font-size: 22px; line-height: 1; }
+.nt-bar .rq-btn { font-family: inherit; }
+.nt-bar .nt-readall { padding: 0 16px; }
+.nt-bar .rq-btn:disabled { opacity: 0.5; cursor: default; }
+
+html.sr-on .nt-group { margin-bottom: 14px; border: 1px solid #e5e7eb; border-radius: 18px; background: #fff; overflow: hidden; }
+html.sr-on .nt-day { display: block; margin: 0; padding: 14px 18px 8px; font-size: 15px; font-weight: 500; color: #6b7280; }
+html.sr-on .notif-item { margin: 0; padding: 12px 18px; border: 0; border-top: 1px solid #f1f5f9; border-radius: 0; background: #fff; box-shadow: none; transform: none; cursor: default; }
+html.sr-on .notif-item:is(.has-link, .unread) { cursor: pointer; }
+html.sr-on .notif-item.has-link:hover { background: #f8fafc; }
+html.sr-on .notif-item.unread { background: #f0fdf4; }
+html.sr-on .notif-item:focus-visible { outline: 3px solid rgba(21, 128, 61, 0.35); outline-offset: -3px; }
+html.sr-on .notif-row { align-items: center; gap: 14px; min-height: 48px; }
+html.sr-on .nt-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 24px; }
+.nt-green { background: #dcfce7; color: #15803d; }
+.nt-amber { background: #fef3c7; color: #b45309; }
+.nt-red { background: #fee2e2; color: #b91c1c; }
+.nt-blue { background: #dbeafe; color: #1d4ed8; }
+.nt-gray { background: #f1f5f9; color: #475569; }
+html.sr-on .notif-title { margin: 0; font-size: 16px; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+html.sr-on .unread .notif-title { font-weight: 600; }
+html.sr-on .notif-message { margin: 1px 0 0; font-size: 14px; color: #6b7280; }
+html.sr-on .notif-message:empty { display: none; }
+html.sr-on .nt-time { flex: none; display: block; font-size: 14px; color: #6b7280; white-space: nowrap; }
+html.sr-on .nt-dot { flex: none; display: block; width: 10px; height: 10px; border-radius: 50%; background: #ef4444; visibility: hidden; }
+html.sr-on .unread .nt-dot { visibility: visible; }
+html.sr-on .nt-go { flex: none; display: block; font-size: 24px; color: #94a3b8; visibility: hidden; }
+html.sr-on .has-link .nt-go { visibility: visible; }
+html.sr-on :is(.notif-empty, .notif-loading) { padding: 56px 16px; border: 1px solid #e5e7eb; border-radius: 18px; background: #fff; font-size: 16px; }
+
+@media (min-width: 768px) {
+  html.sr-on .notif-container { margin-left: 104px; padding-left: 8px; padding-right: 20px; }
+}
+@media (max-width: 599px) {
+  html.sr-on .notif-container { padding: 12px 12px 24px; }
+  html.sr-on .nt-bar { flex-wrap: wrap; }
+  html.sr-on .nt-tabs { flex: 1 0 100%; }
+  html.sr-on .nt-tabs button { flex: 1; justify-content: center; }
+  html.sr-on .nt-bar .nt-readall { flex: 1; }
+  html.sr-on .notif-item { padding: 12px; }
+  html.sr-on .notif-row { flex-wrap: wrap; gap: 4px 10px; }
+  html.sr-on .notif-body { flex: 1 1 0; }
+  html.sr-on .nt-time { order: 9; flex: 1 0 100%; padding-left: 54px; font-size: 13px; }
+  html.sr-on .nt-go { display: none; }
+}

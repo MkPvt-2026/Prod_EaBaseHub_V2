@@ -18,7 +18,7 @@ async function loadData() {
     .eq("qc_status", "approved");
 
   if (error) {
-    alert(error.message);
+    eaAlert(error.message);
     return;
   }
 
@@ -84,7 +84,7 @@ async function updateExec(status) {
     .eq("id", current.id);
 
   if (error) {
-    alert(error.message);
+    eaAlert(error.message);
     return;
   }
 

@@ -7,11 +7,14 @@
     <link rel="stylesheet" href="/css/base/role-colors.css" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ข้อความแจ้งเตือน</title>
+<title>ประกาศ</title>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
 <!-- ✅ 1. Supabase CDN ก่อน -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- ✅ 2. แล้วค่อย core scripts -->
+  <script src="/js/core/busy.js"></script>
   <script src="/js/core/supabaseClient.js"></script>
   <script src="/js/core/userService.js"></script>
   <script src="/js/core/roleConfig.js"></script>
@@ -156,7 +159,7 @@ header {
 
 <header>
   <a href="/pages/executive/executive-Dashboard.html" class="back-btn">‹</a>
-  <div class="h-title">🔔 ข้อความแจ้งเตือน</div>
+  <div class="h-title">ประกาศ</div>
   <button class="mark-btn" id="markAllBtn" onclick="markAllRead()">อ่านทั้งหมด</button>
 </header>
 
@@ -173,7 +176,7 @@ header {
   <div id="msgList"></div>
   <div class="state" id="stateEl" style="display:none">
     <div class="ico" id="stateIco">📭</div>
-    <p id="stateTxt">ไม่มีข้อความในหมวดนี้</p>
+    <p id="stateTxt">ไม่มีประกาศในหมวดนี้</p>
   </div>
 </div>
 <button class="stbtn" id="stbtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
@@ -253,14 +256,14 @@ function render() {
   stEl.style.display = 'none';
 
   const unreadCount = items.filter(m => !m._read).length;
-  lbl.textContent = unreadCount > 0 ? `ยังไม่อ่าน ${unreadCount} ข้อความ` : `ทั้งหมด ${items.length} ข้อความ`;
+  lbl.textContent = unreadCount > 0 ? `ยังไม่อ่าน ${unreadCount} ประกาศ` : `ทั้งหมด ${items.length} ประกาศ`;
 
   list.innerHTML = items.map(msg => {
     const cat = getCat(msg.category);
     return `
     <div class="msg-card ${msg._read?'':'unread'}" data-cat="${msg.category}" data-id="${msg.id}" onclick="toggleMsg(this,'${msg.id}')">
       <div class="msg-top">
-        <div class="msg-icon">${cat.icon}</div>
+        <div class="msg-icon">${document.documentElement.classList.contains('sr-on') ? '<span class="material-symbols-outlined">campaign</span>' : cat.icon}</div>
         <div class="msg-meta">
           <div class="msg-row1">
             <span class="udot"></span>
@@ -309,8 +312,8 @@ function updateUnreadLabel() {
   const unread = allMessages.filter(m => !m._read).length;
   const lbl = document.getElementById('secLbl');
   if (lbl) lbl.textContent = unread > 0
-    ? `ยังไม่อ่าน ${unread} ข้อความ`
-    : `ทั้งหมด ${allMessages.length} ข้อความ`;
+    ? `ยังไม่อ่าน ${unread} ประกาศ`
+    : `ทั้งหมด ${allMessages.length} ประกาศ`;
 }
 
 // ── mark all read ──────────────────────────────────────
@@ -359,6 +362,16 @@ window.addEventListener('scroll', () => {
   document.getElementById('stbtn').classList.toggle('show', window.scrollY > 200);
 });
 </script>
+    <!-- เซล: เมนูซ้ายสีเขียว + หน้าพื้นสว่าง (23 ธ.ค. 69) · ตำแหน่งอื่นหน้าตาเดิม -->
+    <link rel="stylesheet" href="/css/pages/dashboard/messages-sales.css" />
+    <script src="/js/components/sales-rail.js" data-on=""></script>
+    <script>
+      // เซลเห็นเมนูซ้าย → ไอคอนประกาศแบบเดียวกับหน้าอื่น
+      new MutationObserver(function () {
+        if (!document.documentElement.classList.contains("sr-on")) return;
+        document.querySelectorAll(".msg-icon:not(.ms)").forEach(function (el) { el.classList.add("ms"); el.innerHTML = '<span class="material-symbols-outlined">campaign</span>'; });
+      }).observe(document.body, { childList: true, subtree: true, attributes: false });
+    </script>
     <script src="/js/pages/auth/role-theme.js"></script>
     <script>document.addEventListener("DOMContentLoaded", function () { if (typeof RoleTheme !== "undefined") RoleTheme.init(); });</script>
   </body>

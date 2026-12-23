@@ -59,7 +59,7 @@ async function fetchAll(table, cols, build) {
 // ============================================================
 document.addEventListener("DOMContentLoaded", async () => {
   if (typeof supabaseClient === "undefined") {
-    alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า");
+    eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า");
     return;
   }
   if (typeof protectPage === "function") await protectPage(["admin"]);
@@ -347,8 +347,8 @@ function doApprove(g, btn) {
   });
 }
 
-function doReject(g, btn) {
-  if (!confirm(`ไม่ใช้ “${g.value}”?\nรายงานที่ส่งแล้วยังเก็บค่าที่เซลพิมพ์ไว้เหมือนเดิม`)) return;
+async function doReject(g, btn) {
+  if (!(await eaConfirm(`ไม่ใช้ “${g.value}”?\nรายงานที่ส่งแล้วยังเก็บค่าที่เซลพิมพ์ไว้เหมือนเดิม`, { type: "warning", okText: "ไม่ใช้" }))) return;
   busy(btn, async () => {
     await markDone(g, "rejected");
     group();

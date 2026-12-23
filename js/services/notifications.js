@@ -130,6 +130,52 @@ function getIcon(type) {
   return icons[type] || "🔔";
 }
 
+// ไอคอน + สีของหน้าเซล (html.sr-on) — ชุดเดียวกับหน้าอื่นของเซล
+const NT_ICONS = {
+  comment: ["chat", "nt-blue"],
+  reply: ["reply", "nt-blue"],
+  mention: ["alternate_email", "nt-blue"],
+  approval: ["description", "nt-blue"],
+  approval_new: ["inbox", "nt-blue"],
+  approval_ok: ["check_circle", "nt-green"],
+  approval_bad: ["block", "nt-red"],
+  approval_info: ["edit_note", "nt-amber"],
+  missing_report: ["schedule", "nt-amber"],
+  weekly_reminder: ["schedule", "nt-amber"],
+};
+
+// กลุ่มวัน: วันนี้ / เมื่อวาน / ก่อนหน้านี้
+function dayGroup(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "ก่อนหน้านี้";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  return d >= today ? "วันนี้" : d >= yesterday ? "เมื่อวาน" : "ก่อนหน้านี้";
+}
+
+// เวลาแบบสั้นของหน้าเซล: วันนี้/เมื่อวาน = เวลา · เก่ากว่านั้น = วันที่ + เวลา
+function shortTime(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+  const time = d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+  if (dayGroup(dateStr) !== "ก่อนหน้านี้") return `${time} น.`;
+  return `${d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })} ${time} น.`;
+}
+
+let ntList = [];
+let ntFilter = "all";
+
+// ตัวเลขบนแท็บ + ปุ่มอ่านทั้งหมด (หน้าเซล)
+function paintTabs() {
+  const unread = ntList.filter((n) => !n.is_read).length;
+  const all = document.getElementById("ntAll");
+  const un = document.getElementById("ntUnread");
+  const readAll = document.getElementById("ntReadAllBtn");
+  if (all) all.textContent = ntList.length;
+  if (un) un.textContent = unread;
+  if (readAll) readAll.disabled = !unread;
+}
+
 // สร้าง link จากข้อมูล notification
 function buildLink(item) {
   if (item.link) return item.link;
@@ -171,6 +217,7 @@ async function loadNotifications() {
     if (error) throw error;
 
     const list = data || [];
+    ntList = list;
     renderNotifications(list);
     updateUnreadBadge(list);
 
@@ -187,30 +234,50 @@ function renderNotifications(list) {
   const container = document.getElementById("notificationList");
   if (!container) return;
   container.innerHTML = "";
+  paintTabs();
+  if (ntFilter === "unread") list = list.filter((n) => !n.is_read);
 
   if (!list.length) {
-    container.innerHTML = `<div class="notif-empty">ไม่มีแจ้งเตือน 🎉</div>`;
+    container.innerHTML = `<div class="notif-empty">${ntFilter === "unread" ? "อ่านครบทุกรายการแล้ว" : "ไม่มีแจ้งเตือน"}<span class="nt-old"> 🎉</span></div>`;
     return;
   }
 
   const frag = document.createDocumentFragment();
+  let group = null, groupName = "";
 
   list.forEach(item => {
+    const day = dayGroup(item.created_at);
+    if (!group || day !== groupName) {
+      groupName = day;
+      group = document.createElement("section");
+      group.className = "nt-group";
+      group.innerHTML = `<h2 class="nt-day">${day}</h2>`;
+      frag.appendChild(group);
+    }
     const div = document.createElement("div");
     div.className = `notif-item ${item.is_read ? "" : "unread"}`;
     div.dataset.id = item.id;
 
     const link = buildLink(item);
     const icon = getIcon(item.type);
+    const [ntIcon, ntTone] = NT_ICONS[item.type] || ["notifications", "nt-gray"];
+    if (link) div.classList.add("has-link");
+    div.tabIndex = 0;
+    div.setAttribute("role", link ? "link" : "button");
+    div.addEventListener("keydown", (e) => { if (e.key === "Enter") div.click(); });
 
     div.innerHTML = `
       <div class="notif-row">
         <div class="notif-icon">${icon}</div>
+        <span class="nt-ic ${ntTone} material-symbols-outlined" aria-hidden="true">${ntIcon}</span>
         <div class="notif-body">
           <div class="notif-title">${escapeHtml(item.title)}</div>
           <div class="notif-message">${escapeHtml(item.message)}</div>
           <div class="notif-time">${escapeHtml(formatTime(item.created_at))}</div>
         </div>
+        <span class="nt-time">${escapeHtml(shortTime(item.created_at))}</span>
+        <span class="nt-dot" title="ยังไม่อ่าน"></span>
+        <span class="nt-go material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </div>
     `;
 
@@ -221,6 +288,7 @@ function renderNotifications(list) {
         item.is_read = true;
         div.classList.remove("unread");
         decrementUnreadBadge();
+        paintTabs();
         const save = markAsRead(item.id, false);
         if (link) await Promise.race([save, new Promise((r) => setTimeout(r, 2500))]);
       }
@@ -229,7 +297,7 @@ function renderNotifications(list) {
       }
     });
 
-    frag.appendChild(div);
+    group.appendChild(div);
   });
 
   container.appendChild(frag);
@@ -285,7 +353,8 @@ async function markAllAsRead() {
   const btn = document.getElementById("markAllBtn");
   if (!btn || !currentUserId) return;
 
-  btn.disabled = true;
+  const tapped = eaBusy.pressed() || btn; // หน้าเซลใช้ปุ่ม #ntReadAllBtn
+  eaBusy.on(tapped, "กำลังบันทึก...");
   try {
     const { data: done, error } = await supabaseClient
       .from("notifications")
@@ -308,7 +377,7 @@ async function markAllAsRead() {
       setTimeout(() => errDiv.remove(), 4000);
     }
   } finally {
-    btn.disabled = false;
+    eaBusy.off(tapped);
   }
 }
 
@@ -349,7 +418,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const backBtn = document.getElementById("backBtn");
 
   if (markAllBtn) markAllBtn.addEventListener("click", markAllAsRead);
-  if (refreshBtn) refreshBtn.addEventListener("click", loadNotifications);
+  // ปุ่มของหน้าเซล
+  document.getElementById("ntReadAllBtn")?.addEventListener("click", markAllAsRead);
+  document.getElementById("ntRefreshBtn")?.addEventListener("click", (e) => eaBusy.run(e.currentTarget, "", loadNotifications));
+  document.getElementById("ntLogoutBtn")?.addEventListener("click", () => document.getElementById("logoutBtn")?.click());
+  document.querySelectorAll("[data-nt-filter]").forEach((b) => b.addEventListener("click", () => {
+    ntFilter = b.dataset.ntFilter;
+    document.querySelectorAll("[data-nt-filter]").forEach((x) => {
+      x.classList.toggle("is-on", x === b);
+      x.setAttribute("aria-pressed", String(x === b));
+    });
+    renderNotifications(ntList);
+  }));
+
+  if (refreshBtn) refreshBtn.addEventListener("click", () => eaBusy.run(refreshBtn, "", loadNotifications));
   if (backBtn) {
     backBtn.addEventListener("click", () => {
       if (document.referrer && document.referrer !== window.location.href) {

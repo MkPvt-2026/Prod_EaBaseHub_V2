@@ -360,15 +360,14 @@ async function save() {
 async function withBusy(btn, fn) {
   const all = document.querySelectorAll("#actionBar button");
   all.forEach((b) => (b.disabled = true));
-  const old = btn.textContent;
-  btn.textContent = "กำลังบันทึก...";
+  eaBusy.on(btn, btn.id === "submitBtn" ? "กำลังส่ง..." : "กำลังบันทึก...");
   try {
     await fn();
   } catch (err) {
     console.error(err);
     soToast(err.message || "บันทึกไม่สำเร็จ", "err");
   } finally {
-    btn.textContent = old;
+    eaBusy.off(btn);
     all.forEach((b) => (b.disabled = false));
   }
 }
@@ -394,7 +393,7 @@ async function onSubmit() {
 
 async function onCancelOrder() {
   if (!order) return;
-  if (!confirm(`ยกเลิกใบสั่งซื้อ ${order.order_no} ?`)) return;
+  if (!(await eaConfirm(`ยกเลิกใบสั่งซื้อ ${order.order_no} ?`, { type: "danger", okText: "ยกเลิกใบนี้", cancelText: "ไม่ยกเลิก" }))) return;
   await withBusy($("cancelOrderBtn"), async () => {
     await soChangeStatus(order.id, "cancelled", "เซลยกเลิก");
     soToast("ยกเลิกแล้ว");
@@ -523,7 +522,7 @@ async function init() {
     const id = $("pastOrderSelect").value;
     if (!id) return soToast("เลือกออเดอร์เก่าก่อน", "err");
     const hasData = lines.some((l) => l.product_id);
-    if (hasData && !confirm("แทนรายการปัจจุบันด้วยรายการจากใบเก่า?")) return;
+    if (hasData && !(await eaConfirm("แทนรายการปัจจุบันด้วยรายการจากใบเก่า?", { type: "warning", okText: "แทนที่" }))) return;
     lines = await copyLinesFrom(id);
     reorderFromId = id;
     renderLines();

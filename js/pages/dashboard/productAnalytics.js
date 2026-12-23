@@ -155,7 +155,7 @@ const Product = (function () {
 
     } catch (err) {
       console.error('❌ Product loadAllData error:', err);
-      alert('โหลดข้อมูลสินค้าไม่สำเร็จ: ' + (err.message || err));
+      eaAlert('โหลดข้อมูลสินค้าไม่สำเร็จ: ' + (err.message || err));
     }
   }
 
@@ -746,7 +746,7 @@ const Product = (function () {
   function showProductDetail(productName) {
     const p = products.find(x => x.product_name === productName);
     if (!p) return;
-    alert(
+    eaAlert(
       `รายละเอียดสินค้า\n\n` +
       `ชื่อ: ${p.product_name}\nรหัส: ${p.codes_list || '-'}\nจำนวนรหัส: ${p.codes_count || 1}\n` +
       `หมวด: ${p.category || '-'}\nBrand: ${p.brand || '-'}\nขนาด: ${p.size || '-'}\n` +
@@ -1010,7 +1010,7 @@ const Product = (function () {
   function _applyModalCustom() {
     const s = $('modalDateStart').value;
     const e = $('modalDateEnd').value;
-    if (s && e && s > e) { alert('วันที่เริ่มต้องน้อยกว่าวันที่สิ้นสุด'); return; }
+    if (s && e && s > e) { eaAlert('วันที่เริ่มต้องน้อยกว่าวันที่สิ้นสุด'); return; }
     modalDateRange.start = s || null;
     modalDateRange.end = e || null;
     document.querySelectorAll('.modal-preset').forEach(b => b.classList.remove('active'));
@@ -1197,7 +1197,7 @@ const Product = (function () {
   // EXPORT
   // -----------------------------
   function exportXLSX() {
-    if (!filteredProducts.length) { alert('ไม่มีข้อมูล'); return; }
+    if (!filteredProducts.length) { eaAlert('ไม่มีข้อมูล'); return; }
     const rows = filteredProducts.map(p => ({
       'อันดับ': p.revenue_rank, 'ชื่อสินค้า': p.product_name,
       'จำนวนรหัส': p.codes_count, 'รหัสที่รวม': p.codes_list,
@@ -1213,7 +1213,7 @@ const Product = (function () {
   }
 
   function exportClientProductsXLSX() {
-    if (!modalProducts.length) { alert('ไม่มีข้อมูล'); return; }
+    if (!modalProducts.length) { eaAlert('ไม่มีข้อมูล'); return; }
     const rows = modalProducts.map(r => ({
       'รหัสลูกค้า': modalClient?.id, 'ชื่อลูกค้า': modalClient?.name,
       'ชื่อสินค้า': r.product_name, 'จำนวนรหัส': r.codes_count, 'รหัสที่รวม': r.codes_list,
@@ -1379,7 +1379,7 @@ function closeProductClientsModal() {
 function _exportProductClientsXLSX() {
   const data = Product._currentProductClientsData || [];
   const name = Product._currentProductClientsName || 'product';
-  if (!data.length) { alert('ไม่มีข้อมูล'); return; }
+  if (!data.length) { eaAlert('ไม่มีข้อมูล'); return; }
 
   const rows = data.map((r, i) => ({
     '#': i + 1,

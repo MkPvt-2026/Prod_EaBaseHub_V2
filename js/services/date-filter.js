@@ -149,7 +149,7 @@ const DateFilter = (function () {
     const e = $('dateEnd').value;
 
     if (s && e && s > e) {
-      alert('วันที่เริ่มต้องน้อยกว่าวันที่สิ้นสุด');
+      eaAlert('วันที่เริ่มต้องน้อยกว่าวันที่สิ้นสุด');
       return;
     }
 

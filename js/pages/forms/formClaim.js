@@ -145,15 +145,7 @@ function showToast(msg, type = "success") {
 }
 
 function setButtonLoading(btn, loading, text = "กำลังบันทึก...") {
-  if (!btn) return;
-  if (loading) {
-    btn.disabled = true;
-    btn.dataset.originalHtml = btn.innerHTML;
-    btn.innerHTML = `<span class="loading-spinner"></span> ${text}`;
-  } else {
-    btn.disabled = false;
-    if (btn.dataset.originalHtml) btn.innerHTML = btn.dataset.originalHtml;
-  }
+  if (loading) eaBusy.on(btn, text); else eaBusy.off(btn);
 }
 
 async function waitFor(check, maxMs) {
@@ -493,10 +485,10 @@ function flashSection(id) {
 
 function revokeFiles(it) { it.files.forEach((f) => { try { URL.revokeObjectURL(f.url); } catch (_) {} }); }
 
-function removeItem(u) {
+async function removeItem(u) {
   const it = findItem(u);
   if (!it) return;
-  if (!isBlank(it) && !confirm(`ลบรายการ “${it.product || "สินค้านี้"}” ออกจากการเคลม?`)) return;
+  if (!isBlank(it) && !(await eaConfirm(`ลบรายการ “${it.product || "สินค้านี้"}” ออกจากการเคลม?`, { type: "danger", okText: "ลบ" }))) return;
   if (it.rowId) removedRowIds.push(it.rowId);
   revokeFiles(it);
   if (items.length === 1) {
@@ -524,7 +516,7 @@ function addItem() {
 function setupStaticEvents() {
   const box = document.getElementById("cfItems");
 
-  box.addEventListener("click", (e) => {
+  box.addEventListener("click", async (e) => {
     const itemEl = e.target.closest(".cv-item");
     if (!itemEl) return;
     const u = itemEl.dataset.uid;
@@ -534,7 +526,7 @@ function setupStaticEvents() {
     const delSaved = e.target.closest("[data-del-saved]");
     if (delSaved) {
       e.preventDefault();
-      if (!confirm("ลบไฟล์ที่แนบไว้แล้วนี้ออก?")) return;
+      if (!(await eaConfirm("ลบไฟล์ที่แนบไว้แล้วนี้ออก?", { type: "danger", okText: "ลบ" }))) return;
       it.savedMedia = it.savedMedia.filter((x) => x !== delSaved.dataset.delSaved);
       renderItems();
       return;
@@ -969,7 +961,7 @@ window.submitClaim = async function (draftKey = null) {
   const list = validate(true);
   if (!list) return;
   const customer = document.getElementById("customer").value;
-  if (!confirm(`ยืนยันส่งเคลม ${list.length} รายการ ของ ${customer}?\n\nส่งแล้วจะแก้ไขไม่ได้`)) return;
+  if (!(await eaConfirm(`ยืนยันส่งเคลม ${list.length} รายการ ของ ${customer}?\n\nส่งแล้วจะแก้ไขไม่ได้`, { okText: "ส่งเคลม" }))) return;
   const btn = document.querySelector(".btn-submit");
   setButtonLoading(btn, true, "กำลังส่ง...");
   try {
@@ -1067,7 +1059,9 @@ async function fetchDraftRows(key) {
 
 window.editDraft = async function (key) {
   const hasWork = items.some((it) => !isBlank(it)) && (!editing || editing.key !== key);
-  if (hasWork && !confirm("ข้อมูลที่กรอกค้างในฟอร์มตอนนี้จะหายไป เปิดร่างนี้แทนเลยไหม?\n\n(ถ้าต้องการเก็บไว้ ให้กด “ยกเลิก” แล้วบันทึกร่างก่อน)")) return;
+  if (hasWork && !(await eaConfirm("ข้อมูลที่กรอกค้างในฟอร์มตอนนี้จะหายไป เปิดร่างนี้แทนเลยไหม?\n\n(ถ้าต้องการเก็บไว้ ให้กด “ยกเลิก” แล้วบันทึกร่างก่อน)", { type: "warning", okText: "เปิด" }))) return;
+  const btn = eaBusy.pressed();
+  eaBusy.on(btn);
   try {
     const rows = await fetchDraftRows(key);
     if (!rows.length) { showToast("ไม่พบร่างนี้แล้ว", "warning"); await loadDrafts(); return; }
@@ -1093,13 +1087,17 @@ window.editDraft = async function (key) {
   } catch (err) {
     console.error("❌ Error editing draft:", err);
     showToast("เปิดร่างไม่สำเร็จ: " + err.message, "error");
+  } finally {
+    eaBusy.off(btn);
   }
 };
 
 window.deleteDraft = async function (key) {
   const rows = (window._claimDrafts || []).filter((r) => draftKeyOf(r) === key);
   const n = rows.length || 1;
-  if (!confirm(`ลบร่างเคลม${rows[0]?.customer ? ` ของ ${rows[0].customer}` : ""} (${n} รายการ)?\n\nลบแล้วกู้คืนไม่ได้`)) return;
+  if (!(await eaConfirm(`ลบร่างเคลม${rows[0]?.customer ? ` ของ ${rows[0].customer}` : ""} (${n} รายการ)?\n\nลบแล้วกู้คืนไม่ได้`, { type: "danger", okText: "ลบ" }))) return;
+  const btn = eaBusy.pressed();
+  eaBusy.on(btn);
   try {
     const ids = rows.length ? rows.map((r) => r.id) : [key];
     const { error } = await supabaseClient.from("claims").delete().in("id", ids).eq("status", "draft");
@@ -1110,21 +1108,23 @@ window.deleteDraft = async function (key) {
   } catch (err) {
     console.error("❌ Error deleting draft:", err);
     showToast("ลบไม่สำเร็จ: " + err.message, "error");
+  } finally {
+    eaBusy.off(btn);
   }
 };
 
 async function submitDraftGroup(key) {
+  const btn = document.querySelector(`button[data-submit="${CSS.escape(key)}"]`);
   let rows;
-  try { rows = await fetchDraftRows(key); } catch (err) { showToast("โหลดร่างไม่สำเร็จ: " + err.message, "error"); return; }
+  try { rows = await eaBusy.run(btn, "", () => fetchDraftRows(key)); } catch (err) { showToast("โหลดร่างไม่สำเร็จ: " + err.message, "error"); return; }
   if (!rows.length) { showToast("ไม่พบร่างนี้แล้ว", "warning"); await loadDrafts(); return; }
   const bad = rows.filter((r) => !(r.claim_types || []).length || !(r.media_urls || []).length
     || ((r.claim_types || []).includes("อื่นๆ") && !String(r.detail || "").trim()));
   if (bad.length) {
-    if (confirm(`ร่างนี้ยังมี ${bad.length} รายการที่ข้อมูลไม่ครบ (ปัญหาที่พบ / รูปหลักฐาน)\n\nเปิดร่างขึ้นฟอร์มเพื่อเพิ่มข้อมูลเลยไหม?`)) window.editDraft(key);
+    if (await eaConfirm(`ร่างนี้ยังมี ${bad.length} รายการที่ข้อมูลไม่ครบ (ปัญหาที่พบ / รูปหลักฐาน)\n\nเปิดร่างขึ้นฟอร์มเพื่อเพิ่มข้อมูลเลยไหม?`, { type: "warning", okText: "เปิด" })) window.editDraft(key);
     return;
   }
-  if (!confirm(`ยืนยันส่งเคลม ${rows.length} รายการ ของ ${rows[0].customer || "-"}?\n\nส่งแล้วจะแก้ไขไม่ได้`)) return;
-  const btn = document.querySelector(`button[data-submit="${CSS.escape(key)}"]`);
+  if (!(await eaConfirm(`ยืนยันส่งเคลม ${rows.length} รายการ ของ ${rows[0].customer || "-"}?\n\nส่งแล้วจะแก้ไขไม่ได้`, { okText: "ส่งเคลม" }))) return;
   setButtonLoading(btn, true, "กำลังส่ง...");
   try {
     const { error } = await supabaseClient.from("claims")
@@ -1137,6 +1137,7 @@ async function submitDraftGroup(key) {
   } catch (err) {
     console.error("❌ Error submitting draft:", err);
     showToast("ส่งเคลมไม่สำเร็จ: " + err.message, "error");
+  } finally {
     setButtonLoading(btn, false);
   }
 }
@@ -1157,9 +1158,9 @@ function clearForm() {
   renderItems();
 }
 
-window.confirmClearClaim = function () {
+window.confirmClearClaim = async function () {
   const hasData = items.some((it) => !isBlank(it)) || document.getElementById("customer").value;
-  if (hasData && !confirm("ล้างข้อมูลที่กรอกไว้ในฟอร์มทั้งหมด?" + (editing ? "\n\n(ร่างที่บันทึกไว้ยังอยู่)" : ""))) return;
+  if (hasData && !(await eaConfirm("ล้างข้อมูลที่กรอกไว้ในฟอร์มทั้งหมด?" + (editing ? "\n\n(ร่างที่บันทึกไว้ยังอยู่)" : ""), { type: "danger", okText: "ล้าง" }))) return;
   clearForm();
 };
 

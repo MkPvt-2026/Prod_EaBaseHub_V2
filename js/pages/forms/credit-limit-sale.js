@@ -29,7 +29,7 @@ let _searchSeq = 0;
 // =====================================================
 document.addEventListener("DOMContentLoaded", async () => {
   for (let i = 0; i < 50 && typeof supabaseClient === "undefined"; i++) await new Promise((r) => setTimeout(r, 100));
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   if (typeof protectPage === "function") protectPage(ALLOWED_ROLES);
   if (!window.currentUser?.id && typeof loadCurrentUser === "function") { try { await loadCurrentUser(); } catch (e) { /* ignore */ } }
   me = await spLoadMe();
@@ -226,9 +226,9 @@ function updateStatus() {
 function hasDraft() { try { return !!localStorage.getItem(DRAFT_KEY()); } catch (e) { return false; } }
 function saveDraft() {
   const s = formSnapshot();
-  if (!s.shop && !s.request_amount && !s.reason.trim()) { alert("ยังไม่มีข้อมูลให้บันทึก"); return; }
+  if (!s.shop && !s.request_amount && !s.reason.trim()) { eaAlert("ยังไม่มีข้อมูลให้บันทึก"); return; }
   try { localStorage.setItem(DRAFT_KEY(), JSON.stringify({ ...s, updated_at: new Date().toISOString() })); }
-  catch (e) { alert("บันทึกร่างไม่สำเร็จ (พื้นที่ในเครื่องเต็มหรือถูกปิดไว้)"); return; }
+  catch (e) { eaAlert("บันทึกร่างไม่สำเร็จ (พื้นที่ในเครื่องเต็มหรือถูกปิดไว้)"); return; }
   _dirty = false; updateStatus();
   showNotification("บันทึกร่างในเครื่องแล้ว", "success");
 }
@@ -267,14 +267,14 @@ async function submitRequest() {
   if (_saving) return;
   const res = validate();
   showWarnBox(res); renderIssues("previewIssues", res);
-  if (res.errors.length) { alert("ยังส่งไม่ได้:\n• " + res.errors.join("\n• ")); return; }
+  if (res.errors.length) { eaAlert("ยังส่งไม่ได้:\n• " + res.errors.join("\n• ")); return; }
   const d = formSnapshot();
-  if (!confirm((res.warnings.length ? "มีข้อควรตรวจ:\n• " + res.warnings.join("\n• ") + "\n\n" : "") +
-    `${editingId ? "ส่งคำขอที่แก้ไขกลับ" : "ส่งคำขอ"}วงเงินชั่วคราวของ ${pickedShop.shop_name}\nยอดบิล ${fmtMoney(d.request_amount)} บาท ไปที่ฝ่ายบัญชี?`)) return;
+  if (!(await eaConfirm((res.warnings.length ? "มีข้อควรตรวจ:\n• " + res.warnings.join("\n• ") + "\n\n" : "") +
+    `${editingId ? "ส่งคำขอที่แก้ไขกลับ" : "ส่งคำขอ"}วงเงินชั่วคราวของ ${pickedShop.shop_name}\nยอดบิล ${fmtMoney(d.request_amount)} บาท ไปที่ฝ่ายบัญชี?`, { okText: "ส่งคำขอ" }))) return;
 
   _saving = true;
   const btn = document.getElementById("sendBtn");
-  btn.disabled = true;
+  eaBusy.on(btn, "กำลังส่ง...");
   try {
     const now = new Date().toISOString();
     const row = { ...rowFromForm(), status: "accounting_review", request_status: "accounting_review", updated_at: now };
@@ -296,17 +296,17 @@ async function submitRequest() {
     await loadMyRequests();
     showNotification(wasEdit ? "ส่งคำขอที่แก้ไขกลับให้ฝ่ายบัญชีแล้ว" : "ส่งคำขอถึงฝ่ายบัญชีแล้ว — ติดตามผลได้ที่ “คำขอของฉัน”", "success");
   } catch (e) {
-    alert("ส่งคำขอไม่สำเร็จ: " + e.message);
+    eaAlert("ส่งคำขอไม่สำเร็จ: " + e.message);
   } finally {
-    _saving = false; btn.disabled = false;
+    _saving = false; eaBusy.off(btn);
   }
 }
 
 // บัญชีส่งกลับ → เปิดคำขอเดิมขึ้นฟอร์มเพื่อแก้ไข (ต้องเซ็นใหม่)
-function startRevise(id) {
+async function startRevise(id) {
   const r = findRequest(id);
   if (!r || clStatus(r).key !== "revision") return;
-  if (_dirty && !confirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — แทนที่ด้วยคำขอที่ต้องแก้ไข?")) return;
+  if (_dirty && !(await eaConfirm("ข้อมูลในฟอร์มตอนนี้ยังไม่ได้บันทึก — แทนที่ด้วยคำขอที่ต้องแก้ไข?", { type: "warning", okText: "แทนที่" }))) return;
   editingId = r.id;
   applySnapshot({
     shop: r.payload?.shop || (r.shop_id ? { id: r.shop_id, shop_code: r.shop_code, shop_name: r.shop_name, province: r.province } : null),
@@ -385,7 +385,9 @@ function miniSteps(r) {
 // ยกเลิกได้เฉพาะตอนยังอยู่ขั้นบัญชี (ยังไม่ส่งต่อ)
 async function cancelRequest(id) {
   const r = findRequest(id);
-  if (!confirm(`ยกเลิกคำขอวงเงินของ ${r?.shop_name || ""}?\n(ลบออกจากระบบ ฝ่ายบัญชีจะไม่เห็นรายการนี้อีก)`)) return;
+  if (!(await eaConfirm(`ยกเลิกคำขอวงเงินของ ${r?.shop_name || ""}?\n(ลบออกจากระบบ ฝ่ายบัญชีจะไม่เห็นรายการนี้อีก)`, { type: "danger", okText: "ยกเลิกคำขอ", cancelText: "ไม่ยกเลิก" }))) return;
+  const btn = eaBusy.pressed();
+  eaBusy.on(btn);
   try {
     const { data, error } = await supabaseClient.from("approval_requests").delete()
       .eq("id", id).in("status", ["accounting_review", "pending"]).select("id");
@@ -393,7 +395,7 @@ async function cancelRequest(id) {
     if (!data || !data.length) throw new Error("คำขอนี้ถูกส่งต่อไปแล้ว หรือไม่มีสิทธิ์ยกเลิก");
     showNotification("ยกเลิกคำขอแล้ว", "success");
     await loadMyRequests();
-  } catch (e) { alert("ยกเลิกไม่สำเร็จ: " + e.message); }
+  } catch (e) { eaAlert("ยกเลิกไม่สำเร็จ: " + e.message); } finally { eaBusy.off(btn); }
 }
 
 // =====================================================
@@ -423,7 +425,7 @@ async function fullRow(id) {
   return data;
 }
 async function printRequestById(id) {
-  try { spOpenPrint(clPrintPage(clBuildDocHTML(clDocFromRow(await fullRow(id))))); } catch (e) { alert("เปิดเอกสารไม่สำเร็จ: " + e.message); }
+  try { spOpenPrint(clPrintPage(clBuildDocHTML(clDocFromRow(await fullRow(id))))); } catch (e) { eaAlert("เปิดเอกสารไม่สำเร็จ: " + e.message); }
 }
 async function openViewPopup(id) {
   let m = document.getElementById("viewPopupModal");
@@ -461,8 +463,8 @@ function resetForm() {
   _dirty = false;
   updateStatus(); showWarnBox({ errors: [], warnings: [] });
 }
-function clearForm() {
-  if ((_dirty || editingId) && !confirm("เริ่มคำขอใหม่? ข้อมูลที่ยังไม่บันทึกในฟอร์มจะหาย")) return;
+async function clearForm() {
+  if ((_dirty || editingId) && !(await eaConfirm("เริ่มคำขอใหม่? ข้อมูลที่ยังไม่บันทึกในฟอร์มจะหาย", { type: "warning", okText: "เริ่มใหม่" }))) return;
   try { localStorage.removeItem(DRAFT_KEY()); } catch (e) { /* ignore */ }
   resetForm();
   window.scrollTo({ top: 0, behavior: "smooth" });

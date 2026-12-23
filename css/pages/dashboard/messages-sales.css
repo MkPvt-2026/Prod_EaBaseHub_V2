@@ -1,0 +1,26 @@
+/* ประกาศ (messages-New.html) สำหรับเซล: พื้นสว่าง + เมนูซ้ายสีเขียว (sales-rail) · 23 ธ.ค. 69
+   ใช้เฉพาะเมื่อมีเมนูซ้ายของเซล (html.sr-on) · ตำแหน่งอื่นหน้าตาเดิม */
+html.sr-on, html.sr-on body{background:#f3f5f9 !important;color:#1f2937 !important}
+html.sr-on body::before, html.sr-on body::after{display:none !important}
+html.sr-on header{background:transparent !important;border:0 !important;backdrop-filter:none !important;padding:18px 24px 6px !important;position:static !important}
+html.sr-on .back-btn{display:none !important}
+html.sr-on .h-title{font-size:22px !important;color:#1f2937 !important;font-weight:600 !important}
+html.sr-on .mark-btn{background:#fff !important;border:1px solid #e5e7eb !important;color:#15803d !important;border-radius:12px !important;padding:8px 14px !important}
+html.sr-on .container{max-width:900px !important;padding:6px 24px 24px !important}
+html.sr-on .tab{background:#fff !important;border:1px solid #e5e7eb !important;color:#4b5563 !important}
+html.sr-on .tab.active{background:#15803d !important;border-color:#15803d !important;color:#fff !important}
+html.sr-on .sec-lbl{color:#6b7280 !important}
+html.sr-on .msg-card{background:#fff !important;border:1px solid #e5e7eb !important;box-shadow:none !important}
+html.sr-on .msg-card::before{display:none !important}
+html.sr-on .msg-card.unread{border-color:#bbf7d0 !important;background:#fbfffc !important}
+html.sr-on .msg-icon{background:#f0fdf4 !important;color:#15803d !important}
+html.sr-on .msg-subject{color:#111827 !important}
+html.sr-on .msg-card:not(.unread) .msg-subject{color:#374151 !important}
+html.sr-on .udot{background:#16a34a !important}
+html.sr-on .msg-preview, html.sr-on .msg-time{color:#6b7280 !important}
+html.sr-on .tag{background:#f1f5f9 !important;color:#475569 !important;border:0 !important}
+html.sr-on .tag-pinned{background:#fef3c7 !important;color:#b45309 !important}
+html.sr-on body, html.sr-on body :not(.material-symbols-outlined){font-family:Kanit,sans-serif}
+html.sr-on .msg-icon{display:grid !important;place-items:center !important}
+html.sr-on .msg-icon .material-symbols-outlined{font-size:22px}
+@media (min-width:768px){html.sr-on header, html.sr-on .container{margin-left:104px !important}}

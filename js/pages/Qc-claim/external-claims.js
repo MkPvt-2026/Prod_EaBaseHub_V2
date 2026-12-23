@@ -1393,7 +1393,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const ready = await waitForSupabase();
     if (!ready) {
-      alert("ไม่สามารถเชื่อมต่อ Supabase ได้");
+      eaAlert("ไม่สามารถเชื่อมต่อ Supabase ได้");
       return;
     }
 

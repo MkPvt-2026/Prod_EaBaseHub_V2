@@ -1322,7 +1322,7 @@ async function openCeoModalLegacy(rowId) {
       console.error("load claim detail error:", error);
       if (typeof showToast === "function")
         showToast("โหลดรายละเอียดเคลมไม่สำเร็จ", "danger");
-      else alert("โหลดรายละเอียดเคลมไม่สำเร็จ");
+      else eaAlert("โหลดรายละเอียดเคลมไม่สำเร็จ");
       return;
     }
 
@@ -1371,7 +1371,7 @@ async function saveExecDecision() {
   if (!currentExecClaim) return;
 
   if (isFinalized(currentExecClaim)) {
-    alert("รายการนี้ผ่านการพิจารณาแล้ว ไม่สามารถบันทึกซ้ำได้");
+    eaAlert("รายการนี้ผ่านการพิจารณาแล้ว ไม่สามารถบันทึกซ้ำได้");
     return;
   }
 
@@ -1379,13 +1379,13 @@ async function saveExecDecision() {
     "input[name='execDecision']:checked"
   );
   if (!decisionEl) {
-    alert("กรุณาเลือกผลการพิจารณา (อนุมัติ / ปฏิเสธ)");
+    eaAlert("กรุณาเลือกผลการพิจารณา (อนุมัติ / ปฏิเสธ)");
     return;
   }
 
   const decision = decisionEl.value;
   if (!["approved", "rejected"].includes(decision)) {
-    alert("ค่าผลการพิจารณาไม่ถูกต้อง");
+    eaAlert("ค่าผลการพิจารณาไม่ถูกต้อง");
     return;
   }
 
@@ -1393,26 +1393,26 @@ async function saveExecDecision() {
     document.getElementById("execComment")?.value.trim() || "";
 
   if (decision === "rejected" && !comment) {
-    alert("กรุณาระบุเหตุผลในการปฏิเสธ");
+    eaAlert("กรุณาระบุเหตุผลในการปฏิเสธ");
     document.getElementById("execComment")?.focus();
     return;
   }
 
   if (!hasExecSignature()) {
-    alert("กรุณาเซ็นชื่อก่อนบันทึกผลการพิจารณา");
+    eaAlert("กรุณาเซ็นชื่อก่อนบันทึกผลการพิจารณา");
     return;
   }
 
   const signatureData = getExecSignatureData();
   if (!signatureData) {
-    alert("ไม่สามารถบันทึกลายเซ็นได้ กรุณาเซ็นใหม่อีกครั้ง");
+    eaAlert("ไม่สามารถบันทึกลายเซ็นได้ กรุณาเซ็นใหม่อีกครั้ง");
     return;
   }
 
   if (
-    !confirm(
-      `ยืนยันการ${decision === "approved" ? "อนุมัติ" : "ปฏิเสธ"}รายการนี้?`
-    )
+    !(await eaConfirm(
+      `ยืนยันการ${decision === "approved" ? "อนุมัติ" : "ปฏิเสธ"}รายการนี้?`, { okText: "ยืนยัน" }
+    ))
   )
     return;
 
@@ -1519,7 +1519,7 @@ async function saveExecDecision() {
     if (typeof showToast === "function") {
       showToast("บันทึกผลการพิจารณาเรียบร้อย", "success");
     } else {
-      alert("✅ บันทึกผลการพิจารณาเรียบร้อย");
+      eaAlert("✅ บันทึกผลการพิจารณาเรียบร้อย");
     }
 
     openApprovalDocument(finalDocumentRow);
@@ -1527,7 +1527,7 @@ async function saveExecDecision() {
     await loadExecClaims();
   } catch (e) {
     console.error("[CEO] saveExecDecision error:", e);
-    alert("บันทึกไม่สำเร็จ:\n\n" + (e.message || e));
+    eaAlert("บันทึกไม่สำเร็จ:\n\n" + (e.message || e));
   } finally {
     if (saveBtn) {
       saveBtn.disabled = false;
@@ -1780,7 +1780,7 @@ async function openApprovalDocument(row) {
 
   const win = window.open("", "_blank");
   if (!win) {
-    alert("เบราว์เซอร์บล็อก popup กรุณาอนุญาต popup ก่อนเปิดเอกสาร");
+    eaAlert("เบราว์เซอร์บล็อก popup กรุณาอนุญาต popup ก่อนเปิดเอกสาร");
     return;
   }
 
@@ -1828,7 +1828,7 @@ function downloadApprovalDocument(row) {
 
   const win = window.open("", "_blank");
   if (!win) {
-    alert("เบราว์เซอร์บล็อก popup กรุณาอนุญาต popup");
+    eaAlert("เบราว์เซอร์บล็อก popup กรุณาอนุญาต popup");
     return;
   }
 
@@ -1894,7 +1894,7 @@ async function shareApprovalDocument(row) {
         text: `เอกสารอนุมัติ ${getApprovalDocNo(row)}`,
       });
       if (window.showToast) window.showToast("แชร์เอกสารเรียบร้อย", "success");
-      else alert("แชร์เอกสารเรียบร้อย");
+      else eaAlert("แชร์เอกสารเรียบร้อย");
       return;
     }
 
@@ -1909,7 +1909,7 @@ async function shareApprovalDocument(row) {
     openApprovalDocument(row);
   } catch (e) {
     console.error("[CEO] shareApprovalDocument error:", e);
-    alert("แชร์เอกสารไม่สำเร็จ (อาจไม่รองรับในเบราว์เซอร์นี้)");
+    eaAlert("แชร์เอกสารไม่สำเร็จ (อาจไม่รองรับในเบราว์เซอร์นี้)");
   }
 }
 
@@ -1918,7 +1918,7 @@ async function shareApprovalDocument(row) {
 ================================================================ */
 function exportExecExcel() {
   if (!filteredExecClaims || filteredExecClaims.length === 0) {
-    alert("ไม่มีข้อมูลที่จะ export");
+    eaAlert("ไม่มีข้อมูลที่จะ export");
     return;
   }
 

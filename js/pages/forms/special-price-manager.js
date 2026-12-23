@@ -22,7 +22,7 @@ let _selectedId = null;
 let _deciding = false;
 
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   try { if (typeof protectPage === "function") await protectPage(MGR_ROLES); } catch (e) { console.error(e); return; }
   if (!window.currentUser?.id && typeof loadCurrentUser === "function") { try { await loadCurrentUser(); } catch (e) { /* ignore */ } }
   me = await spLoadMe();
@@ -118,8 +118,8 @@ function selectRequest(id) {
   location.href = `/pages/forms/special-price-manager-doc.html?id=${encodeURIComponent(id)}`;
 }
 // แผงรายละเอียดเดิม (ไม่ได้ใช้จากรายการแล้ว)
-function selectRequestInline(id) {
-  if (String(id) !== String(_selectedId) && hasUnsavedDecision() && !confirm("ความเห็น/ลายเซ็นที่กรอกไว้จะหาย — เปิดคำขออื่น?")) return;
+async function selectRequestInline(id) {
+  if (String(id) !== String(_selectedId) && hasUnsavedDecision() && !(await eaConfirm("ความเห็น/ลายเซ็นที่กรอกไว้จะหาย — เปิดคำขออื่น?", { type: "warning", okText: "เปิด" }))) return;
   _selectedId = id;
   document.getElementById("mgrComment").value = "";
   document.querySelectorAll("#queueList .fp-item").forEach((el) => el.classList.toggle("is-active", el.id === `q-${id}`));
@@ -183,14 +183,14 @@ async function decide(decision) {
   if (_deciding) return;
   const r = findReq(_selectedId), d = DECISION[decision];
   if (!r || !d) return;
-  if (bucketOf(r) !== "waiting") { alert("คำขอนี้ถูกพิจารณาไปแล้ว"); return; }
-  if (r.request_by === me.id) { alert("ไม่สามารถพิจารณาคำขอของตัวเองได้"); return; }
+  if (bucketOf(r) !== "waiting") { eaAlert("คำขอนี้ถูกพิจารณาไปแล้ว"); return; }
+  if (r.request_by === me.id) { eaAlert("ไม่สามารถพิจารณาคำขอของตัวเองได้"); return; }
   const comment = document.getElementById("mgrComment").value.trim();
-  if (decision !== "approved" && comment.length < 5) { alert("กรุณาเขียนความเห็น (อย่างน้อย 5 ตัวอักษร) เพื่อให้ผู้ขอรู้ว่าต้องแก้อะไร"); document.getElementById("mgrComment").focus(); return; }
+  if (decision !== "approved" && comment.length < 5) { eaAlert("กรุณาเขียนความเห็น (อย่างน้อย 5 ตัวอักษร) เพื่อให้ผู้ขอรู้ว่าต้องแก้อะไร"); document.getElementById("mgrComment").focus(); return; }
   const signature = mgrSig.get();
-  if (decision !== "request_more_info" && !signature) { alert("กรุณาเซ็นชื่อก่อนบันทึกผล"); return; }
+  if (decision !== "request_more_info" && !signature) { eaAlert("กรุณาเซ็นชื่อก่อนบันทึกผล"); return; }
   const t = totalsOf(itemsOf(r));
-  if (!confirm(`${r.shop_name} · ${t.count} รายการ · ส่วนต่าง ${fmtMoney(t.diff)} บาท (${fmtPct(t.pct)})\n\n${d.ask}`)) return;
+  if (!(await eaConfirm(`${r.shop_name} · ${t.count} รายการ · ส่วนต่าง ${fmtMoney(t.diff)} บาท (${fmtPct(t.pct)})\n\n${d.ask}`, { okText: "ยืนยัน" }))) return;
 
   _deciding = true;
   const btns = [...document.querySelectorAll(".spm-actions button")];
@@ -214,7 +214,7 @@ async function decide(decision) {
     showNotification(decision === "approved" ? "อนุมัติแล้ว — ส่งต่อผู้บริหารเรียบร้อย" : `บันทึกผล “${d.word}” แล้ว`, "success");
     await loadQueue();
   } catch (e) {
-    alert("บันทึกไม่สำเร็จ: " + e.message);
+    eaAlert("บันทึกไม่สำเร็จ: " + e.message);
   } finally {
     _deciding = false;
     btns.forEach((b) => { b.disabled = false; });

@@ -161,6 +161,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
 <!-- Core -->
+<script src="/js/core/confirm-dialog.js"></script>
 <script src="/js/core/supabaseClient.js"></script>
 <script src="/js/core/userService.js"></script>
 <script src="/js/core/roleConfig.js"></script>
@@ -321,7 +322,7 @@ async function previewFile() {
     const rows = XLSX.utils.sheet_to_json(sheet);
 
     if (!rows.length) {
-      alert('ไฟล์ไม่มีข้อมูล');
+      eaAlert('ไฟล์ไม่มีข้อมูล');
       return;
     }
 
@@ -349,7 +350,7 @@ async function previewFile() {
       log(`ช่วงวันที่: ${fmtDate(minDate)} ถึง ${fmtDate(maxDate)}`);
     }
   } catch (err) {
-    alert('อ่านไฟล์ไม่ได้: ' + (err.message || err));
+    eaAlert('อ่านไฟล์ไม่ได้: ' + (err.message || err));
     console.error(err);
   }
 }
@@ -454,7 +455,7 @@ function mapRow(row, mode, filename) {
 // ======================================================
 async function startImport() {
   if (!previewData) {
-    alert('กรุณาเลือกไฟล์ก่อน');
+    eaAlert('กรุณาเลือกไฟล์ก่อน');
     return;
   }
 
@@ -464,12 +465,12 @@ async function startImport() {
 
   // Confirm ก่อนทำงานที่อันตราย
   if (strategy === 'replace_all') {
-    if (!confirm('⚠️ ยืนยันการลบข้อมูลทั้งหมด? (ไม่สามารถย้อนกลับได้)')) {
+    if (!(await eaConfirm('⚠️ ยืนยันการลบข้อมูลทั้งหมด? (ไม่สามารถย้อนกลับได้)', { type: "danger", okText: "ลบ" }))) {
       log('ยกเลิกการ import');
       return;
     }
   } else if (strategy === 'replace_range') {
-    if (!confirm(`จะลบข้อมูลในช่วง ${fmtDate(minDate)} ถึง ${fmtDate(maxDate)} แล้ว insert ใหม่ ยืนยันหรือไม่?`)) {
+    if (!(await eaConfirm(`จะลบข้อมูลในช่วง ${fmtDate(minDate)} ถึง ${fmtDate(maxDate)} แล้ว insert ใหม่ ยืนยันหรือไม่?`, { type: "danger", okText: "ลบ" }))) {
       log('ยกเลิกการ import');
       return;
     }

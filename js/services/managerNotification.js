@@ -787,20 +787,20 @@ var NotificationCenter = window.NotificationCenter || {
     this.setTeamFilter('follow');
   },
 
-  contactSales(salesId, email) {
+  async contactSales(salesId, email) {
     if (email) {
-      if (confirm(`ส่งอีเมลถึง ${email}?`)) {
+      if (await eaConfirm(`ส่งอีเมลถึง ${email}?`, { okText: "ส่งอีเมล" })) {
         window.location.href = `mailto:${email}?subject=ติดตามรายงานประจำสัปดาห์`;
       }
     } else {
-      alert('ไม่พบอีเมลของเซลล์คนนี้');
+      eaAlert('ไม่พบอีเมลของเซลล์คนนี้');
     }
   },
 
   contactInactiveSales() {
     const inactiveSales = this.getInactiveSales();
     if (inactiveSales.length === 0) {
-      alert('ไม่มีเซลล์ที่ต้องติดตาม');
+      eaAlert('ไม่มีเซลล์ที่ต้องติดตาม');
       return;
     }
 
@@ -809,7 +809,7 @@ var NotificationCenter = window.NotificationCenter || {
   },
 
   async exportWeeklyReport() {
-    alert('กำลังเตรียมรายงานสรุปรายสัปดาห์...\n\n(ฟีเจอร์นี้จะพร้อมใช้งานเร็วๆ นี้)');
+    eaAlert('กำลังเตรียมรายงานสรุปรายสัปดาห์...\n\n(ฟีเจอร์นี้จะพร้อมใช้งานเร็วๆ นี้)');
   },
 
   // ─────────────────────────────────────

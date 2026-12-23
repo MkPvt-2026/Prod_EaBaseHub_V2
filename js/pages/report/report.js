@@ -1,5 +1,6 @@
 // =====================================================
-// report.js  v7.0 (ธ.ค. 2569) — หน้าเขียนรายงานเยี่ยมร้านแบบใหม่
+// report.js  v7.2 (23 ธ.ค. 69: หน้าต่างรายละเอียดรายงาน 2 ฝั่ง + เปิดไปที่ความคิดเห็นจากแจ้งเตือน)
+// เดิม v7.0 (ธ.ค. 2569) — หน้าเขียนรายงานเยี่ยมร้านแบบใหม่
 // - วันที่ / ผลการเยี่ยม เป็นปุ่มแตะ
 // - เลือกจังหวัด (จำไว้ให้) → เลือกร้าน (บอกร้านที่ทำแล้ววันนี้ กันกรอกซ้ำ)
 // - แตะหมวด → แตะสินค้า, เลือกขนาด/สีในแถวสินค้า, ใช้สินค้าชุดเดิมจากครั้งก่อน
@@ -807,10 +808,10 @@ function newPicked(productId, attributes) {
   };
 }
 
-function toggleProduct(productId) {
+async function toggleProduct(productId) {
   const same = selectedProducts.filter((p) => String(p.product_id) === String(productId));
   if (same.length) {
-    if (same.length > 1 && !confirm(`เอา “${productsMap[productId] || ""}” ออกทั้ง ${same.length} แบบ?`)) return;
+    if (same.length > 1 && !(await eaConfirm(`เอา “${productsMap[productId] || ""}” ออกทั้ง ${same.length} แบบ?`, { type: "warning", okText: "เอาออก" }))) return;
     selectedProducts = selectedProducts.filter((p) => String(p.product_id) !== String(productId));
   } else {
     selectedProducts.push(newPicked(productId));
@@ -1072,7 +1073,7 @@ function scrollToIssue() {
 // =====================================================
 // SAVE DRAFT → localStorage
 // =====================================================
-function saveDraft(opts = {}) {
+async function saveDraft(opts = {}) {
   const data = collectFormData();
   if (!data.report_date) {
     showToast("กรุณาเลือกวันที่เข้าเยี่ยม");
@@ -1104,7 +1105,7 @@ function saveDraft(opts = {}) {
   let drafts = getDrafts();
   const wasEditing = !!editingDraftId && drafts.some((x) => x.id === editingDraftId);
   if (!wasEditing && shopDayStatus(data.shop_id).done) {
-    if (!confirm(`“${shopsMap[data.shop_id] || "ร้านนี้"}” มีรายงาน${reportDateWord()}อยู่แล้ว\nยังต้องการบันทึกเพิ่มอีกรายการใช่ไหม?`)) return false;
+    if (!(await eaConfirm(`“${shopsMap[data.shop_id] || "ร้านนี้"}” มีรายงาน${reportDateWord()}อยู่แล้ว\nยังต้องการบันทึกเพิ่มอีกรายการใช่ไหม?`, { type: "warning", okText: "บันทึกเพิ่ม" }))) return false;
   }
   if (wasEditing) {
     drafts = drafts.map((x) => (x.id === editingDraftId ? { ...x, ...data, saved_at: new Date().toISOString() } : x));
@@ -1151,10 +1152,10 @@ function cancelEditDraft() {
   showToast("ยกเลิกการแก้ไข — ร่างเดิมยังอยู่");
 }
 
-function confirmClearForm() {
+async function confirmClearForm() {
   const d = collectFormData();
   const hasData = d.shop_id || d.note || d.product_interest || d.products.length;
-  if (hasData && !confirm("ล้างข้อมูลที่กรอกไว้ในฟอร์ม?")) return;
+  if (hasData && !(await eaConfirm("ล้างข้อมูลที่กรอกไว้ในฟอร์ม?", { type: "danger", okText: "ล้าง" }))) return;
   setEditingDraft(null);
   clearForm();
 }
@@ -1204,8 +1205,8 @@ async function editDraftToForm(draftId) {
 // =====================================================
 // DELETE DRAFT
 // =====================================================
-function deleteDraft(draftId) {
-  if (!confirm("ลบร่างนี้? (ลบแล้วกู้คืนไม่ได้)")) return;
+async function deleteDraft(draftId) {
+  if (!(await eaConfirm("ลบร่างนี้? (ลบแล้วกู้คืนไม่ได้)", { type: "danger", okText: "ลบ" }))) return;
   saveDraftsToStorage(getDrafts().filter((x) => x.id !== draftId));
   if (editingDraftId === draftId) {
     setEditingDraft(null);
@@ -1296,7 +1297,7 @@ async function submitOneDraft(draftId) {
   if (!d) return;
 
   if (!d.shop_id) {
-    alert("ต้องเลือกร้านค้า");
+    eaAlert("ต้องเลือกร้านค้า");
     return;
   }
 
@@ -1305,7 +1306,7 @@ async function submitOneDraft(draftId) {
       data: { session },
     } = await supabaseClient.auth.getSession();
     if (!session) {
-      alert("Session หมดอายุ กรุณาล็อกอินใหม่");
+      eaAlert("Session หมดอายุ กรุณาล็อกอินใหม่");
       return;
     }
 
@@ -1326,7 +1327,7 @@ async function submitOneDraft(draftId) {
     await loadSubmittedReports();
   } catch (e) {
     console.error("submitOneDraft", e);
-    alert("ส่งไม่สำเร็จ: " + e.message);
+    eaAlert("ส่งไม่สำเร็จ: " + e.message);
   }
 }
 // =====================================================
@@ -1407,17 +1408,19 @@ async function recordSuggestions(insertedRows, saleId) {
 // =====================================================
 // SUBMIT ALL DRAFTS
 // =====================================================
+let isSubmittingAll = false;
 async function submitAllDrafts() {
+  if (isSubmittingAll) return; // กันกดส่งซ้ำ
   // ร้านที่กรอกอยู่แต่ยังไม่ได้บันทึก → ถามว่าจะบันทึกแล้วส่งรวมกันไหม
   const pending = collectFormData();
   if (pending.shop_id) {
     const name = shopsMap[pending.shop_id] || "ร้านที่กรอกอยู่";
-    if (!confirm(`“${name}” ที่กรอกอยู่ยังไม่ได้บันทึก\nกด OK เพื่อบันทึกแล้วส่งรวมกัน หรือ Cancel เพื่อกลับไปกรอกต่อ`)) return;
-    if (!saveDraft({ silent: true })) return;
+    if (!(await eaConfirm(`“${name}” ที่กรอกอยู่ยังไม่ได้บันทึก\nต้องการบันทึกแล้วส่งรวมกันเลยไหม?`, { okText: "บันทึกแล้วส่งรวมกัน", cancelText: "กลับไปกรอกต่อ" }))) return;
+    if (!(await saveDraft({ silent: true }))) return;
   }
   const drafts = getDrafts();
   if (!drafts.length) {
-    alert("ไม่มีร่างที่รอส่ง");
+    eaAlert("ไม่มีร่างที่รอส่ง");
     return;
   }
 
@@ -1426,24 +1429,27 @@ async function submitAllDrafts() {
     (d) => !d.shop_id || (!d.no_product && !d.products?.length),
   );
   if (incomplete.length) {
-    alert(
+    eaAlert(
       `มี ${incomplete.length} ร่างที่ข้อมูลยังไม่ครบ (มีป้าย "ข้อมูลไม่ครบ")\nกด "แก้ไข" แล้วเลือกร้านค้า และเพิ่มสินค้า (หรือเปิด "ร้านนี้ยังไม่มีสินค้าของเรา")`,
     );
     return;
   }
   if (
-    !confirm(
-      `ยืนยันส่งรายงาน ${drafts.length} รายการ?\nรายงานที่ส่งแล้วจะไม่สามารถแก้ไขได้`,
-    )
+    !(await eaConfirm(
+      `ยืนยันส่งรายงาน ${drafts.length} รายการ?\nรายงานที่ส่งแล้วจะไม่สามารถแก้ไขได้`, { okText: "ส่งรายงาน" },
+    ))
   )
     return;
 
+  const btn = document.getElementById("submitAllBtn");
+  isSubmittingAll = true;
+  eaBusy.on(btn, "กำลังส่ง...");
   try {
     const {
       data: { session },
     } = await supabaseClient.auth.getSession();
     if (!session) {
-      alert("Session หมดอายุ");
+      eaAlert("Session หมดอายุ\nกรุณาเข้าสู่ระบบใหม่ ร่างที่บันทึกไว้ยังอยู่");
       return;
     }
 
@@ -1464,7 +1470,10 @@ async function submitAllDrafts() {
     await loadSubmittedReports();
   } catch (e) {
     console.error("submitAllDrafts", e);
-    alert("เกิดข้อผิดพลาด: " + e.message);
+    eaAlert("ส่งรายงานไม่สำเร็จ: " + e.message);
+  } finally {
+    isSubmittingAll = false;
+    eaBusy.off(btn);
   }
 }
 
@@ -1712,85 +1721,7 @@ async function renderSubmittedTable() {
 // =====================================================
 // VIEW SUBMITTED — + mark as read
 // =====================================================
-async function handleView(id) {
-  // หา row ที่กด แล้วหา group ที่มัน belong อยู่
-  const clicked = submittedReports.find((x) => x.id === id);
-  if (!clicked) return;
-  currentViewReportId = id;
 
-  // หาทุก row ใน group เดียวกัน
-  const groupRows = submittedReports.filter(
-    (r) =>
-      r.shop_id === clicked.shop_id &&
-      r.report_date === clicked.report_date &&
-      r.sale_id === clicked.sale_id,
-  );
-
-  const r = clicked; // ใช้ clicked เป็นตัวแทนสำหรับ field ที่ shared
-  const ackAny = groupRows.some((x) => x.manager_acknowledged);
-
-  document.getElementById("modalTitle").innerText = "รายละเอียดรายงาน";
-  const set = (eid, v) => {
-    const el = document.getElementById(eid);
-    if (el) el.innerText = v || "—";
-  };
-  set("m-date", formatDate(r.submitted_at || r.report_date));
-  set("m-store", shopsMap[r.shop_id] || "—");
-  set("m-source", r.source || "—");
-  set("m-status", ackAny ? "ส่งแล้ว • ผู้บริหารอ่านแล้ว" : "ส่งแล้ว");
-  set("m-product-interest", r.product_interest || "—");
-
-  // แสดงสินค้าทุกตัวใน group
-  const prodEl = document.getElementById("m-product");
-  const attrEl = document.getElementById("m-attributes");
-  const productsWithId = groupRows.filter((x) => x.product_id);
-
-  if (productsWithId.length === 0) {
-    if (prodEl) prodEl.innerText = "—";
-    if (attrEl) attrEl.innerHTML = "";
-  } else if (productsWithId.length === 1) {
-    // สินค้าเดียว — แสดงแบบเดิม
-    if (prodEl)
-      prodEl.innerText = productsMap[productsWithId[0].product_id] || "—";
-    if (attrEl)
-      attrEl.innerHTML = await formatAttributesBlock(
-        productsWithId[0].attributes,
-      );
-  } else {
-    // หลายสินค้า — แสดงเป็นลิสต์
-    if (prodEl) prodEl.innerText = `${productsWithId.length} รายการ`;
-    if (attrEl) {
-      let html = "";
-      for (const row of productsWithId) {
-        const name = productsMap[row.product_id] || "—";
-        const attrBlock = await formatAttributesBlock(row.attributes);
-        html += `
-          <div style="background:#f8fafc;border-radius:6px;padding:8px 10px;margin-bottom:6px;border-left:3px solid #f0ad4e;">
-            <div style="font-weight:600;font-size:13px;margin-bottom:4px;">${escapeHtml(name)}</div>
-            ${attrBlock || '<div style="color:#aaa;font-size:12px;">ไม่มี attribute</div>'}
-          </div>`;
-      }
-      attrEl.innerHTML = html;
-    }
-  }
-
-  const noteEl = document.getElementById("m-note");
-  if (noteEl) {
-    noteEl.value = r.note || "";
-    noteEl.disabled = true;
-  }
-
-  const saveBtn = document.getElementById("saveEditBtn");
-  if (saveBtn) saveBtn.style.display = "none";
-
-  // โหลด comment ของทุก id ใน group
-  await loadManagerCommentsForGroup(groupRows.map((x) => x.id));
-
-  // Mark ทุก id ใน group ว่าอ่านแล้ว
-  groupRows.forEach((x) => markCommentsAsRead(x.id));
-
-  openModal();
-}
 
 // =====================================================
 // ROLE BADGE HELPER — แสดง role ของผู้ comment
@@ -2006,137 +1937,14 @@ const displayName = profile?.display_name || "ผู้ใช้";
   }
 }
 
-function openModal() {
-  const m = document.getElementById("reportModal");
-  if (m) {
-    m.style.display = "flex";
-    document.body.style.overflow = "hidden";
-  }
-}
-function closeModal() {
-  const m = document.getElementById("reportModal");
-  if (m) {
-    m.style.display = "none";
-    document.body.style.overflow = "";
-  }
-}
-
-function renderCommentText(rawText) {
-  const text = String(rawText || "");
-
-  if (!text.startsWith("↳ ตอบกลับ ")) {
-    return `<div style="font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word;">${escapeHtml(text)}</div>`;
-  }
-
-  const lines = text.split("\n");
-  const replyLine = lines[0] || "";
-  const mainText = lines.slice(1).join("\n");
-
-  return `
-    <div style="
-      margin-bottom:6px;
-      padding:6px 8px;
-      border-left:3px solid #94a3b8;
-      background:#f8fafc;
-      border-radius:6px;
-      font-size:12px;
-      color:#64748b;
-    ">
-      ${escapeHtml(replyLine)}
-    </div>
-
-    <div style="font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word;">
-      ${escapeHtml(mainText)}
-    </div>
-  `;
-}
 
 
 
-async function loadManagerCommentsForGroup(reportIds) {
-  const container = document.getElementById("m-manager-comments");
-  if (!container) return;
 
-  try {
-    const { data } = await supabaseClient
-      .from("report_comments")
-      .select(
-        `
-  id,
-  report_id,
-  manager_id,
-  comment,
-  created_at,
-  profiles:manager_id (
-    display_name,
-    role
-  )
-`,
-      )
-      .in("report_id", reportIds)
-      .order("created_at", { ascending: true });
 
-    if (!data?.length) {
-      container.innerHTML = `<div style="color:#aaa;font-size:12px;padding:4px 0;">ยังไม่มี comment</div>`;
-      return;
-    }
 
-    const reads = getCommentReads();
 
-    container.innerHTML = data
-      .map((c) => {
-        const profile = Array.isArray(c.profiles)
-  ? c.profiles[0]
-  : c.profiles;
 
-const role = profile?.role || "user";
-const displayName = profile?.display_name || "ผู้ใช้";
-        const lastRead = reads[c.report_id]
-          ? new Date(reads[c.report_id])
-          : null;
-        const isNew = lastRead ? new Date(c.created_at) > lastRead : true;
-
-        const style = getCommentRoleStyle(role);
-
-        const roleBadge = `
-        <span style="display:inline-flex;align-items:center;gap:3px;background:${style.badgeGrad};
-          color:#fff;font-size:10px;padding:2px 8px;border-radius:10px;margin-left:6px;
-          font-weight:500;white-space:nowrap;">
-          <span class="material-symbols-outlined" style="font-size:12px;">${style.icon}</span>
-          ${style.label}
-        </span>`;
-
-        const newBadge = isNew
-          ? '<span style="background:#ef4444;color:#fff;font-size:9px;padding:2px 6px;border-radius:8px;margin-left:6px;font-weight:600;">ใหม่</span>'
-          : "";
-
-        return `
-        <div style="background:${style.bgColor};border-left:3px solid ${style.borderColor};
-          border-radius:6px;padding:8px 10px;margin-bottom:6px;
-          ${isNew ? "box-shadow:0 0 0 2px rgba(239,68,68,0.15);" : ""}">
-          <div style="font-size:11px;color:#555;margin-bottom:3px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
-            <strong>${escapeHtml(displayName)}</strong>
-            ${roleBadge}
-            ${newBadge}
-            <span style="color:#999;margin-left:auto;">${formatDateTime(c.created_at)}</span>
-          </div>
-          <div style="font-size:13px;color:#333;white-space:pre-wrap;word-break:break-word;">${renderCommentText(c.comment)}</div>
-
-<div style="display:flex;justify-content:flex-end;margin-top:6px;">
-  <button type="button"
-    onclick="startReplyComment('${c.report_id}', '${escapeJs(displayName)}', '${role}', '${escapeJs(c.comment)}')"
-    style="border:0;background:rgba(255,255,255,.8);padding:4px 10px;border-radius:12px;font-size:11px;cursor:pointer;color:#0f766e;">
-    ตอบกลับ
-  </button>
-</div>
-        </div>`;
-      })
-      .join("");
-  } catch (e) {
-    console.error("loadManagerCommentsForGroup error:", e);
-    container.innerHTML = "";
-  }
-}
 
 // =====================================================
 // FORM HELPERS
@@ -2340,11 +2148,11 @@ function setupEventListeners() {
 // =====================================================
 function exportData(type) {
   if (type !== "csv") {
-    alert("ฟีเจอร์นี้กำลังพัฒนา");
+    eaAlert("ฟีเจอร์นี้กำลังพัฒนา");
     return;
   }
   if (!submittedReports.length) {
-    alert("ไม่มีข้อมูล");
+    eaAlert("ไม่มีข้อมูล");
     return;
   }
   const headers = [
@@ -2466,151 +2274,11 @@ function escapeJs(str) {
 
 
 
-function startReplyComment(reportId, displayName, role = "user", replyText = "") {
-  console.log("reply target:", { reportId, displayName, role, replyText });
 
-  currentReplyReportId = reportId;
-  currentReplyName = displayName || "ผู้ใช้";
-  currentReplyToText = replyText || "";
 
-  const box = document.getElementById("commentReplyBox");
-  const target = document.getElementById("replyTargetText");
-  const text = document.getElementById("replyCommentText");
 
-  const style = getCommentRoleStyle(role);
 
-  if (box) box.style.display = "block";
 
-  if (target) {
-    target.innerHTML = `
-      <div style="
-        font-size:12px;
-        color:#64748b;
-        margin-bottom:6px;
-      ">
-        กำลังตอบกลับ
-      </div>
-
-      <div style="
-        display:flex;
-        align-items:center;
-        gap:8px;
-        flex-wrap:wrap;
-      ">
-        <span class="reply-role-name" style="
-  background:${style.badgeGrad};
-          color:#fff;
-          padding:3px 10px;
-          border-radius:999px;
-          font-size:11px;
-          font-weight:600;
-        ">
-          ${style.label}
-        </span>
-
-        <strong>
-          ${escapeHtml(currentReplyName)}
-        </strong>
-      </div>
-
-      <div style="
-        margin-top:8px;
-        padding:8px 10px;
-        border-left:3px solid #cbd5e1;
-        background:#f8fafc;
-        border-radius:6px;
-        color:#475569;
-        font-size:12px;
-      ">
-        ${escapeHtml(currentReplyToText).slice(0, 80)}
-      </div>
-    `;
-  }
-
-  if (text) {
-    text.value = "";
-    text.focus();
-  }
-}
-
-function cancelReplyComment() {
-  currentReplyReportId = null;
-  currentReplyName = "";
-
-  const box = document.getElementById("commentReplyBox");
-  const text = document.getElementById("replyCommentText");
-
-  if (box) box.style.display = "none";
-  if (text) text.value = "";
-}
-
-async function submitReplyComment() {
-  if (isSubmittingReply) return; // กันกดเบิ้ล
-
-  const text = document.getElementById("replyCommentText");
-  const comment = text?.value?.trim();
-
-  if (!currentReplyReportId) {
-    showToast("ไม่พบรายการที่จะตอบกลับ");
-    return;
-  }
-
-  if (!comment) {
-    showToast("กรุณาพิมพ์ข้อความก่อนส่ง");
-    return;
-  }
-
-  isSubmittingReply = true;
-
-  const submitBtn = document.querySelector("#commentReplyBox button:last-child");
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.textContent = "กำลังส่ง...";
-  }
-
-  try {
-    const {
-      data: { session },
-    } = await supabaseClient.auth.getSession();
-
-    if (!session) {
-      alert("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
-      return;
-    }
-
-   const replyRoleBadge = document.querySelector("#replyTargetText .reply-role-name");
-
-const replyRole =
-  replyRoleBadge?.textContent?.trim() || "ผู้ใช้";
-
-const finalComment = currentReplyToText
-  ? `↳ ตอบกลับ ${replyRole}: ${currentReplyToText}\n${comment}`
-  : comment;
-
-const { error } = await supabaseClient.from("report_comments").insert({
-  report_id: currentReplyReportId,
-  manager_id: session.user.id,
-  comment: finalComment,
-});
-
-    if (error) throw error;
-
-    showToast("ส่งตอบกลับแล้ว");
-    cancelReplyComment();
-
-    await loadManagerCommentsForGroup([currentReplyReportId]);
-  } catch (e) {
-    console.error("submitReplyComment error:", e);
-    alert("ส่งตอบกลับไม่สำเร็จ: " + e.message);
-  } finally {
-    isSubmittingReply = false;
-
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "ส่งตอบกลับ";
-    }
-  }
-}
 
 
 // =====================================================
@@ -2636,3 +2304,270 @@ async function saveEdit() {
 }
 window.saveEdit = saveEdit;
 
+
+// =====================================================
+// หน้าต่างรายละเอียดรายงาน (v7.2 · 23 ธ.ค. 69)
+// ซ้าย = ข้อมูลรายงาน · ขวา = วงคุยกับหัวหน้า + ช่องตอบกลับติดล่าง
+// เปิดจากกระดิ่ง (?id=…#comment-<id>) → เลื่อนไปที่ความคิดเห็นนั้น ไฮไลต์ และตั้งให้ตอบถึงคนนั้น
+// =====================================================
+let currentViewGroupIds = [];
+let currentReplyRoleLabel = "";
+let myUserId = null;
+let focusCommentId = null; // ความคิดเห็นที่ต้องการเปิดไปหา (จาก #comment-<id>)
+
+function openedFromBell() {
+  return /#comment-/.test(location.hash) || /notifications\.html/.test(document.referrer || "");
+}
+
+async function handleView(id) {
+  const clicked = submittedReports.find((x) => String(x.id) === String(id));
+  if (!clicked) return;
+  currentViewReportId = clicked.id;
+  if (!myUserId) {
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      myUserId = session?.user?.id || null;
+    } catch (e) { /* ไม่เป็นไร แค่ไม่รู้ว่าข้อความไหนเป็นของเรา */ }
+  }
+
+  // ทุกแถวของการเข้าร้านครั้งเดียวกัน (ร้าน + วัน + เซล)
+  const groupRows = submittedReports.filter(
+    (r) => r.shop_id === clicked.shop_id && r.report_date === clicked.report_date && r.sale_id === clicked.sale_id,
+  );
+  currentViewGroupIds = groupRows.map((x) => x.id);
+  const r = clicked;
+  const ackAny = groupRows.some((x) => x.manager_acknowledged);
+
+  // ส่วนหัว
+  document.getElementById("mdShop").textContent = shopsMap[r.shop_id] || "—";
+  document.getElementById("mdMeta").textContent =
+    `เยี่ยมวันที่ ${formatDateShortYear(r.report_date || r.submitted_at)}${r.status_visit ? ` · ${r.status_visit}` : ""}`;
+  document.getElementById("mdBackBell").hidden = !openedFromBell();
+
+  // ฝั่งซ้าย
+  const prodRows = groupRows.filter((x) => x.product_id);
+  const prodHtml = [];
+  for (const row of prodRows) {
+    prodHtml.push(`<div class="vrd-prod"><b>${escapeHtml(productsMap[row.product_id] || "—")}</b>${await attrChips(row.attributes)}</div>`);
+  }
+  const sec = (icon, title, body) =>
+    `<div class="vrd-sec"><h4><span class="material-symbols-outlined">${icon}</span>${title}</h4>${body}</div>`;
+  document.getElementById("mdLeft").innerHTML =
+    sec("verified", "สถานะ", `<div class="vrd-chips"><span class="vrd-chip is-green">ส่งแล้ว</span>${ackAny ? `<span class="vrd-chip is-blue">หัวหน้าอ่านแล้ว</span>` : ""}</div>`) +
+    sec("inventory_2", `สินค้าที่ร้านขาย (${prodRows.length})`,
+      prodRows.length ? `<div class="vrd-box">${prodHtml.join("")}</div>` : `<div class="vrd-box vrd-muted">ร้านนี้ยังไม่มีสินค้าของเรา</div>`) +
+    (r.product_interest ? sec("shopping_cart", "สินค้าที่ร้านอยากได้", `<div class="vrd-box vrd-txt">${escapeHtml(r.product_interest)}</div>`) : "") +
+    sec("notes", "หมายเหตุ", r.note ? `<div class="vrd-box vrd-txt">${escapeHtml(r.note)}</div>` : `<div class="vrd-box vrd-muted">—</div>`);
+
+  // ความคิดเห็นที่ต้องเปิดไปหา
+  const m = /#comment-(.+)$/.exec(location.hash);
+  focusCommentId = m ? decodeURIComponent(m[1]) : null;
+
+  cancelReplyComment();
+  openModal();
+  await loadManagerCommentsForGroup(currentViewGroupIds);
+  groupRows.forEach((x) => markCommentsAsRead(x.id));
+}
+
+function formatDateShortYear(s) {
+  if (!s) return "—";
+  const d = new Date(String(s).length <= 10 ? s + "T00:00:00" : s);
+  return isNaN(d) ? "—" : d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+}
+
+// คุณสมบัติสินค้าเป็นชิปเล็ก ๆ เช่น "ความยาว 10 m."
+async function attrChips(attrs) {
+  const entries = Object.entries(attrs || {}).filter(([k, v]) => v && (!k.startsWith("_") || k === "_other_detail"));
+  if (!entries.length) return "";
+  const am = await resolveAttrNames(attrIdKeys(attrs));
+  am._other_detail = "รายละเอียด";
+  return `<div class="vrd-chips">${entries.map(([k, v]) => `<span class="vrd-chip">${escapeHtml(am[k] || k)} ${escapeHtml(v)}</span>`).join("")}</div>`;
+}
+
+function commentRoleLabel(role) {
+  return getCommentRoleStyle(role).label || getDefaultLabel(role);
+}
+
+async function loadManagerCommentsForGroup(reportIds) {
+  const box = document.getElementById("m-manager-comments");
+  if (!box) return;
+  const ids = reportIds && reportIds.length ? reportIds : currentViewGroupIds;
+  box.innerHTML = `<div class="vrd-empty">กำลังโหลด...</div>`;
+  try {
+    const { data, error } = await supabaseClient
+      .from("report_comments")
+      .select(`id, report_id, manager_id, comment, created_at, profiles:manager_id ( display_name, role )`)
+      .in("report_id", ids)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    const list = data || [];
+    const reads = getCommentReads();
+    let newCount = 0;
+    let lastDay = "";
+    const html = list.map((c) => {
+      const p = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+      const role = p?.role || "user";
+      const name = p?.display_name || "ผู้ใช้";
+      const mine = !!myUserId && String(c.manager_id) === String(myUserId);
+      const lastRead = reads[c.report_id] ? new Date(reads[c.report_id]) : null;
+      const isNew = !mine && (!lastRead || new Date(c.created_at) > lastRead);
+      if (isNew) newCount++;
+      const day = c.created_at ? formatDateShortYear(c.created_at) : lastDay;
+      const dayHtml = day !== lastDay ? `<span class="vrd-day">${day}</span>` : "";
+      lastDay = day;
+      const time = c.created_at ? new Date(c.created_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "เมื่อสักครู่";
+      return `${dayHtml}
+        <div class="vrd-c${mine ? " is-me" : ""}${isNew ? " is-new" : ""}" id="cmt-${escapeHtml(String(c.id))}">
+          <div class="vrd-c-h"><b>${mine ? "คุณ" : escapeHtml(name)}</b>${mine ? "" : `<span class="vrd-role">${escapeHtml(commentRoleLabel(role))}</span>`}${isNew ? `<span class="vrd-new">ใหม่</span>` : ""}<time>${time}</time></div>
+          ${renderCommentText(c.comment)}
+          ${mine ? "" : `<div class="vrd-c-f"><button type="button" class="vrd-rep" data-cid="${escapeHtml(String(c.id))}"
+            onclick="startReplyComment('${c.report_id}', '${escapeJs(name)}', '${escapeJs(role)}', '${escapeJs(stripQuote(c.comment))}', '${escapeJs(String(c.id))}')">
+            <span class="material-symbols-outlined">reply</span>ตอบกลับ</button></div>`}
+        </div>`;
+    }).join("");
+    box.innerHTML = list.length ? html : `<div class="vrd-empty"><span class="material-symbols-outlined">forum</span>ยังไม่มีความคิดเห็น<br>พิมพ์ข้อความถึงหัวหน้าได้ที่ช่องด้านล่าง</div>`;
+    document.getElementById("mdCmtCount").textContent = list.length;
+    document.getElementById("mdCmtNew").textContent = newCount ? `ใหม่ ${newCount}` : "";
+
+    // เลื่อนไปที่ความคิดเห็นจากแจ้งเตือน → ถ้าไม่มี ไปที่ข้อความใหม่อันแรก → ถ้าไม่มี ไปล่างสุด
+    const focus = (focusCommentId && document.getElementById("cmt-" + focusCommentId)) || box.querySelector(".vrd-c.is-new");
+    if (focus) {
+      if (focusCommentId && focus.id === "cmt-" + focusCommentId) {
+        focus.classList.add("is-focus");
+        focus.querySelector(".vrd-rep")?.click(); // ตั้งให้ตอบถึงคนนั้นเลย
+      }
+      requestAnimationFrame(() => focus.scrollIntoView({ block: "center" }));
+    } else {
+      box.scrollTop = box.scrollHeight;
+    }
+    focusCommentId = null;
+  } catch (e) {
+    console.error("loadManagerCommentsForGroup error:", e);
+    box.innerHTML = `<div class="vrd-empty is-error">โหลดความคิดเห็นไม่สำเร็จ — ปิดแล้วเปิดใหม่อีกครั้ง</div>`;
+  }
+}
+
+// ข้อความที่ขึ้นต้นด้วย "↳ ตอบกลับ ..." → บรรทัดแรกเป็นข้อความที่อ้างถึง
+function stripQuote(text) {
+  const t = String(text || "");
+  return t.startsWith("↳ ตอบกลับ ") ? t.split("\n").slice(1).join("\n") : t;
+}
+function renderCommentText(rawText) {
+  const text = String(rawText || "");
+  if (!text.startsWith("↳ ตอบกลับ ")) return `<div class="vrd-c-t">${escapeHtml(text)}</div>`;
+  const lines = text.split("\n");
+  return `<div class="vrd-quote">${escapeHtml(lines[0].replace(/^↳\s*/, ""))}</div><div class="vrd-c-t">${escapeHtml(lines.slice(1).join("\n"))}</div>`;
+}
+
+function startReplyComment(reportId, displayName, role = "user", replyText = "", commentId = "") {
+  currentReplyReportId = reportId;
+  currentReplyName = displayName || "ผู้ใช้";
+  currentReplyToText = replyText || "";
+  currentReplyRoleLabel = commentRoleLabel(role);
+  const to = document.getElementById("replyTargetText");
+  if (to) {
+    to.innerHTML = `<span>ตอบ ${escapeHtml(currentReplyName)}</span>
+      <button type="button" class="vrd-to-x" title="ไม่ตอบถึงใคร" onclick="cancelReplyComment()"><span class="material-symbols-outlined">close</span></button>`;
+    to.hidden = false;
+  }
+  document.querySelectorAll(".vrd-c.is-replying").forEach((el) => el.classList.remove("is-replying"));
+  if (commentId) document.getElementById("cmt-" + commentId)?.classList.add("is-replying");
+  const ta = document.getElementById("replyCommentText");
+  if (ta && window.matchMedia("(min-width: 768px)").matches) ta.focus({ preventScroll: true });
+}
+
+// ไม่ตอบถึงใคร = ส่งเป็นข้อความทั่วไปในรายงานนี้
+function cancelReplyComment() {
+  currentReplyReportId = null;
+  currentReplyName = "";
+  currentReplyToText = "";
+  currentReplyRoleLabel = "";
+  const to = document.getElementById("replyTargetText");
+  if (to) {
+    to.hidden = true;
+    to.innerHTML = "";
+  }
+  document.querySelectorAll(".vrd-c.is-replying").forEach((el) => el.classList.remove("is-replying"));
+}
+
+async function submitReplyComment() {
+  if (isSubmittingReply) return;
+  const ta = document.getElementById("replyCommentText");
+  const comment = ta?.value?.trim();
+  if (!comment) {
+    showToast("กรุณาพิมพ์ข้อความก่อนส่ง");
+    ta?.focus();
+    return;
+  }
+  const reportId = currentReplyReportId || currentViewReportId;
+  if (!reportId) return;
+  isSubmittingReply = true;
+  const btn = document.getElementById("replySendBtn");
+  eaBusy.on(btn, "กำลังส่ง...");
+  try {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    if (!session) {
+      eaAlert("Session หมดอายุ กรุณาเข้าสู่ระบบใหม่");
+      return;
+    }
+    // รูปแบบเดิม (หน้า reportTracker ของหัวหน้าอ่านรูปแบบนี้)
+    const finalComment = currentReplyToText
+      ? `↳ ตอบกลับ ${currentReplyRoleLabel || currentReplyName}: ${currentReplyToText.slice(0, 120)}\n${comment}`
+      : comment;
+    const { error } = await supabaseClient.from("report_comments").insert({
+      report_id: reportId,
+      manager_id: session.user.id,
+      comment: finalComment,
+    });
+    if (error) throw error;
+    ta.value = "";
+    autoGrowReply();
+    cancelReplyComment();
+    showToast("ส่งข้อความแล้ว");
+    await loadManagerCommentsForGroup(currentViewGroupIds);
+    const box = document.getElementById("m-manager-comments");
+    if (box) box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    console.error("submitReplyComment error:", e);
+    eaAlert("ส่งข้อความไม่สำเร็จ: " + e.message);
+  } finally {
+    isSubmittingReply = false;
+    eaBusy.off(btn);
+  }
+}
+
+function autoGrowReply() {
+  const ta = document.getElementById("replyCommentText");
+  if (!ta) return;
+  ta.style.height = "auto";
+  ta.style.height = Math.min(ta.scrollHeight, 140) + "px";
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const ta = document.getElementById("replyCommentText");
+  ta?.addEventListener("input", autoGrowReply);
+  ta?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submitReplyComment();
+  });
+});
+
+function openModal() {
+  const m = document.getElementById("reportModal");
+  if (m) {
+    m.style.display = "flex";
+    document.body.style.overflow = "hidden";
+  }
+}
+function closeModal() {
+  const m = document.getElementById("reportModal");
+  if (m) {
+    m.style.display = "none";
+    document.body.style.overflow = "";
+  }
+  // ล้าง ?id=…#comment-… ออกจากลิงก์ รีเฟรชแล้วจะไม่เปิดซ้ำ
+  if (location.search.includes("id=") || location.hash) {
+    const u = new URL(location.href);
+    u.searchParams.delete("id");
+    u.hash = "";
+    history.replaceState(null, "", u.pathname + u.search);
+  }
+}

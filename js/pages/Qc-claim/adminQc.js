@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   try {
     const ready = await waitForSupabase();
     if (!ready) {
-      alert("ไม่สามารถเชื่อมต่อระบบได้ — กรุณารีเฟรชหน้า");
+      eaAlert("ไม่สามารถเชื่อมต่อระบบได้ — กรุณารีเฟรชหน้า");
       return;
     }
 
@@ -1010,7 +1010,7 @@ if (fetchErr) throw fetchErr;
     await loadClaims();
 
   } catch (err) {
-    alert("รับเรื่องไม่สำเร็จ: " + err.message);
+    eaAlert("รับเรื่องไม่สำเร็จ: " + err.message);
   }
 }
 
@@ -1061,7 +1061,7 @@ async function updateClaimStatus(status) {
     closeModal();
     await loadClaims();
   } catch (err) {
-    alert("บันทึกผลไม่สำเร็จ: " + err.message);
+    eaAlert("บันทึกผลไม่สำเร็จ: " + err.message);
   }
 }
 
@@ -1213,7 +1213,7 @@ function csvCell(val) {
 
 function exportCSV() {
   const rows = getExportRows();
-  if (!rows.length) { alert("ไม่มีข้อมูลสำหรับ export"); return; }
+  if (!rows.length) { eaAlert("ไม่มีข้อมูลสำหรับ export"); return; }
 
   const header = Object.keys(rows[0]);
   const csv = [
@@ -1233,10 +1233,10 @@ function exportCSV() {
 
 function exportExcel() {
   const rows = getExportRows();
-  if (!rows.length) { alert("ไม่มีข้อมูลสำหรับ export"); return; }
+  if (!rows.length) { eaAlert("ไม่มีข้อมูลสำหรับ export"); return; }
 
   if (typeof XLSX === "undefined") {
-    alert("ไลบรารี XLSX ยังโหลดไม่เสร็จ — กรุณารอสักครู่แล้วลองใหม่");
+    eaAlert("ไลบรารี XLSX ยังโหลดไม่เสร็จ — กรุณารอสักครู่แล้วลองใหม่");
     return;
   }
 

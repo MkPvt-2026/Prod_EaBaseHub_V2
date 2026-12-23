@@ -185,7 +185,7 @@
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">fact_check</span> คำขอของฉัน
               <span class="fp-count" id="requestCountBadge">0</span>
-              <button type="button" class="fp-icon-only" onclick="loadMyRequests()" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+              <button type="button" class="fp-icon-only" onclick="eaBusy.run(this, '', loadMyRequests)" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
             </h2>
             <div class="sp-filter" id="reqFilter" role="tablist">
               <button type="button" class="is-on" data-f="all">ทั้งหมด</button>
@@ -198,6 +198,8 @@
         </aside>
       </div>
     </main>
+    <script src="/js/core/confirm-dialog.js"></script>
+    <script src="/js/core/busy.js"></script>
     <script src="/js/components/form-sidebar.js"></script>
 
     <!-- ตัวอย่างเอกสารก่อนส่ง -->

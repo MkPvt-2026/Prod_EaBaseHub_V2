@@ -97,12 +97,12 @@ function renderNav() {
   $("adPrev").disabled = i <= 0;
   $("adNext").disabled = i >= 0 && i >= _queue.length - 1;
 }
-function go(step) {
+async function go(step) {
   if (!_queue.length || !R) return;
   const i = _queue.findIndex((q) => String(q.id) === String(R.id));
   const j = i < 0 ? 0 : i + step;
   if (j < 0 || j >= _queue.length || j === i) return;
-  if (hasDraft() && !confirm("ความเห็น/ลายเซ็นที่กรอกไว้จะหาย — ไปคำขออื่น?")) return;
+  if (hasDraft() && !(await eaConfirm("ความเห็น/ลายเซ็นที่กรอกไว้จะหาย — ไปคำขออื่น?", { type: "warning", okText: "ไปคำขออื่น" }))) return;
   _skipUnload = true;
   location.href = docUrl(_queue[j].id);
 }
@@ -193,7 +193,7 @@ async function save() {
   if (decision !== "approved" && comment.length < 5) { $("adComment").focus(); return err("กรุณาเขียนความเห็น (อย่างน้อย 5 ตัวอักษร) เพื่อให้ผู้ขอรู้ว่าต้องแก้อะไร"); }
   if (decision !== "request_more_info" && !signature) return err("กรุณาเซ็นชื่อก่อนบันทึกผล");
   const t = totalsOf(itemsOf(R));
-  if (!confirm(`${R.shop_name} · ${t.count} รายการ · ส่วนต่าง ${fmtMoney(t.diff)} บาท (${fmtPct(t.pct)})\n\nยืนยัน "${d.word}" ?`)) return;
+  if (!(await eaConfirm(`${R.shop_name} · ${t.count} รายการ · ส่วนต่าง ${fmtMoney(t.diff)} บาท (${fmtPct(t.pct)})\n\nยืนยัน "${d.word}" ?`, { okText: "ยืนยัน" }))) return;
 
   _saving = true;
   $("adSave").disabled = true;

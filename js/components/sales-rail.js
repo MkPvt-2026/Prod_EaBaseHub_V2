@@ -19,7 +19,7 @@
     ["/pages/forms/special-price-sale.html", "sell", "ขอราคาพิเศษ"],
     ["/pages/forms/credit-limit-sale.html", "credit_card", "ขอวงเงินเฉพาะบิล"],
     ["/pages/orders/my-orders.html", "shopping_cart", "ใบสั่งขาย"],
-    ["/pages/dashboard/messages-New.html", "chat", "ข้อความ"],
+    // "ข้อความ" (ประกาศ) เอาออก 23 ธ.ค. 69 — เปิดจากส่วนประชาสัมพันธ์บนหน้าแรก → "ดูประกาศทั้งหมด"
   ];
   const ic = (n) => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;
 

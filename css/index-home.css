@@ -830,3 +830,8 @@ a.home-iconbtn { text-decoration: none; }
 .sc-year{min-width:0}
 .sc-note{position:absolute;left:8px;top:0;font-size:12.5px;color:#9ca3af}
 @media (max-width:700px){.sc-card{grid-template-columns:1fr}.sc-month{border-right:0;border-bottom:1px solid #f1f5f9;padding:0 0 10px}}
+
+/* ประชาสัมพันธ์: ลิงก์ "ดูประกาศทั้งหมด" (23 ธ.ค. 69 รอบ 27 · แทนเมนู "ข้อความ") */
+.announce-header-right { display: flex; align-items: center; gap: 10px; }
+.announce-more { font-size: 13.5px; font-weight: 500; color: var(--role-color, #15803d); text-decoration: none; white-space: nowrap; padding: 6px 4px; }
+.announce-more:hover { text-decoration: underline; }

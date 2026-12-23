@@ -164,7 +164,7 @@ function renderReportList() {
 }
 
 async function deleteItem(type, id) {
-  if (!confirm("ต้องการลบใช่หรือไม่?")) return;
+  if (!(await eaConfirm("ต้องการลบใช่หรือไม่?", { type: "danger", okText: "ลบ" }))) return;
 
   const table =
     type === "report" ? "reports" : type === "trip" ? "trips" : "claims";
@@ -648,12 +648,12 @@ async function initAvatarUpload() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
+      eaAlert("กรุณาเลือกไฟล์รูปภาพเท่านั้น");
       return;
     }
 
     if (file.size > 2 * 1024 * 1024) {
-      alert("ไฟล์ใหญ่เกินไป (ไม่เกิน 2MB)");
+      eaAlert("ไฟล์ใหญ่เกินไป (ไม่เกิน 2MB)");
       return;
     }
 
@@ -736,7 +736,7 @@ async function uploadAvatar(file, imgElement, wrapperElement) {
     console.log("✅ อัปโหลดรูปโปรไฟล์สำเร็จ");
   } catch (err) {
     console.error("❌ อัปโหลดรูปไม่สำเร็จ:", err);
-    alert("อัปโหลดรูปไม่สำเร็จ: " + err.message);
+    eaAlert("อัปโหลดรูปไม่สำเร็จ: " + err.message);
   } finally {
     wrapperElement.classList.remove("uploading");
   }
@@ -1043,7 +1043,7 @@ function loadFollowUps() {
    🔔 Update Document Title + Favicon
 ================================================= */
 function updateDocumentTitle(count) {
-  const baseTitle = "Home - EAConnect";
+  const baseTitle = "Home - EABaseHub";
   if (count > 0) {
     document.title = `(${count}) 🔔 ${baseTitle}`;
   } else {

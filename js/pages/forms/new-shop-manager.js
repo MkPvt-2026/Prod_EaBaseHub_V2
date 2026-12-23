@@ -17,7 +17,7 @@ let _teamIds = null;
 let _tab = "waiting";
 
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   try { if (typeof protectPage === "function") await protectPage(MGR_ROLES); } catch (e) { console.error(e); return; }
   if (!window.currentUser?.id && typeof loadCurrentUser === "function") { try { await loadCurrentUser(); } catch (e) { /* ignore */ } }
   me = await spLoadMe();

@@ -6,6 +6,7 @@
     <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
     <!-- ea-guard: สคริปต์ตรวจสิทธิ์กลาง (หน้านี้เดิมไม่มี) -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="/js/core/confirm-dialog.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
@@ -202,7 +203,7 @@
   function exportPDF() {
     google.script.run
       .withSuccessHandler(function(url) { window.open(url, '_blank'); })
-      .withFailureHandler(function(err) { alert('Export ไม่สำเร็จ: ' + err.message); })
+      .withFailureHandler(function(err) { eaAlert('Export ไม่สำเร็จ: ' + err.message); })
       .exportPlanPDF(DOC_NO);
   }
 

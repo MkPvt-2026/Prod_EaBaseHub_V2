@@ -730,7 +730,7 @@ const RFM = (function () {
   // EXPORT
   // -----------------------------
   function exportCSV() {
-    if (!filteredData.length) { alert('ไม่มีข้อมูลให้ export'); return; }
+    if (!filteredData.length) { eaAlert('ไม่มีข้อมูลให้ export'); return; }
     const headers = ['รหัสลูกค้า', 'ชื่อลูกค้า', 'จังหวัด', 'พนักงาน', 'ซื้อล่าสุด',
                      'Recency_วัน', 'Frequency_เดือน', 'Monetary', 'R', 'F', 'M', 'RFM', 'Segment'];
     const rows = filteredData.map(r => [
@@ -746,7 +746,7 @@ const RFM = (function () {
   }
 
   function exportXLSX() {
-    if (!filteredData.length) { alert('ไม่มีข้อมูลให้ export'); return; }
+    if (!filteredData.length) { eaAlert('ไม่มีข้อมูลให้ export'); return; }
     const rows = filteredData.map(r => ({
       // 'รหัสลูกค้า': r.client_id,
       'ชื่อลูกค้า': r.client_name,

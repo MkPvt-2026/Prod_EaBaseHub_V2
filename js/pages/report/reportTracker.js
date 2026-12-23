@@ -2546,7 +2546,7 @@ async function editComment(commentId) {
     return;
   }
 
-  const newText = prompt("แก้ไขความคิดเห็น", data.comment || "");
+  const newText = await eaPrompt("แก้ไขความคิดเห็น", data.comment || "");
   if (newText === null) return;
 
   const { error: updateError } = await supabaseClient
@@ -2564,7 +2564,7 @@ async function editComment(commentId) {
 }
 
 async function deleteComment(commentId) {
-  if (!confirm("ต้องการลบความคิดเห็นนี้ใช่หรือไม่")) return;
+  if (!(await eaConfirm("ต้องการลบความคิดเห็นนี้ใช่หรือไม่", { type: "danger", okText: "ลบ" }))) return;
 
   const { data, error } = await supabaseClient
     .from("report_comments")
@@ -3568,7 +3568,7 @@ async function printFormPlanById(id) {
     const { data, error } = await supabaseClient.from("trips").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!data) {
-      alert("ไม่พบข้อมูลเอกสารแผนเดินทาง");
+      eaAlert("ไม่พบข้อมูลเอกสารแผนเดินทาง");
       return;
     }
     const html = buildPlanPreviewHTML(data);
@@ -3583,7 +3583,7 @@ async function printFormPlanById(id) {
       window.open(URL.createObjectURL(blob), "_blank");
     }
   } catch (e) {
-    alert("❌ " + e.message);
+    eaAlert("❌ " + e.message);
   }
 }
 
@@ -3592,7 +3592,7 @@ async function printFormActualById(id) {
     const { data, error } = await supabaseClient.from("actuals").select("*").eq("id", id).maybeSingle();
     if (error) throw error;
     if (!data) {
-      alert("ไม่พบข้อมูลเอกสารเบิกจ่าย");
+      eaAlert("ไม่พบข้อมูลเอกสารเบิกจ่าย");
       return;
     }
     const html = buildActualPreviewHTML(data);
@@ -3607,13 +3607,13 @@ async function printFormActualById(id) {
       window.open(URL.createObjectURL(blob), "_blank");
     }
   } catch (e) {
-    alert("❌ " + e.message);
+    eaAlert("❌ " + e.message);
   }
 }
 
 function printCurrentFormDetail() {
   if (!currentFormDetailRef) {
-    alert("กรุณาเลือกเอกสารก่อนพิมพ์");
+    eaAlert("กรุณาเลือกเอกสารก่อนพิมพ์");
     return;
   }
   if (currentFormDetailRef.type === "plan") {
@@ -3627,7 +3627,7 @@ async function printSelectedSalesTripRoundDoc() {
   const select = document.getElementById("salesTripRoundFilter");
   const val = select?.value;
   if (!val) {
-    alert("กรุณาเลือกรอบทริปก่อนดึงใบเอกสาร");
+    eaAlert("กรุณาเลือกรอบทริปก่อนดึงใบเอกสาร");
     return;
   }
   const [s, e] = val.split("|");
@@ -3659,7 +3659,7 @@ async function printSelectedSalesTripRoundDoc() {
     return;
   }
 
-  alert("ไม่พบใบเอกสารสำหรับรอบทริปนี้");
+  eaAlert("ไม่พบใบเอกสารสำหรับรอบทริปนี้");
 }
 
 window.switchSalesModalTab = switchSalesModalTab;
@@ -3702,7 +3702,7 @@ async function fetchRoundDocs(round) {
 
 async function openTripRoundDocsModal() {
   if (!activeTripRound) {
-    alert("กรุณาเลือก \"รอบทริป\" ก่อน แล้วกดดูเอกสาร");
+    eaAlert("กรุณาเลือก \"รอบทริป\" ก่อน แล้วกดดูเอกสาร");
     document.getElementById("filterTripRound")?.focus();
     return;
   }
@@ -3812,7 +3812,7 @@ function renderTripRoundDocs() {
 function printTripRoundDocs(type) {
   const docs = tripRoundDocsData.flatMap((u) => (type === "plan" ? u.plans : u.actuals));
   if (!docs.length) {
-    alert(type === "plan" ? "ไม่มีใบแผนการเดินทางในรอบนี้" : "ไม่มีใบเคลียร์ค่าใช้จ่ายในรอบนี้");
+    eaAlert(type === "plan" ? "ไม่มีใบแผนการเดินทางในรอบนี้" : "ไม่มีใบเคลียร์ค่าใช้จ่ายในรอบนี้");
     return;
   }
   const body = docs

@@ -171,7 +171,7 @@
             <h2 class="fp-panel-title">
               <span class="material-symbols-outlined">task_alt</span> แผนที่ส่งเข้าระบบแล้ว
               <button type="button" class="fp-icon-only" onclick="exportAllCompletedPDF()" title="พิมพ์ / PDF ทุกแผน"><span class="material-symbols-outlined">print</span></button>
-              <button type="button" class="fp-icon-only" onclick="loadCompletedList()" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
+              <button type="button" class="fp-icon-only" onclick="eaBusy.run(this, '', loadCompletedList)" title="รีเฟรช"><span class="material-symbols-outlined">refresh</span></button>
               <button type="button" class="fp-icon-only ex-close" onclick="closeSideList()" title="ปิด" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
             </h2>
             <div id="completedList" class="fp-list"></div>
@@ -195,6 +195,8 @@
       </div>
     </div>
 
+    <script src="/js/core/confirm-dialog.js"></script>
+    <script src="/js/core/busy.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/userService.js"></script>
     <script src="/js/core/roleConfig.js"></script>

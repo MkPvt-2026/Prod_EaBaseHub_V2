@@ -91,7 +91,7 @@ const avatar = (u, cls = "") => `<span class="as-av${cls}">${esc(nameOf(u).trim(
 // เริ่มต้น
 // ============================================================
 document.addEventListener("DOMContentLoaded", async () => {
-  if (typeof supabaseClient === "undefined") { alert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
+  if (typeof supabaseClient === "undefined") { eaAlert("ระบบยังไม่พร้อม กรุณารีเฟรชหน้า"); return; }
   if (typeof protectPage === "function") await protectPage(["admin"]);
   if (!window.currentUser?.id && typeof loadCurrentUser === "function") await loadCurrentUser();
   if (roleKey(window.currentUser?.role) && roleKey(window.currentUser.role) !== "admin") return; // กำลังถูกพาออก
@@ -328,26 +328,26 @@ async function adminSetPassword(id) {
   const abc = "abcdefghjkmnpqrstuvwxyz23456789";
   const a = new Uint32Array(8); (window.crypto || window.msCrypto).getRandomValues(a);
   const pw = "Ea-" + Array.from(a, (n) => abc[n % abc.length]).join("");
-  if (!confirm(`ตั้งรหัสผ่านใหม่ให้ ${nameOf(u)}?\n\nรหัสผ่านใหม่: ${pw}\n\nรหัสเดิมจะใช้ไม่ได้ทันที`)) return;
+  if (!(await eaConfirm(`ตั้งรหัสผ่านใหม่ให้ ${nameOf(u)}?\n\nรหัสผ่านใหม่: ${pw}\n\nรหัสเดิมจะใช้ไม่ได้ทันที`, { type: "warning", okText: "ตั้งรหัสใหม่" }))) return;
   try {
     const { error } = await supabaseClient.rpc("admin_set_password", { p_user: u.id, p_password: pw });
     if (error) throw error;
     toast(`ตั้งรหัสผ่านใหม่ให้ ${nameOf(u)} แล้ว`, "ok");
-    alert(`ตั้งรหัสผ่านใหม่แล้ว\n\n${isNoMail(u) ? "Username" : "เข้าระบบด้วย"}: ${isNoMail(u) ? u.username : (u.username || u.email)}\nรหัสผ่านใหม่: ${pw}\n\nส่งข้อมูลนี้ให้ผู้ใช้`);
+    eaAlert(`ตั้งรหัสผ่านใหม่แล้ว\n\n${isNoMail(u) ? "Username" : "เข้าระบบด้วย"}: ${isNoMail(u) ? u.username : (u.username || u.email)}\nรหัสผ่านใหม่: ${pw}\n\nส่งข้อมูลนี้ให้ผู้ใช้`);
   } catch (e) {
     const m = e.message || String(e);
-    alert("ตั้งรหัสผ่านไม่สำเร็จ: " + (/admin_set_password|function|schema cache/i.test(m) ? "ยังไม่ได้รัน sql/admin_users.sql" : m));
+    eaAlert("ตั้งรหัสผ่านไม่สำเร็จ: " + (/admin_set_password|function|schema cache/i.test(m) ? "ยังไม่ได้รัน sql/admin_users.sql" : m));
   }
 }
 async function sendReset(id) {
   const u = allUsers.find((x) => x.id === id); if (!u?.email) return;
-  if (!confirm(`ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${u.email}?`)) return;
+  if (!(await eaConfirm(`ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${u.email}?`, { okText: "ส่งลิงก์" }))) return;
   try {
     const { error } = await supabaseClient.auth.resetPasswordForEmail(u.email, { redirectTo: `${location.origin}/pages/auth/resetPassword.html` });
     if (error) throw error;
     toast(`ส่งลิงก์ไปที่ ${u.email} แล้ว`, "ok");
   } catch (e) {
-    alert("ส่งลิงก์ไม่สำเร็จ: " + (e.message || e));
+    eaAlert("ส่งลิงก์ไม่สำเร็จ: " + (e.message || e));
   }
 }
 
@@ -359,9 +359,9 @@ async function toggleStatus(id) {
   const u = allUsers.find((x) => x.id === id); if (!u) return;
   const toActive = !isActive(u);
   if (!toActive) {
-    if (u.id === meId()) { alert("ระงับบัญชีตัวเองไม่ได้"); return; }
-    if (roleKey(u.role) === "admin" && activeAdmins().length <= 1) { alert("ต้องมี Admin ที่ใช้งานได้อย่างน้อย 1 คน"); return; }
-    if (!confirm(`ระงับการใช้งานของ ${nameOf(u)}?\nผู้ใช้จะเข้าระบบไม่ได้จนกว่าจะเปิดใช้อีกครั้ง`)) return;
+    if (u.id === meId()) { eaAlert("ระงับบัญชีตัวเองไม่ได้"); return; }
+    if (roleKey(u.role) === "admin" && activeAdmins().length <= 1) { eaAlert("ต้องมี Admin ที่ใช้งานได้อย่างน้อย 1 คน"); return; }
+    if (!(await eaConfirm(`ระงับการใช้งานของ ${nameOf(u)}?\nผู้ใช้จะเข้าระบบไม่ได้จนกว่าจะเปิดใช้อีกครั้ง`, { type: "danger", okText: "ระงับการใช้งาน" }))) return;
   } else if (!roleMeta(u.role) || roleKey(u.role) === "user") {
     openEditModal(id, true); return; // ต้องเลือก Role ก่อนเปิดใช้งาน
   }
@@ -381,7 +381,7 @@ async function updateProfile(id, patch, okMsg) {
     return true;
   } catch (e) {
     console.error("updateProfile:", e);
-    alert("บันทึกไม่สำเร็จ: " + (e.code === "23505" ? "Username นี้ถูกใช้แล้ว" : e.message));
+    eaAlert("บันทึกไม่สำเร็จ: " + (e.code === "23505" ? "Username นี้ถูกใช้แล้ว" : e.message));
     return false;
   } finally { _busy = false; }
 }
@@ -523,7 +523,7 @@ async function saveUser() {
   if (wasActiveAdmin && (role !== "admin" || status !== "Active") && activeAdmins().length <= 1) return err("ต้องมี Admin ที่ใช้งานได้อย่างน้อย 1 คน");
   const uname = $("editUsername").value.trim();
   if (uname && allUsers.some((x) => x.id !== u.id && (x.username || "").trim().toLowerCase() === uname.toLowerCase())) return err(`Username “${uname}” ถูกใช้แล้ว`);
-  if (role === "sales" && !$("editArea").value.trim() && status === "Active" && !confirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — บันทึกต่อเลยไหม?")) return;
+  if (role === "sales" && !$("editArea").value.trim() && status === "Active" && !(await eaConfirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — บันทึกต่อเลยไหม?", { type: "warning", okText: "บันทึกต่อ" }))) return;
 
   const patch = {
     display_name: $("editDisplayName").value.trim() || null,
@@ -536,9 +536,9 @@ async function saveUser() {
   if (_salesCodes && SALES_CODE_ROLES.includes(role)) {
     patch.express_sales_code = $("editSalesCode").value || null;
     const dup = patch.express_sales_code && allUsers.find((x) => x.id !== u.id && x.express_sales_code === patch.express_sales_code);
-    if (dup && !confirm(`รหัส ${patch.express_sales_code} ผูกกับ ${nameOf(dup)} อยู่แล้ว — ให้ทั้งสองคนเห็นยอดชุดเดียวกันไหม?`)) return;
+    if (dup && !(await eaConfirm(`รหัส ${patch.express_sales_code} ผูกกับ ${nameOf(dup)} อยู่แล้ว — ให้ทั้งสองคนเห็นยอดชุดเดียวกันไหม?`, { type: "warning", okText: "ใช้รหัสนี้" }))) return;
   }
-  if (role !== "admin" && wasActiveAdmin && !confirm(`ลด Role ของ ${nameOf(u)} จาก Admin เป็น ${ROLE_BY[role.toLowerCase()]?.label}?`)) return;
+  if (role !== "admin" && wasActiveAdmin && !(await eaConfirm(`ลด Role ของ ${nameOf(u)} จาก Admin เป็น ${ROLE_BY[role.toLowerCase()]?.label}?`, { type: "warning", okText: "เปลี่ยน Role" }))) return;
 
   const btn = $("saveBtn"); btn.disabled = true;
   const ok = await updateProfile(u.id, patch, isPending(u) && status === "Active" ? `อนุมัติ ${patch.display_name} เป็น ${ROLE_BY[role.toLowerCase()].label} แล้ว` : "บันทึกแล้ว");
@@ -551,7 +551,7 @@ async function saveUser() {
 // ============================================================
 async function openDeleteModal(id) {
   const u = allUsers.find((x) => x.id === id); if (!u) return;
-  if (u.id === meId()) { alert("ลบบัญชีตัวเองไม่ได้"); return; }
+  if (u.id === meId()) { eaAlert("ลบบัญชีตัวเองไม่ได้"); return; }
   _deleteId = id;
   $("delWho").innerHTML = `${avatar(u)}<span><b>${esc(nameOf(u))}</b><small>${esc(emailLabel(u))} · ${esc(roleMeta(u.role)?.label || u.role || "ไม่มี Role")}</small></span>`;
   $("delBtn").disabled = true;
@@ -581,7 +581,7 @@ async function suspendInsteadOfDelete() {
 async function confirmDelete() {
   if (_busy || !_deleteId) return;
   const u = allUsers.find((x) => x.id === _deleteId); if (!u) return;
-  if (!confirm(`ยืนยันลบ ${nameOf(u)} ออกจากระบบ? (กู้คืนไม่ได้)`)) return;
+  if (!(await eaConfirm(`ยืนยันลบ ${nameOf(u)} ออกจากระบบ? (กู้คืนไม่ได้)`, { type: "danger", okText: "ลบ" }))) return;
   _busy = true; $("delBtn").disabled = true;
   try {
     const { data, error } = await supabaseClient.from("profiles").delete().eq("id", u.id).select("id");
@@ -591,7 +591,7 @@ async function confirmDelete() {
     closeDeleteModal(); renderAll();
     toast(`ลบ ${nameOf(u)} แล้ว`, "ok");
   } catch (e) {
-    alert("ลบไม่สำเร็จ: " + e.message);
+    eaAlert("ลบไม่สำเร็จ: " + e.message);
     $("delBtn").disabled = false;
   } finally { _busy = false; }
 }
@@ -658,7 +658,7 @@ async function saveNewUserNoMail(err, { name, uname, role, area, password }) {
   if (!role || role === "user") return err("กรุณาเลือก Role");
   if (password.length < 8) return err("รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัวอักษร");
   if (allUsers.some((x) => (x.username || "").trim().toLowerCase() === u)) return err(`Username “${u}” ถูกใช้แล้ว`);
-  if (role === "sales" && !area && !confirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?")) return;
+  if (role === "sales" && !area && !(await eaConfirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?", { type: "warning", okText: "เพิ่มต่อ" }))) return;
   _busy = true; $("addBtn").disabled = true;
   try {
     const { error } = await supabaseClient.rpc("admin_create_user_nomail", {
@@ -673,7 +673,7 @@ async function saveNewUserNoMail(err, { name, uname, role, area, password }) {
     closeAddModal();
     await loadUsers();
     toast(`เพิ่ม ${name} แล้ว`, "ok");
-    alert(`เพิ่มผู้ใช้แล้ว (ไม่มีอีเมล)\n\nUsername: ${u}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้ · เข้าระบบได้ทันที`);
+    eaAlert(`เพิ่มผู้ใช้แล้ว (ไม่มีอีเมล)\n\nUsername: ${u}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้ · เข้าระบบได้ทันที`);
   } catch (e) {
     err(e.message || String(e));
   } finally { _busy = false; $("addBtn").disabled = false; }
@@ -695,7 +695,7 @@ async function saveNewUser() {
   if (password.length < 8) return err("รหัสผ่านชั่วคราวต้องยาวอย่างน้อย 8 ตัวอักษร");
   if (allUsers.some((x) => (x.email || "").trim().toLowerCase() === email)) return err(`อีเมล ${email} มีในระบบแล้ว`);
   if (uname && allUsers.some((x) => (x.username || "").trim().toLowerCase() === uname.toLowerCase())) return err(`Username “${uname}” ถูกใช้แล้ว`);
-  if (role === "sales" && !area && !confirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?")) return;
+  if (role === "sales" && !area && !(await eaConfirm("ยังไม่ได้ระบุพื้นที่ของเซลล์ — เพิ่มผู้ใช้ต่อเลยไหม?", { type: "warning", okText: "เพิ่มต่อ" }))) return;
 
   _busy = true; $("addBtn").disabled = true;
   try {
@@ -721,7 +721,7 @@ async function saveNewUser() {
     await loadUsers();
     const needConfirm = !data.session;
     toast(needConfirm ? `เพิ่ม ${name} แล้ว · ผู้ใช้ต้องกดยืนยันในอีเมลก่อนเข้าระบบ` : `เพิ่ม ${name} แล้ว`, "ok");
-    alert(`เพิ่มผู้ใช้แล้ว\n\nอีเมล: ${email}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้` + (needConfirm ? "\n(ผู้ใช้ต้องกดลิงก์ยืนยันในอีเมลก่อน จึงจะเข้าระบบได้)" : ""));
+    eaAlert(`เพิ่มผู้ใช้แล้ว\n\nอีเมล: ${email}\nรหัสผ่านชั่วคราว: ${password}\n\nส่งข้อมูลนี้ให้ผู้ใช้` + (needConfirm ? "\n(ผู้ใช้ต้องกดลิงก์ยืนยันในอีเมลก่อน จึงจะเข้าระบบได้)" : ""));
   } catch (e) {
     err(e.message || String(e));
   } finally { _busy = false; $("addBtn").disabled = false; }

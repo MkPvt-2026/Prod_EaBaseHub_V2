@@ -25,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const email = emailInput.value.trim().toLowerCase();
 
     if (!email) {
-      alert("กรุณากรอกอีเมล");
+      eaAlert("กรุณากรอกอีเมล");
       return;
     }
 
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
         msg = "คุณขอลิงก์บ่อยเกินไป กรุณารอสักครู่แล้วลองใหม่";
       }
 
-      alert("ส่งลิงก์ไม่สำเร็จ\n\n" + msg);
+      eaAlert("ส่งลิงก์ไม่สำเร็จ\n\n" + msg);
 
       forgotBtn.disabled = false;
       forgotBtn.classList.remove("loading");

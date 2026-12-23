@@ -1,261 +1,154 @@
-/**
- * confirm-dialog.js — Custom Confirm Dialog
- * แทนที่ browser confirm() และ alert() ด้วย popup สวยงาม
- *
- * วิธีใช้: ใส่ <script src="/js/core/confirm-dialog.js"></script>
- *
- * ฟังก์ชันที่ใช้ได้:
- *
- *   // 1. ยืนยัน (มีปุ่ม OK / ยกเลิก)
- *   const ok = await ConfirmDialog.show({
- *     title:     "ยืนยันการอนุมัติ",
- *     message:   "ยืนยันการอนุมัติเคลมนี้?",
- *     okText:    "อนุมัติ",
- *     cancelText:"ยกเลิก",
- *     type:      "success"   // "success" | "danger" | "warning" | "info"
- *   });
- *   if (ok) { ... }
- *
- *   // 2. แจ้งเตือน (ไม่มีปุ่ม หายเองอัตโนมัติ)
- *   ConfirmDialog.alert({
- *     title:   "บันทึกสำเร็จ",
- *     message: "ดำเนินการเรียบร้อยแล้ว",
- *     type:    "success"
- *   });
- *   ConfirmDialog.alert({ ... }, 3000); // อยู่นาน 3 วิ (default 2000ms)
- */
-
+// =====================================================
+// confirm-dialog.js — กล่องยืนยัน / แจ้งเตือนของโปรแกรมเอง ใช้แทน confirm() alert() prompt() ของเบราว์เซอร์
+//
+// ⚠️ ต้องมี await เสมอ (และฟังก์ชันที่เรียกต้องเป็น async) ไม่อย่างนั้นโค้ดจะทำงานต่อโดยไม่รอคำตอบ
+//   if (!(await eaConfirm("ส่งรายงาน 2 รายการ?\nส่งแล้วจะแก้ไขไม่ได้"))) return;
+//   if (!(await eaConfirm("ลบร่างนี้?\nลบแล้วกู้คืนไม่ได้", { type: "danger", okText: "ลบ" }))) return;
+//   const why = await eaPrompt("เหตุผลที่ตีกลับ", "ค่าเริ่มต้น");      // กดยกเลิก = null
+//   eaAlert("ยังส่งไม่ได้:\n• ยังไม่ได้เลือกร้าน"); return;             // ไม่ต้องรอ → ไม่ต้องใส่ await ได้
+//   await eaAlert("บันทึกแล้ว"); location.href = "...";              // จะเปลี่ยนหน้าต่อ → ต้อง await
+//
+// บรรทัดแรกของข้อความ = หัวข้อ · บรรทัดต่อไป = รายละเอียด · บรรทัดที่ขึ้นต้นด้วย • = รายการ (จัดกลางทีละบรรทัด)
+// ตัวเลือก: type "info" | "success" | "warning" | "danger" · okText · cancelText · title
+//   eaAlert ไม่ใส่ type = เลือกสีให้จากข้อความ (ไม่สำเร็จ → แดง · สำเร็จ/แล้ว → เขียว · อื่น ๆ → เหลือง)
+// Enter = ปุ่มหลัก · Esc = ยกเลิก · เรียกซ้อนกันได้ จะขึ้นทีละกล่อง
+// ของเดิม ConfirmDialog.show() / ConfirmDialog.alert() ยังใช้ได้เหมือนเดิม
+// =====================================================
 const ConfirmDialog = (() => {
-
-  // ============================================================
-  // 1. Inject CSS
-  // ============================================================
+  "use strict";
   const style = document.createElement("style");
   style.textContent = `
-    #ea-confirm-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(10, 40, 12, 0.55);
-      backdrop-filter: blur(4px);
-      -webkit-backdrop-filter: blur(4px);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 99997;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s ease;
-    }
-
-    #ea-confirm-backdrop.show {
-      opacity: 1;
-      pointer-events: all;
-    }
-
-    .ea-confirm-box {
-      background: #fff;
-      border-radius: 20px;
-      padding: 32px 36px 28px;
-      width: 100%;
-      max-width: 360px;
-      text-align: center;
-      box-shadow: 0 24px 64px rgba(0,0,0,0.18);
-      transform: scale(0.82) translateY(12px);
-      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-      margin: 16px;
-    }
-
-    #ea-confirm-backdrop.show .ea-confirm-box {
-      transform: scale(1) translateY(0);
-    }
-
-    .ea-confirm-icon {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 16px;
-      font-size: 24px;
-    }
-
-    .ea-confirm-icon.success { background: #e8f5e9; color: #2e7d32; }
-    .ea-confirm-icon.danger  { background: #fdecea; color: #c62828; }
-    .ea-confirm-icon.warning { background: #fff8e1; color: #e65100; }
-    .ea-confirm-icon.info    { background: #e3f2fd; color: #1565c0; }
-
-    .ea-confirm-title {
-      font-family: "Kanit", "Segoe UI", sans-serif;
-      font-size: 17px;
-      font-weight: 600;
-      color: #1a1a1a;
-      margin-bottom: 8px;
-    }
-
-    .ea-confirm-message {
-      font-family: "Kanit", "Segoe UI", sans-serif;
-      font-size: 14px;
-      color: #666;
-      line-height: 1.6;
-      margin-bottom: 24px;
-    }
-
-    .ea-confirm-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-    }
-
-    .ea-confirm-actions button {
-      flex: 1;
-      padding: 11px 0;
-      border: none;
-      border-radius: 12px;
-      font-family: "Kanit", "Segoe UI", sans-serif;
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .ea-confirm-actions button:hover  { transform: translateY(-1px); }
-    .ea-confirm-actions button:active { transform: translateY(0); }
-
-    .ea-btn-cancel {
-      background: #f1f5f9;
-      color: #475569;
-    }
-
-    .ea-btn-cancel:hover {
-      background: #e2e8f0 !important;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-    }
-
-    .ea-btn-ok.success { background: linear-gradient(135deg, #4CAF50, #2e7d32); color: #fff; box-shadow: 0 6px 16px rgba(76,175,80,0.35); }
-    .ea-btn-ok.danger  { background: linear-gradient(135deg, #ef5350, #c62828); color: #fff; box-shadow: 0 6px 16px rgba(239,83,80,0.35); }
-    .ea-btn-ok.warning { background: linear-gradient(135deg, #ffa726, #e65100); color: #fff; box-shadow: 0 6px 16px rgba(255,167,38,0.35); }
-    .ea-btn-ok.info    { background: linear-gradient(135deg, #42a5f5, #1565c0); color: #fff; box-shadow: 0 6px 16px rgba(66,165,245,0.35); }
-    .ea-btn-ok:hover   { box-shadow: 0 8px 20px rgba(0,0,0,0.2) !important; }
-  `;
+    .ead { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: rgba(15, 23, 42, .45); font-family: "Kanit", "Segoe UI", sans-serif; animation: eadIn .14s ease-out; }
+    .ead * { box-sizing: border-box; }
+    .ead-box { display: flex; flex-direction: column; width: 100%; max-width: 420px; max-height: 100%; padding: 28px 28px 24px; text-align: center; border-radius: 18px; background: #fff; box-shadow: 0 20px 50px rgba(15, 23, 42, .25); outline: none; }
+    .ead-h { flex: none; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .ead-ic { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #dcfce7; color: #15803d; }
+    .ead-ic svg { width: 30px; height: 30px; }
+    .ead.is-warning .ead-ic { background: #fef3c7; color: #b45309; }
+    .ead.is-danger .ead-ic { background: #fee2e2; color: #dc2626; }
+    .ead-t { margin: 0; color: #1f2937; font-size: 18px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; text-wrap: balance; }
+    .ead-m { min-height: 0; margin: 8px 0 0; overflow-y: auto; color: #4b5563; font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+    .ead-m p { margin: 0; min-height: .5em; }
+    .ead-m p { text-wrap: balance; }
+    .ead-m ul { margin: 0; padding: 0; list-style: none; }
+    .ead-m li { text-wrap: balance; }
+    .ead-m li + li { margin-top: 4px; }
+    .ead-in { width: 100%; height: 48px; margin-top: 16px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 12px; background: #fff; color: #1f2937; font: inherit; font-size: 16px; text-align: center; }
+    .ead-in:focus { outline: 3px solid #bbf7d0; border-color: #15803d; }
+    .ead-f { flex: none; display: flex; justify-content: center; gap: 12px; margin-top: 24px; }
+    .ead-f button { flex: 1 1 0; min-width: 0; min-height: 48px; margin: 0; padding: 6px 12px; border: 1px solid transparent; border-radius: 12px; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
+    .is-tell .ead-f button { flex: 0 1 176px; }
+    .ead-no { background: #fff; border-color: #d1d5db !important; color: #374151; }
+    .ead-ok { background: #15803d; color: #fff; }
+    .ead.is-danger.is-ask .ead-ok { background: #dc2626; }
+    .ead-f button:focus-visible { outline: 3px solid #86efac; outline-offset: 2px; }
+    @keyframes eadIn { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .ead { animation: none; } }
+    @media print { .ead { display: none; } }`;
   document.head.appendChild(style);
 
-  // ============================================================
-  // 2. Inject HTML
-  // ============================================================
-  const backdrop = document.createElement("div");
-  backdrop.id = "ea-confirm-backdrop";
-  backdrop.innerHTML = `
-    <div class="ea-confirm-box">
-      <div class="ea-confirm-icon"  id="ea-confirm-icon">✓</div>
-      <div class="ea-confirm-title" id="ea-confirm-title">ยืนยัน</div>
-      <div class="ea-confirm-message" id="ea-confirm-message"></div>
-      <div class="ea-confirm-actions" id="ea-confirm-actions">
-        <button class="ea-btn-cancel" id="ea-confirm-cancel">ยกเลิก</button>
-        <button class="ea-btn-ok"     id="ea-confirm-ok">ตกลง</button>
-      </div>
-    </div>
-  `;
-
-  const inject = () => document.body.appendChild(backdrop);
-  if (document.body) inject();
-  else document.addEventListener("DOMContentLoaded", inject);
-
-  const iconMap = {
-    success: "✓",
-    danger:  "✕",
-    warning: "⚠",
-    info:    "ℹ",
+  const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const ICON = {
+    ask: svg('<path d="M9.2 9a2.9 2.9 0 1 1 4.3 2.6c-1 .6-1.5 1.1-1.5 2.4"/><path d="M12 17.5v.01"/>'),
+    info: svg('<path d="M12 11v6"/><path d="M12 7v.01"/>'),
+    success: svg('<path d="m6 12.5 4 4 8-9"/>'),
+    warning: svg('<path d="M12 6.5v7"/><path d="M12 17.5v.01"/>'),
+    danger: svg('<path d="M12 6.5v7"/><path d="M12 17.5v.01"/>'),
+    del: svg('<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12M10.5 11v4.5M13.5 11v4.5"/>'),
   };
 
-  // helper อัปเดต icon + title + message
-  function setContent(title, message, type) {
-    document.getElementById("ea-confirm-title").textContent   = title;
-    document.getElementById("ea-confirm-message").textContent = message;
-    const iconEl = document.getElementById("ea-confirm-icon");
-    iconEl.textContent = iconMap[type] || "✓";
-    iconEl.className   = `ea-confirm-icon ${type}`;
+  // หัวข้อ = บรรทัดแรก · ที่เหลือ = รายละเอียด (ใส่เป็นข้อความล้วน ไม่ตีความเป็น HTML)
+  // ข้อความบรรทัดเดียวแบบ "ลบร่างนี้? (กู้คืนไม่ได้)" หรือ "บันทึกไม่สำเร็จ: สาเหตุ" → แยกหัวข้อกับรายละเอียดให้
+  function fillText(box, title, message) {
+    let text = String(message ?? "").trim().replace(/^[⚠❌✅]\uFE0F?\s*/u, "");
+    if (!title && !text.includes("\n")) {
+      const m = /^(.{3,70}?\?)\s+(.+)$/.exec(text) || /^(.{3,60}?):\s+(.+)$/.exec(text);
+      if (m) text = m[1] + "\n" + m[2];
+    }
+    const lines = text.split("\n").map((l) => l.replace(/^\s*\((.*)\)\s*$/, "$1"));
+    if (!title) title = (lines.shift() || "").trim().replace(/[:：]$/, "");
+    while (lines.length && !lines[0].trim()) lines.shift();
+    box.querySelector(".ead-t").textContent = title;
+    const m = box.querySelector(".ead-m");
+    let ul = null;
+    lines.forEach((line) => {
+      const li = /^\s*•\s*(.*)$/.exec(line);
+      if (li) {
+        if (!ul) { ul = document.createElement("ul"); m.appendChild(ul); }
+        const el = document.createElement("li"); el.textContent = li[1]; ul.appendChild(el);
+      } else {
+        ul = null;
+        const el = document.createElement("p"); el.textContent = line; m.appendChild(el);
+      }
+    });
+    m.hidden = !lines.length;
   }
 
-  // ============================================================
-  // 3. Public API
-  // ============================================================
-  return {
+  // kind: "ask" (2 ปุ่ม) | "tell" (ปุ่มเดียว) | "input" (ช่องพิมพ์) | "auto" (หายเอง)
+  function open(kind, o, ms) {
+    return new Promise((resolve) => {
+      const type = o.type || "info";
+      const el = document.createElement("div");
+      el.className = `ead is-${type} is-${kind}`;
+      const icon = o.icon || (type === "danger" && kind === "ask" ? "del" : type === "info" && kind !== "tell" && kind !== "auto" ? "ask" : type);
+      el.innerHTML = `<div class="ead-box" role="${kind === "tell" || kind === "auto" ? "alertdialog" : "dialog"}" aria-modal="true" aria-labelledby="eadT" aria-describedby="eadM" tabindex="-1">
+        <div class="ead-h"><span class="ead-ic">${ICON[icon] || ICON.info}</span><h2 class="ead-t" id="eadT"></h2></div>
+        <div class="ead-m" id="eadM"></div>
+        ${kind === "input" ? '<input class="ead-in" type="text" autocomplete="off">' : ""}
+        ${kind === "auto" ? "" : `<div class="ead-f">${kind === "tell" ? "" : '<button type="button" class="ead-no"></button>'}<button type="button" class="ead-ok"></button></div>`}
+      </div>`;
+      const $ = (s) => el.querySelector(s);
+      fillText(el, o.title, o.message);
+      const input = $(".ead-in"), ok = $(".ead-ok"), no = $(".ead-no");
+      if (input) input.value = o.value ?? "";
+      if (ok) ok.textContent = o.okText || (kind === "tell" ? "รับทราบ" : "ตกลง");
+      if (no) no.textContent = o.cancelText || "ยกเลิก";
 
-    // ----------------------------------------------------------
-    // show() — popup ยืนยัน มีปุ่ม OK / ยกเลิก
-    // ----------------------------------------------------------
-    show(options = {}) {
-      if (typeof options === "string") options = { message: options };
+      const before = document.activeElement;
+      const yes = () => done(kind === "input" ? input.value : true);
+      const cancel = () => done(kind === "input" ? null : kind === "ask" ? false : true);
+      function done(v) {
+        document.removeEventListener("keydown", onKey, true);
+        el.remove();
+        if (before && before.isConnected) before.focus?.({ preventScroll: true });
+        resolve(v);
+      }
+      function onKey(e) {
+        if (e.isComposing) return;
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(); }
+        else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); if (!e.repeat) (document.activeElement === no ? cancel : yes)(); }
+        else if (e.key === "Tab") { // วนอยู่ในกล่อง
+          const f = [input, no, ok].filter(Boolean);
+          e.preventDefault(); e.stopPropagation();
+          if (f.length) f[(f.indexOf(document.activeElement) + (e.shiftKey ? f.length - 1 : 1) + f.length) % f.length].focus();
+        } else e.stopPropagation(); // ปุ่มลัดของหน้าด้านหลังไม่ทำงานระหว่างรอคำตอบ
+      }
+      document.addEventListener("keydown", onKey, true);
+      ok?.addEventListener("click", yes);
+      no?.addEventListener("click", cancel);
+      // ถ้าหน้ากำลังเปิด <dialog> แบบ modal อยู่ ต้องวางข้างในนั้น ไม่อย่างนั้นกล่องจะถูกบัง
+      ([...document.querySelectorAll("dialog:modal")].pop() || document.body).appendChild(el);
+      // ลบ/ทำแล้วย้อนไม่ได้ → เริ่มที่ปุ่มยกเลิก กันกด Enter พลาด
+      (input || (type === "danger" && no) || ok || $(".ead-box")).focus({ preventScroll: true });
+      if (kind === "auto") setTimeout(() => done(true), ms);
+    });
+  }
 
-      const {
-        title      = "ยืนยัน",
-        message    = "คุณต้องการดำเนินการต่อใช่ไหม?",
-        okText     = "ตกลง",
-        cancelText = "ยกเลิก",
-        type       = "success",
-      } = options;
-
-      setContent(title, message, type);
-
-      document.getElementById("ea-confirm-cancel").textContent = cancelText;
-      document.getElementById("ea-confirm-ok").textContent     = okText;
-      document.getElementById("ea-confirm-ok").className       = `ea-btn-ok ${type}`;
-
-      // แสดงปุ่ม
-      document.getElementById("ea-confirm-actions").style.display = "";
-
-      backdrop.classList.add("show");
-
-      return new Promise((resolve) => {
-        const cleanup = (result) => {
-          backdrop.classList.remove("show");
-          const newOk     = document.getElementById("ea-confirm-ok");
-          const newCancel = document.getElementById("ea-confirm-cancel");
-          newOk.replaceWith(newOk.cloneNode(true));
-          newCancel.replaceWith(newCancel.cloneNode(true));
-          resolve(result);
-        };
-
-        document.getElementById("ea-confirm-ok")
-          .addEventListener("click", () => cleanup(true),  { once: true });
-        document.getElementById("ea-confirm-cancel")
-          .addEventListener("click", () => cleanup(false), { once: true });
-
-        backdrop.addEventListener("click", (e) => {
-          if (e.target === backdrop) cleanup(false);
-        }, { once: true });
-      });
-    },
-
-    // ----------------------------------------------------------
-    // alert() — popup แจ้งเตือน ไม่มีปุ่ม หายเองอัตโนมัติ
-    // ----------------------------------------------------------
-    alert(options = {}, duration = 2000) {
-      if (typeof options === "string") options = { message: options };
-
-      const {
-        title   = "แจ้งเตือน",
-        message = "",
-        type    = "success",
-      } = options;
-
-      setContent(title, message, type);
-
-      // ซ่อนปุ่ม
-      document.getElementById("ea-confirm-actions").style.display = "none";
-
-      backdrop.classList.add("show");
-
-      setTimeout(() => {
-        backdrop.classList.remove("show");
-        // คืนปุ่มหลัง transition จบ
-        setTimeout(() => {
-          document.getElementById("ea-confirm-actions").style.display = "";
-        }, 300);
-      }, duration);
-    },
-
+  let queue = Promise.resolve();
+  const next = (...a) => (queue = queue.then(() => open(...a)));
+  const opt = (o, more) => ({ ...(o && typeof o === "object" ? o : { message: o }), ...more });
+  const guess = (o) => {
+    const t = `${o.title || ""} ${o.message ?? ""}`;
+    if (/ไม่สำเร็จ|ผิดพลาด|ล้มเหลว|❌/.test(t)) return "danger";
+    return /^\s*(✅|(บันทึก|เพิ่ม|ตั้ง|ส่ง|แชร์|เปลี่ยน|Merge)[^?]{0,30}(สำเร็จ|แล้ว|เรียบร้อย))/.test(t) ? "success" : "warning";
   };
 
+  window.eaConfirm = (o, more) => next("ask", opt(o, more));
+  window.eaAlert = (o, more) => { const v = opt(o, more); return next("tell", { ...v, type: v.type || guess(v) }); };
+  window.eaPrompt = (o, value, more) => next("input", { value, ...opt(o, more) });
+
+  return {
+    show: (o = {}) => next("ask", { title: "ยืนยัน", message: "คุณต้องการดำเนินการต่อใช่ไหม?", type: "success", ...opt(o) }),
+    alert: (o = {}, ms = 2000) => next("auto", { title: "แจ้งเตือน", type: "success", ...opt(o) }, ms),
+  };
 })();

@@ -56,7 +56,7 @@ async function loadShop(shopId) {
     .single();
 
   if (error || !data) {
-    alert("ไม่พบข้อมูลร้านค้า");
+    await eaAlert("ไม่พบข้อมูลร้านค้า");
     window.location.href = "/pages/forms/shopUser.html";
     return null;
   }
@@ -108,13 +108,13 @@ async function addAlias() {
   const input = document.getElementById("aliasInput");
   if (!input) return;
   const value = input.value.trim();
-  if (!value) { alert("กรอกชื่อรองก่อน"); return; }
+  if (!value) { eaAlert("กรอกชื่อรองก่อน"); return; }
 
   const { error } = await supabaseClient
     .from("shop_aliases")
     .insert({ shop_id: window.shopId, alias_name: value });
 
-  if (error) { console.error(error); alert("เพิ่มไม่สำเร็จ"); return; }
+  if (error) { console.error(error); eaAlert("เพิ่มไม่สำเร็จ"); return; }
   input.value = "";
   loadAlias();
 }
@@ -168,7 +168,7 @@ async function saveDetail() {
   if (!window.shopId || !window.currentUser) return;
   const btn    = document.getElementById("saveDetailBtn");
   const status = document.getElementById("detailSaveStatus");
-  btn.disabled = true;
+  eaBusy.on(btn, "กำลังบันทึก...");
   if (status) { status.textContent = "กำลังบันทึก..."; status.className = "save-status saving"; }
 
   try {
@@ -187,7 +187,7 @@ async function saveDetail() {
     console.error(err);
     if (status) { status.textContent = "เกิดข้อผิดพลาด"; status.className = "save-status error"; }
   } finally {
-    btn.disabled = false;
+    eaBusy.off(btn);
   }
 }
 
@@ -226,11 +226,13 @@ async function renderImageGrid(paths) {
       <button class="image-delete-btn" title="ลบรูป">✕</button>
     `;
     card.querySelector(".image-delete-btn").addEventListener("click", async () => {
-      if (!confirm("ลบรูปนี้?")) return;
+      if (!(await eaConfirm("ลบรูปนี้?", { type: "danger", okText: "ลบ" }))) return;
+      const del = card.querySelector(".image-delete-btn");
+      eaBusy.on(del);
       try {
         window._currentImages = await deleteShopImage(window.shopId, path, window._currentImages);
         await renderImageGrid(window._currentImages);
-      } catch { alert("ลบไม่สำเร็จ"); }
+      } catch { eaAlert("ลบไม่สำเร็จ"); } finally { eaBusy.off(del); }
     });
     grid.appendChild(card);
   }
@@ -258,8 +260,8 @@ function initImageUpload() {
 async function handleFiles(files) {
   const MAX = 5 * 1024 * 1024;
   const valid = files.filter((f) => {
-    if (!f.type.startsWith("image/")) { alert(`${f.name}: ไม่ใช่ไฟล์รูปภาพ`); return false; }
-    if (f.size > MAX) { alert(`${f.name}: ขนาดเกิน 5MB`); return false; }
+    if (!f.type.startsWith("image/")) { eaAlert(`${f.name}: ไม่ใช่ไฟล์รูปภาพ`); return false; }
+    if (f.size > MAX) { eaAlert(`${f.name}: ขนาดเกิน 5MB`); return false; }
     return true;
   });
   for (const file of valid) {
@@ -268,7 +270,7 @@ async function handleFiles(files) {
       window._currentImages = await appendShopImage(window.shopId, path, window._currentImages);
     } catch (err) {
       console.error(err);
-      alert(`อัปโหลด ${file.name} ไม่สำเร็จ`);
+      eaAlert(`อัปโหลด ${file.name} ไม่สำเร็จ`);
     }
   }
   await renderImageGrid(window._currentImages);
@@ -285,7 +287,7 @@ async function init() {
     const params = new URLSearchParams(window.location.search);
     const shopId = params.get("id");
     if (!shopId) {
-      alert("ไม่พบรหัสร้านค้า");
+      await eaAlert("ไม่พบรหัสร้านค้า");
       window.location.href = "/pages/forms/shopUser.html";
       return;
     }
@@ -310,7 +312,7 @@ async function init() {
     // init
     initImageUpload();
 
-    document.getElementById("addAliasBtn")?.addEventListener("click", addAlias);
+    document.getElementById("addAliasBtn")?.addEventListener("click", (e) => eaBusy.run(e.currentTarget, "", addAlias));
     document.getElementById("saveDetailBtn")?.addEventListener("click", saveDetail);
     document.getElementById("detailMapsUrl")?.addEventListener("input", (e) => {
       const link = document.getElementById("mapsLink");
@@ -322,7 +324,7 @@ async function init() {
 
   } catch (err) {
     console.error(err);
-    alert("โหลดไม่สำเร็จ: " + err.message);
+    eaAlert("โหลดไม่สำเร็จ: " + err.message);
   }
 }
 

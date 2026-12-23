@@ -147,7 +147,7 @@ function pillCls(st) { return ({ approved: "is-ok", rejected: "is-bad", revision
 ================================================================ */
 async function openRequest(id) {
   if (R && String(R.id) === String(id)) return;
-  if (dirty && !confirm("ข้อมูลที่กรอกยังไม่บันทึก — เปิดคำขออื่น?")) return;
+  if (dirty && !(await eaConfirm("ข้อมูลที่กรอกยังไม่บันทึก — เปิดคำขออื่น?", { type: "warning", okText: "เปิด" }))) return;
   const seq = ++_openSeq;
   $("cfEmpty").hidden = true; $("cfBody").hidden = false;
   $("cfBody").classList.add("is-loading");
@@ -526,7 +526,7 @@ async function uploadPdf(e) {
 
 async function deletePdf() {
   if (!R?.financial_pdf_url || !inAccStage(R)) return;
-  if (!confirm("ลบไฟล์ PDF และผลอ่านตัวเลขจาก PDF ของคำขอนี้?")) return;
+  if (!(await eaConfirm("ลบไฟล์ PDF และผลอ่านตัวเลขจาก PDF ของคำขอนี้?", { type: "danger", okText: "ลบ" }))) return;
   try {
     const stored = R.financial_pdf_url;
     const fa = { ...(R.financial_analysis || {}) };

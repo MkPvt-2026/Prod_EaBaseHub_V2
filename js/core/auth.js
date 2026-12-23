@@ -179,7 +179,13 @@ async function protectPage(allowedRoles = []) {
     if (profile.status?.toLowerCase() !== "active") {
       console.warn("⚠️ User not active:", profile.status);
       await supabaseClient.auth.signOut();
-      alert("บัญชีของคุณถูกระงับการใช้งาน กรุณาติดต่อ Admin");
+      await new Promise((done) => { // หน้านี้อาจไม่ได้ใส่ confirm-dialog.js ไว้
+        if (window.eaAlert) { done(); return; }
+        const s = document.createElement("script");
+        s.src = "/js/core/confirm-dialog.js"; s.onload = s.onerror = done;
+        document.head.appendChild(s);
+      });
+      await window.eaAlert?.("บัญชีของคุณถูกระงับการใช้งาน\nกรุณาติดต่อ Admin", { type: "danger" });
       window.location.href = eaLoginUrl();
       return;
     }

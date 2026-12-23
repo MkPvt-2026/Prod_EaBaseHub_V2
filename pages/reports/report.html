@@ -214,50 +214,44 @@
     </div>
   </div>
 
-  <!-- ===== หน้าต่างดูรายงานที่ส่งแล้ว (เหมือนเดิม) ===== -->
-  <div id="reportModal" class="modal">
-    <div class="modal-content">
-      <span class="close-btn" id="closeModalBtn">
-        <span class="material-symbols-outlined">close</span>
-      </span>
-      <h3 id="modalTitle">รายละเอียดรายงาน</h3>
-
-      <div class="vr-modal-grid">
-        <div class="modal-row"><strong>วันที่:</strong> <span id="m-date">—</span></div>
-        <div class="modal-row"><strong>ร้านค้า:</strong> <span id="m-store">—</span></div>
-        <div class="modal-row"><strong>สถานะรายงาน:</strong> <span id="m-status">—</span></div>
-        <div class="modal-row"><strong>สินค้า:</strong> <span id="m-product">—</span></div>
-        <div id="m-attributes"></div>
-        <div>
-          <div class="modal-row"><strong>สินค้าที่ร้านต้องการซื้อ:</strong> <span id="m-product-interest">—</span></div>
-          <label class="vr-modal-lbl">หมายเหตุ</label>
-          <textarea id="m-note" rows="3" disabled></textarea>
-        </div>
-        <div>
-          <label class="vr-modal-lbl">ความคิดเห็นจากหัวหน้า</label>
-          <div id="m-manager-comments" style="margin-top: 8px"></div>
-          <div id="commentReplyBox" style="display: none; margin-top: 10px">
-            <div id="replyTargetText" style="font-size: 12px; color: #555; margin-bottom: 6px"></div>
-            <textarea id="replyCommentText" rows="2" placeholder="พิมพ์ข้อความตอบกลับ..."></textarea>
-            <div class="vr-reply-actions">
-              <button type="button" class="vr-sbtn" onclick="cancelReplyComment()">ยกเลิก</button>
-              <button type="button" class="vr-btn is-primary is-sm" onclick="submitReplyComment()">ส่งตอบกลับ</button>
+  <!-- ===== หน้าต่างรายละเอียดรายงาน (23 ธ.ค. 69): ซ้าย = รายงาน · ขวา = ความคิดเห็น ===== -->
+  <div id="reportModal" class="modal vrd" role="dialog" aria-modal="true" aria-labelledby="mdShop">
+    <div class="modal-content vrd-box-wrap">
+      <header class="vrd-h">
+        <span class="vrd-ic"><span class="material-symbols-outlined">storefront</span></span>
+        <div class="vrd-t"><b id="mdShop">—</b><small id="mdMeta">—</small></div>
+        <a class="vr-btn is-ghost is-sm" id="mdBackBell" href="/pages/components/notifications.html" hidden>
+          <span class="material-symbols-outlined">arrow_back</span><span class="vr-hide-sm">กลับไปแจ้งเตือน</span>
+        </a>
+        <button type="button" class="vrd-x" id="closeModalBtn" aria-label="ปิด"><span class="material-symbols-outlined">close</span></button>
+      </header>
+      <div class="vrd-b">
+        <section class="vrd-left" id="mdLeft" aria-label="ข้อมูลรายงาน"></section>
+        <section class="vrd-right" aria-label="ความคิดเห็น">
+          <div class="vrd-rh">
+            <span class="material-symbols-outlined vr-c-green">forum</span>ความคิดเห็น
+            <span class="vr-cnt" id="mdCmtCount">0</span>
+            <small id="mdCmtNew"></small>
+          </div>
+          <div class="vrd-thread" id="m-manager-comments"></div>
+          <div class="vrd-reply">
+            <div class="vrd-to" id="replyTargetText" hidden></div>
+            <div class="vrd-rbox">
+              <textarea id="replyCommentText" rows="1" placeholder="พิมพ์ข้อความถึงหัวหน้า…"></textarea>
+              <button type="button" class="vr-btn is-primary" id="replySendBtn" onclick="submitReplyComment()">
+                <span class="material-symbols-outlined">send</span>ส่ง
+              </button>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button id="saveEditBtn" style="display: none" onclick="saveEdit()">
-          <span class="material-symbols-outlined">save</span>
-          บันทึก
-        </button>
+        </section>
       </div>
     </div>
   </div>
 
   <div id="toast" class="toast"></div>
 
+  <script src="/js/core/confirm-dialog.js"></script>
+  <script src="/js/core/busy.js"></script>
   <script src="/js/core/supabaseClient.js"></script>
   <script src="/js/core/roleConfig.js"></script>
   <script src="/js/core/auth.js"></script>

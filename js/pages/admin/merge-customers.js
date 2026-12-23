@@ -144,7 +144,7 @@ const MergeCustomer = (() => {
   async function mergeSelected() {
 
     if (selectedCustomers.length < 2) {
-      alert('เลือกลูกค้าอย่างน้อย 2 รายการ');
+      eaAlert('เลือกลูกค้าอย่างน้อย 2 รายการ');
       return;
     }
 
@@ -152,7 +152,7 @@ const MergeCustomer = (() => {
     const masterName = document.getElementById('masterName').value.trim();
 
     if (!masterCustomer || !masterName) {
-      alert('กรอก master customer');
+      eaAlert('กรอก master customer');
       return;
     }
 
@@ -172,11 +172,11 @@ const MergeCustomer = (() => {
 
     if (error) {
       console.error(error);
-      alert('Merge ไม่สำเร็จ');
+      eaAlert('Merge ไม่สำเร็จ');
       return;
     }
 
-    alert('Merge สำเร็จ');
+    eaAlert('Merge สำเร็จ');
 
     selectedCustomers = [];
 

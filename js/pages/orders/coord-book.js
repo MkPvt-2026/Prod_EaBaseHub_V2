@@ -128,7 +128,12 @@ function render() {
     : "ลบเลขบิลออกแล้วกด Enter = กลับเป็นรอเปิดบิล · เซลกับหัวหน้าเห็นสถานะเปลี่ยนทันที";
 }
 
-async function saveBill(inp) {
+// กล่องยืนยันทำให้ช่องหลุดโฟกัส (focusout) → ใช้งานเดิมที่รออยู่ ไม่ถามซ้ำ
+function saveBill(inp) {
+  inp._saving ??= doSaveBill(inp).finally(() => { inp._saving = null; });
+  return inp._saving;
+}
+async function doSaveBill(inp) {
   const id = inp.dataset.id;
   const o = [...orders, ...backlog].find((x) => x.id === id);
   if (!o) return;
@@ -136,7 +141,7 @@ async function saveBill(inp) {
   if (v === (o.express_doc_no || "")) return true;
   if (v) {
     const { data: dup } = await supabaseClient.from("sales_orders").select("order_no").eq("express_doc_no", v).neq("id", id).limit(1);
-    if (dup?.length && !confirm(`เลขบิล ${v} ใช้กับใบ ${dup[0].order_no} แล้ว ยังจะบันทึกไหม?`)) { inp.value = o.express_doc_no || ""; return false; }
+    if (dup?.length && !(await eaConfirm(`เลขบิล ${v} ใช้กับใบ ${dup[0].order_no} แล้ว ยังจะบันทึกไหม?`, { type: "warning", okText: "บันทึกต่อ" }))) { inp.value = o.express_doc_no || ""; return false; }
   }
   const { data, error } = await supabaseClient.rpc("so_set_bill", { p_order_id: id, p_bill_no: v });
   if (error) { soToast("บันทึกไม่สำเร็จ: " + error.message, "err"); return false; }

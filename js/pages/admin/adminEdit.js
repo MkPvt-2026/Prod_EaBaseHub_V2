@@ -5,8 +5,7 @@ const params = new URLSearchParams(window.location.search);
 const userId = params.get("id");
 
 if (!userId) {
-  alert("ไม่พบผู้ใช้");
-  window.location.href = "admintor.html";
+  eaAlert("ไม่พบผู้ใช้").then(() => { window.location.href = "admintor.html"; });
 }
 
 // ===============================
@@ -23,7 +22,7 @@ async function loadUser() {
 
   if (error || !data) {
     console.error("Load error:", error);
-    alert("โหลดข้อมูลไม่สำเร็จ");
+    eaAlert("โหลดข้อมูลไม่สำเร็จ");
     return;
   }
 
@@ -54,11 +53,11 @@ async function saveUser() {
 
   if (error) {
     console.error("Update error:", error);
-    alert("บันทึกไม่สำเร็จ: " + error.message);
+    eaAlert("บันทึกไม่สำเร็จ: " + error.message);
     return;
   }
 
-  alert("บันทึกสำเร็จ");
+  await eaAlert("บันทึกสำเร็จ");
   window.location.href = "admintor.html";
 }
 
