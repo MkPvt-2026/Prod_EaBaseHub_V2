@@ -2624,3 +2624,34 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - ลงหลังรอบ 38 · ไม่มี SQL ใหม่
 - ไฟล์ใหม่: `js/core/pull-refresh.js`
 - ไฟล์ที่แก้: `js/core/supabaseClient.js` · เพิ่ม `eaUnsaved` ใน `js/pages/report/report.js`, `js/pages/forms/` (`formPlan.js`, `formActual.js`, `formClaim.js`, `credit-limit-sale.js`, `special-price-sale.js`, `new-shop-sale.js`, `special-price-manager.js`, `special-price-manager-doc.js`, `new-shop-manager-doc.js`), `js/pages/orders/` (`coord-entry.js`, `order-form.js`), `js/pages/Accounting/credit-limit-finance.js`, `js/pages/factory/scrap-review.js`
+
+---
+
+## 2026-12-24 (รอบ 40) — Manager / การตลาด: หน้าแรกไม่มีแถบบน + ปุ่มออกจากระบบ
+
+- เอาหัวข้อ "ภาพรวมการขาย" และแถบขาวด้านบนออก เนื้อหาขยับขึ้น
+- ช่องค้นหาย้ายมาอยู่แถวเดียวกับคำทักทาย (เลื่อนไปพร้อมหน้า · กด / เพื่อค้นหาได้เหมือนเดิม)
+- รูปและชื่อข้างช่องค้นหา: ซ่อนเมื่อมีการ์ดโปรไฟล์แล้ว · ผู้บริหารและหน้า "ยอดขายของฉัน" ยังแสดง
+- เพิ่มปุ่ม "ออกจากระบบ" ในการ์ดโปรไฟล์ (ปุ่มท้ายเมนูซ้ายยังอยู่)
+- หน้าอื่นยังมีแถบบนเหมือนเดิม
+- ลงหลังรอบ 39 · ไม่มี SQL ใหม่
+- ไฟล์ที่แก้: `pages/marketing/marketingHome.html`, `css/pages/marketing/mk-home.css`, `js/pages/marketing/mk-home-side.js`, `js/pages/marketing/marketingHome.js`
+
+---
+
+## 2026-12-24 (รอบ 41) — Manager / การตลาด: หน้าแรก ย้ายปุ่มออกจากระบบไปต่อจากช่องค้นหา
+
+- ปุ่ม "ออกจากระบบ" ย้ายจากการ์ดโปรไฟล์ไปอยู่ต่อจากช่องค้นหา · ผู้บริหารและหน้า "ยอดขายของฉัน" ก็มีปุ่มนี้
+- แถวคำทักทายกว้างเต็มหน้า · การ์ดโปรไฟล์เลื่อนลงมา ขอบบนตรงกับกล่องแอป
+- ลงหลังรอบ 40 · ไม่มี SQL ใหม่
+- ไฟล์ที่แก้: `pages/marketing/marketingHome.html`, `css/pages/marketing/mk-home.css`, `js/pages/marketing/mk-home-side.js`, `js/pages/marketing/marketingHome.js`
+
+---
+
+## 2026-12-24 (รอบ 42) — Manager / การตลาด: หน้าแรก เรียงไอคอนแอปแบบกริด
+
+- ทุกกลุ่มใช้คอลัมน์กว้างเท่ากัน ไอคอนตรงกันทุกแถว เรียงจากซ้าย (แท็บเล็ตแนวนอน = 6 คอลัมน์) · หัวข้อกลุ่มยังอยู่
+- กลุ่มที่มีแอปมากกว่าจำนวนคอลัมน์ (แท็บเล็ตแนวตั้ง / มือถือ) ขึ้นบรรทัดใหม่ในกลุ่มเดิม ไม่ไปปนกับกลุ่มอื่น
+- ผู้บริหารที่เปิดหน้านี้ก็เห็นแบบกริดเหมือนกัน
+- ลงหลังรอบ 41 · ไม่มี SQL ใหม่
+- ไฟล์ที่แก้: `js/pages/marketing/marketingHome.js`, `css/pages/marketing/mk-home.css`

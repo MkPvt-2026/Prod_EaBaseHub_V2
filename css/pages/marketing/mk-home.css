@@ -7,6 +7,18 @@
 .mk-home-l, .mk-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .mk-prof, .mk-cal { background: #fff; border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
 
+/* ---------- ไม่มีแถบบน: คำทักทาย · ช่องค้นหา · ปุ่มออกจากระบบ อยู่แถวเดียวกัน เต็มความกว้างหน้า ---------- */
+.mk-notop { grid-template-rows: minmax(0, 1fr); }
+.mk-notop .hello { align-items: center; }
+.mk-notop .mk-search { width: 250px; height: 40px; }
+.mk-notop .hello .mk-me { flex: none; min-width: 0; }
+.mk-notop .hello .mk-out { height: 40px; }
+.mk-out .material-symbols-outlined { font-size: 18px; }
+.mk-notop .hello:has(+ .has-side) .mk-me { display: none; } /* มีการ์ดโปรไฟล์แล้ว ไม่แสดงชื่อซ้ำ */
+
+/* ---------- กล่องแอปแบบกริด: ช่องไฟในกลุ่ม = ช่องไฟระหว่างกลุ่ม คอลัมน์จึงตรงกันทุกแถว ---------- */
+.mk-app-row, .mk-app-g .gi { column-gap: 8px; }
+
 /* ---------- โปรไฟล์ ---------- */
 .mk-prof { padding: 16px 14px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .mk-prof .ph { position: relative; width: 68px; height: 68px; flex: none; border: 0; padding: 0; border-radius: 50%; background: var(--soft); color: var(--tx); display: grid; place-items: center; font-size: 27px; font-weight: 500; cursor: pointer; }
@@ -52,5 +64,8 @@
   .mk-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .mk-prof { justify-content: center; }
 }
-@media (max-width: 560px) { .mk-side { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .mk-side { grid-template-columns: minmax(0, 1fr); }
+  .mk-notop .mk-search { flex: 1 1 0; width: auto; }
+}
 @media (prefers-reduced-motion: reduce) { .mk-prof .ph:disabled .cam .material-symbols-outlined { animation: none; } }

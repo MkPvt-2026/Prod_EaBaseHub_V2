@@ -126,7 +126,7 @@
 
   // ---- แอปรวม (บนสุดของหน้าแรก) — ชุดเดียวกับหน้าแรกแอดมิน ----
   // แสดงเฉพาะแอปที่ role เปิดได้ (roleConfig.js) · เรียงกลุ่มตามความสำคัญ
-  // จัดกลุ่มเป็นแถว ไม่ตัดกลุ่มกลางแถว และเลือกจำนวนคอลัมน์ที่ทำให้แถวเต็มชิดขอบทั้งสองข้างมากที่สุด
+  // จัดกลุ่มเป็นแถว ไม่ตัดกลุ่มกลางแถว ทุกกลุ่มใช้คอลัมน์กว้างเท่ากันและตรงกัน (กริด) เลือกจำนวนคอลัมน์ที่เหลือช่องว่างน้อยที่สุด
   // ✏️ เพิ่ม/แก้แอป → แก้ HOME_APPS ที่เดียว [ชื่อ, ไอคอน Material Symbols, สี, หน้า, หน้าอื่นที่นับเป็นแอปนี้ (ตัวเลขแจ้งเตือน)]
   const HOME_APPS = [
     { area: "ดูแลทีม", g: "วิเคราะห์การขาย", items: [
@@ -170,17 +170,16 @@
   const TILE_MIN = 94; // ความกว้างขั้นต่ำของแอป 1 ช่อง (px)
 
   function packApps(groups, n) {
-    // แบ่งกลุ่มที่ยาวเกิน n · วางกลุ่มลงแถว (ไม่ตัดกลุ่ม) · คืน { rows, waste }
-    const parts = [];
-    groups.forEach((g) => { for (let i = 0; i < g.items.length; i += n) parts.push({ area: g.area, g: g.g, items: g.items.slice(i, i + n), cont: i > 0 }); });
+    // วางกลุ่มลงแถว (ไม่ตัดกลุ่ม) · กลุ่มที่ยาวเกิน n ใช้ทั้งแถวแล้วขึ้นบรรทัดใหม่ในกลุ่มเอง · คืน { rows, waste, lines }
     const rows = [];
-    parts.forEach((p) => {
-      const r = rows.find((x) => x.area === p.area && x.used + p.items.length <= n);
-      if (r) { r.parts.push(p); r.used += p.items.length; } else rows.push({ area: p.area, parts: [p], used: p.items.length });
+    groups.forEach((g) => {
+      const p = { area: g.area, g: g.g, items: g.items, span: Math.min(g.items.length, n) };
+      const r = rows.find((x) => x.area === p.area && x.used + p.span <= n);
+      if (r) { r.parts.push(p); r.used += p.span; } else rows.push({ area: p.area, parts: [p], used: p.span, lines: Math.ceil(g.items.length / n) });
     });
     rows.forEach((r) => r.parts.sort((a, b) => groups.findIndex((g) => g.g === a.g) - groups.findIndex((g) => g.g === b.g)));
-    const waste = rows.reduce((s, r) => s + (n - r.used), 0);
-    return { rows, waste };
+    const lines = rows.reduce((s, r) => s + r.lines, 0);
+    return { rows, lines, waste: lines * n - groups.reduce((s, g) => s + g.items.length, 0) };
   }
 
   function renderApps() {
@@ -194,17 +193,17 @@
       const max = Math.max(4, Math.floor(w / TILE_MIN)), total = groups.reduce((s, G) => s + G.items.length, 0);
       let best = null;
       for (let n = Math.min(max, total); n >= Math.max(4, Math.ceil(max * 0.55)); n--) {
-        const p = packApps(groups, n), rowsN = p.rows.length;
-        const score = p.waste + rowsN * 4; // แถวน้อยสำคัญกว่า · เท่ากันเลือกคอลัมน์มากกว่า // ช่องว่างน้อยสุดก่อน แล้วจำนวนแถวน้อย
+        const p = packApps(groups, n);
+        const score = p.waste + p.lines * 4; // แถวน้อยสำคัญกว่า · เท่ากันเลือกคอลัมน์มากกว่า // ช่องว่างน้อยสุดก่อน แล้วจำนวนแถวน้อย
         if (!best || score < best.score) best = { n, score, ...p };
       }
       const tile = (a) => `<a class="mk-app-t" href="${esc(a[3])}" style="--c:${a[2]}"><span class="ic"><span class="material-symbols-outlined" aria-hidden="true">${esc(a[1])}</span><b class="n" data-ea-key="${esc([a[3]].concat(a[4] || []).join("|"))}" hidden></b></span><span class="t">${esc(a[0])}</span></a>`;
       box.style.setProperty("--cols", best.n);
-      // แถวที่ไม่เต็ม (ยกเว้นแถวสุดท้าย) → ขยายกลุ่มท้ายแถวให้ชิดขอบขวา
-      best.rows.forEach((r, i) => { r.parts.forEach((p) => (p.span = p.items.length)); const lastOfArea = i === best.rows.length - 1 || best.rows[i + 1].area !== r.area; if (!lastOfArea || r.used >= best.n * 0.75) r.parts[r.parts.length - 1].span += best.n - r.used; });
+      // ทุกกลุ่มใช้คอลัมน์ชุดเดียวกัน ไอคอนตรงกันทุกแถว เรียงจากซ้าย · กลุ่มท้ายแถวกินที่ว่างที่เหลือ (เส้นหัวข้อยาวถึงขอบขวา)
+      best.rows.forEach((r) => { r.parts[r.parts.length - 1].span += best.n - r.used; });
       let lastArea = "";
       box.innerHTML = best.rows.map((r) => { const ar = r.parts[0].area !== lastArea ? (lastArea = r.parts[0].area, `<div class="mk-area">${esc(lastArea)}</div>`) : ""; return ar + `<div class="mk-app-row">${r.parts.map((p) =>
-        `<div class="mk-app-g" style="grid-column:span ${p.span}"><div class="gh">${p.cont ? "" : esc(p.g)}</div><div class="gi" style="grid-template-columns:repeat(${p.items.length},minmax(0,1fr))">${p.items.map(tile).join("")}</div></div>`).join("")}</div>`; }).join("");
+        `<div class="mk-app-g" style="grid-column:span ${p.span}"><div class="gh">${esc(p.g)}</div><div class="gi" style="grid-template-columns:repeat(${p.span},minmax(0,1fr))">${p.items.map(tile).join("")}</div></div>`).join("")}</div>`; }).join("");
     };
     let lastW = 0, t;
     const redraw = () => { const w = box.clientWidth; if (w && w !== lastW) { lastW = w; draw(); } };
@@ -213,6 +212,7 @@
   }
 
   async function init() {
+    $("mkTopOut").addEventListener("click", () => $("mkLogout").click()); // ปุ่มเดียวกับท้ายเมนูซ้าย (mk-core.js)
     MK.filterBar($("mkFilter"), { sales: true }, load);
     // มาจากเมนู "ยอดขายของฉัน" (?scope=mine) → หน้าเดียวกัน แต่ซ่อนกล่องแอป ให้เห็นยอดทันที
     const mineView = new URLSearchParams(location.search).get("scope") === "mine";
@@ -220,7 +220,6 @@
     const h = new Date().getHours();
     if (mineView) {
       $("hello").textContent = "ยอดขายของฉัน";
-      document.querySelector(".mk-top h1, header h1") && (document.querySelector(".mk-top h1, header h1").textContent = "ยอดขายของฉัน");
       $("mkApps").hidden = true;
       $("mkScope")?.remove(); // หน้านี้ล็อกไว้ที่ "ของฉัน" · ดูทีมได้ที่ภาพรวมการขาย
       document.title = "ยอดขายของฉัน | EABaseHub";

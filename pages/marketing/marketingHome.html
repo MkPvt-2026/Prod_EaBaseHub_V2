@@ -20,21 +20,21 @@
   <body class="mk">
     <div class="mk-app">
       <nav class="mk-rail" id="mkRail" aria-label="เมนู"></nav>
-      <div class="mk-main">
-        <header class="mk-top">
-          <h1>ภาพรวมการขาย</h1>
-          <span class="sp"></span>
-          <label class="mk-search" id="mkSearch" title="ค้นหา (กด / )">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
-            <input type="search" placeholder="ค้นหาร้าน เซล สินค้า" autocomplete="off" enterkeyhint="search" />
-            <span class="kbd">/</span>
-          </label>
-          <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
-        </header>
+      <div class="mk-main mk-notop">
         <main class="pg" id="mkPage">
+          <div class="hello">
+            <div><h2 id="hello">สวัสดี</h2><p id="helloSub">กำลังโหลด...</p></div>
+            <label class="mk-search" id="mkSearch" title="ค้นหา (กด / )">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
+              <input type="search" placeholder="ค้นหาร้าน เซล สินค้า" autocomplete="off" enterkeyhint="search" />
+              <span class="kbd">/</span>
+            </label>
+            <!-- ชื่อผู้ใช้: ซ่อนเมื่อมีการ์ดโปรไฟล์ด้านขวาแล้ว (mk-home.css) -->
+            <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
+            <button type="button" class="btn g mk-out" id="mkTopOut"><span class="material-symbols-outlined" aria-hidden="true">logout</span>ออกจากระบบ</button>
+          </div>
           <div class="mk-home">
             <div class="mk-home-l">
-              <div class="hello"><div><h2 id="hello">สวัสดี</h2><p id="helloSub">กำลังโหลด...</p></div></div>
               <section class="mk-launch" id="mkApps" aria-label="แอปทั้งหมด"></section>
             </div>
             <!-- คอลัมน์ขวา: โปรไฟล์ + ปฏิทิน (js/pages/marketing/mk-home-side.js) · ผู้บริหารและหน้า "ยอดขายของฉัน" ไม่แสดง -->
