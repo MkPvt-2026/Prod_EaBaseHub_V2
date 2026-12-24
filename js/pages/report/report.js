@@ -1965,6 +1965,11 @@ function collectFormData() {
   };
 }
 
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => {
+  const d = collectFormData();
+  return !!(d.shop_id || d.note || d.product_interest || d.no_product || d.products.length);
+};
 // ล้างฟอร์มสำหรับร้านถัดไป — คงวันที่และจังหวัดไว้ (ส่วนใหญ่ทริปเดียวกัน)
 function clearForm() {
   setShopValue("");

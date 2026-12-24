@@ -186,6 +186,8 @@ function onChoice() {
 function err(msg) { $("adErr").textContent = msg; $("adErr").hidden = !msg; }
 const hasDraft = () => !!($("adComment")?.value.trim() || mgrSig?.get());
 let _skipUnload = false;
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => hasDraft() && !$("adDecide").hidden;
 window.addEventListener("beforeunload", (e) => { if (!_skipUnload && !_saving && hasDraft() && !$("adDecide").hidden) { e.preventDefault(); e.returnValue = ""; } });
 
 async function save() {

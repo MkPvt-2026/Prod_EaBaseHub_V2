@@ -491,4 +491,6 @@ async function clearForm() {
   resetForm();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => _dirty;
 window.addEventListener("beforeunload", (e) => { if (_dirty && !_saving) { e.preventDefault(); e.returnValue = ""; } });

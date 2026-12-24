@@ -220,4 +220,6 @@ async function decide(decision) {
     btns.forEach((b) => { b.disabled = false; });
   }
 }
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => hasUnsavedDecision();
 window.addEventListener("beforeunload", (e) => { if (hasUnsavedDecision()) { e.preventDefault(); e.returnValue = ""; } });

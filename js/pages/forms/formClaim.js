@@ -1158,6 +1158,8 @@ function clearForm() {
   renderItems();
 }
 
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => items.some((it) => !isBlank(it)) || !!document.getElementById("customer")?.value;
 window.confirmClearClaim = async function () {
   const hasData = items.some((it) => !isBlank(it)) || document.getElementById("customer").value;
   if (hasData && !(await eaConfirm("ล้างข้อมูลที่กรอกไว้ในฟอร์มทั้งหมด?" + (editing ? "\n\n(ร่างที่บันทึกไว้ยังอยู่)" : ""), { type: "danger", okText: "ล้าง" }))) return;

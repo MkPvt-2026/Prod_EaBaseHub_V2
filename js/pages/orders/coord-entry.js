@@ -415,6 +415,8 @@ async function save() {
   }
 }
 
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => !!(lines.length || shop || pending || editing || $("keNote").value.trim());
 // ใบใหม่: คงเซลไว้ ล้างที่เหลือ
 function newOrder() {
   lines = [];

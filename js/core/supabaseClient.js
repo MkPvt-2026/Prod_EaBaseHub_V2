@@ -229,3 +229,12 @@ window.eaGetMyProfile = eaGetMyProfile;
   setInterval(touch, EVERY);
   document.addEventListener("visibilitychange", touch);
 })();
+
+// ===== 7. ดึงจอลงเพื่อรีเฟรช — โหลดให้ทุกหน้าที่ใช้ไฟล์นี้ (รายละเอียดใน pull-refresh.js) =====
+(function () {
+  // ถามก่อนรีเฟรชไปแล้ว → ไม่ให้เบราว์เซอร์ถามซ้ำ (ต้องอยู่ก่อน beforeunload ของแต่ละหน้า)
+  window.addEventListener("beforeunload", (e) => { if (window.eaSkipLeaveAsk) e.stopImmediatePropagation(); });
+  const s = document.createElement("script");
+  s.src = "/js/core/pull-refresh.js";
+  document.head.appendChild(s);
+})();

@@ -272,4 +272,6 @@ document.addEventListener("DOMContentLoaded", () => {
   $s("srSave").addEventListener("click", srSave);
   $s("srExcel").addEventListener("click", srExcel);
 });
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => SR.dirty.size > 0;
 window.addEventListener("beforeunload", (e) => { if (SR.dirty.size) { e.preventDefault(); e.returnValue = ""; } });

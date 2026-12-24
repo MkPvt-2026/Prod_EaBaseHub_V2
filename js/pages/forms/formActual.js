@@ -776,6 +776,8 @@ async function logout() {
 }
 
 // เตือนก่อนออกจากหน้าถ้ายังไม่ได้บันทึก
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => _dirty;
 window.addEventListener("beforeunload", (e) => {
   if (_dirty) { e.preventDefault(); e.returnValue = ""; }
 });

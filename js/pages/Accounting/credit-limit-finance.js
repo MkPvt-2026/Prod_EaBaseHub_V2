@@ -435,6 +435,8 @@ function toast(msg, bad) {
   clearTimeout(_toastT);
   _toastT = setTimeout(() => el.classList.remove("is-show"), 3200);
 }
+// ดึงจอลงเพื่อรีเฟรช: มีข้อมูลที่ยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+window.eaUnsaved = () => dirty;
 window.addEventListener("beforeunload", (e) => { if (dirty && !busy) { e.preventDefault(); e.returnValue = ""; } });
 
 /* ================================================================

@@ -324,6 +324,11 @@ function collect() {
   return { errors, header, rows };
 }
 
+// ดึงจอลงเพื่อรีเฟรช: แก้ใบแล้วยังไม่ได้บันทึก → ถามก่อน (js/core/pull-refresh.js)
+let savedForm = null;
+const formNow = () => { const { header, rows } = collect(); return JSON.stringify([{ ...header, extra: null, reorder_from_id: null }, rows]); };
+window.eaUnsaved = () => editable && savedForm !== null && formNow() !== savedForm;
+
 async function save() {
   const { errors, header, rows } = collect();
   if (errors.length) {
@@ -354,6 +359,7 @@ async function save() {
 
   history.replaceState(null, "", `?id=${order.id}`);
   reorderFromId = null;
+  savedForm = formNow();
   return order;
 }
 
@@ -499,6 +505,7 @@ async function init() {
 
   renderHeaderState();
   renderLines();
+  savedForm = formNow();
   if (editable && $("shopSelect").value) loadPastOrders();
   loadHistory();
 

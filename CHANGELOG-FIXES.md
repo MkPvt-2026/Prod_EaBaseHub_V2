@@ -2610,3 +2610,17 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - ลงหลังรอบ 37 · ไม่มี SQL ใหม่
 - ไฟล์ใหม่: `css/pages/marketing/mk-home.css`, `js/pages/marketing/mk-home-side.js`
 - ไฟล์ที่แก้: `pages/marketing/marketingHome.html`, `js/pages/marketing/marketingHome.js`
+
+---
+
+## 2026-12-24 (รอบ 39) — ดึงจอลงเพื่อรีเฟรช ทุกหน้า
+
+- อยู่บนสุดของหน้าแล้วลากนิ้วลง → ป้าย "ดึงลงเพื่อรีเฟรช" / "ปล่อยเพื่อรีเฟรช" → ปล่อยนิ้ว = โหลดหน้าใหม่ · ดึงนิดเดียวแล้วปล่อย = ไม่เกิดอะไร
+- ใช้ได้ทุกหน้าหลังเข้าระบบ (`supabaseClient.js` โหลดให้เอง ไม่ต้องแก้ HTML) · สีตามเมนูซ้ายของหน้านั้น
+- ฟอร์มที่กรอกค้างไว้ → ถามก่อนรีเฟรช · หน้าใหม่ที่มีฟอร์ม ให้บอกด้วย `window.eaUnsaved = () => ...`
+- ไม่ทำงานเมื่อ: เปิด popup อยู่ · แตะที่เมนูซ้าย · เซ็นชื่อ · กำลังบันทึก/ส่ง · รายการยังไม่ได้เลื่อนขึ้นบนสุด
+- ไม่มีอินเทอร์เน็ต → บอกและคงหน้าเดิมไว้
+- ปิดการดึงรีเฟรชของ Chrome เอง ไม่ให้ขึ้นซ้อนกัน
+- ลงหลังรอบ 38 · ไม่มี SQL ใหม่
+- ไฟล์ใหม่: `js/core/pull-refresh.js`
+- ไฟล์ที่แก้: `js/core/supabaseClient.js` · เพิ่ม `eaUnsaved` ใน `js/pages/report/report.js`, `js/pages/forms/` (`formPlan.js`, `formActual.js`, `formClaim.js`, `credit-limit-sale.js`, `special-price-sale.js`, `new-shop-sale.js`, `special-price-manager.js`, `special-price-manager-doc.js`, `new-shop-manager-doc.js`), `js/pages/orders/` (`coord-entry.js`, `order-form.js`), `js/pages/Accounting/credit-limit-finance.js`, `js/pages/factory/scrap-review.js`
