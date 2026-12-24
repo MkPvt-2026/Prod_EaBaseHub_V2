@@ -50,8 +50,9 @@
     "/pages/dashboard/messages-New.html": ["", "ข้อความ"],
   };
 
-  const path = location.pathname.replace(/\/index\.html$/, "/");
-  const cfg = PAGES[path];
+  // เว็บจริง (Cloudflare Pages) ตัด .html ออกจากที่อยู่หน้า → เทียบได้ทั้งแบบมีและไม่มี .html
+  const path = location.pathname.replace(/\/+$/, "").replace(/\.html$/i, "");
+  const cfg = PAGES[path + ".html"];
   if (!cfg) return;
 
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

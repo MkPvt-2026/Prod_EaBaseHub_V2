@@ -2587,3 +2587,13 @@ Manager กับการตลาดเป็นคนเดียวกัน
 - ลงหลังรอบ 35 · **ต้องรัน SQL ใหม่ `sql/migrations/028_shop_analysis.sql`** (ยังไม่รัน = หน้านี้เปิดไม่ได้ หน้าอื่นไม่กระทบ)
 - ไฟล์ใหม่: `css/pages/marketing/mk-shops.css`, `sql/migrations/028_shop_analysis.sql`
 - ไฟล์ที่แก้: `pages/marketing/mk-shops.html`, `js/pages/marketing/mk-shops.js`, `sql/check_migrations.sql`, `sql/migrations/README.md`
+
+---
+
+## 2026-12-24 (รอบ 37) — Manager / การตลาด: แก้เมนูซ้ายหายเมื่อเปิดจากเว็บจริง
+
+- อาการ: เปิดจากเว็บจริง (pages.dev) เช่นบนแท็บเล็ต แล้วหน้า "ยอดขายรวม" และหน้าอื่นที่ใช้ `mk-shell.js` ไม่มีเมนูซ้ายและแถบบน · เปิดจากเครื่องตัวเองปกติ
+- สาเหตุ: Cloudflare Pages ตัด `.html` ออกจากที่อยู่หน้า แต่ `mk-shell.js` เทียบเฉพาะที่อยู่แบบมี `.html`
+- แก้ให้เทียบได้ทั้งสองแบบ
+- ลงหลังรอบ 33 · ไม่มี SQL ใหม่
+- ไฟล์ที่แก้: `js/components/mk-shell.js`
