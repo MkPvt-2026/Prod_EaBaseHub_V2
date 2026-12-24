@@ -134,6 +134,7 @@ const PAGE_ACCESS = {
   "/pages/marketing/mk-products.html":          ["manager", "executive", "marketing"],
   "/pages/marketing/mk-approvals.html":         ["manager", "executive", "marketing"], // งานอนุมัติ (Manager อนุมัติ · ผู้บริหารดูคิวขั้นตัวเอง · การตลาดติดตามคำขอ)
   "/pages/dashboard/managerDashboard.html":     ["manager"],
+  "/pages/reports/trip-questions.html":         ["sales", "manager", "marketing"], // คำถามจากหัวหน้าเรื่องทริป (เปิดจากกระดิ่ง · เห็นเฉพาะของตัวเอง)
   "/pages/reports/reportTracker.html":          ["manager", "executive", "marketing"], // ผู้บริหารใช้ร่วมกับ Manager (18 ธ.ค. 69)
   "/pages/dashboard/RfmDashboard.html":         [], // RFM ยกเลิกทั้งระบบ (เหลือ Admin เปิดดูข้อมูลเดิม)
   "/pages/dashboard/salesDashboard.html":       ["sales", "manager", "marketing"],

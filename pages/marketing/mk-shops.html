@@ -14,41 +14,43 @@
     <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <!-- หน้าการตลาด ชุดเดียวกับหน้า QC / ประสานงานขาย (18 ธ.ค. 69) -->
     <link rel="stylesheet" href="/css/pages/marketing/mk-calm.css" />
+    <!-- โครงหน้าใช้ร่วมกับหน้าวิเคราะห์สินค้า · mk-shops.css = ส่วนที่ต่าง -->
+    <link rel="stylesheet" href="/css/pages/marketing/mk-products.css" />
+    <link rel="stylesheet" href="/css/pages/marketing/mk-shops.css" />
   </head>
   <body class="mk">
     <div class="mk-app">
       <nav class="mk-rail" id="mkRail" aria-label="เมนู"></nav>
       <div class="mk-main">
         <header class="mk-top">
-          <h1>วิเคราะห์ร้านค้า</h1>
+          <h1>วิเคราะห์ร้านค้า<small id="paAsof"></small></h1>
           <span class="sp"></span>
-          <label class="mk-search" id="mkSearch" title="ค้นหา (กด / )">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
-            <input type="search" placeholder="ค้นหาร้าน เซล สินค้า" autocomplete="off" enterkeyhint="search" />
-            <span class="kbd">/</span>
-          </label>
           <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
         </header>
-        <main class="pg" id="mkPage">
-          <div id="mkFilter"></div>
-          <div id="mkNote" hidden></div>
-          <section class="cb" id="shopCard" hidden></section>
-          <div class="k4" id="kpis"></div>
-          <div class="g2e">
-            <section class="cb"><div class="hd"><h4>ยอดขายตามจังหวัด</h4><span class="sp"></span><span class="unit">บาท</span></div><div id="byProv"></div></section>
-            <section class="cb"><div class="hd"><h4>ร้านค้าแบ่งตามความถี่การซื้อ</h4><span class="sp"></span><span class="unit">จำนวนวันที่ซื้อ ใน 90 วัน</span></div><div class="chart-wrap" id="freq"></div></section>
+        <main class="pg pa sa" id="mkPage">
+          <div class="pa-fil">
+            <button type="button" class="pa-f" data-f="m" aria-haspopup="dialog" aria-expanded="false" disabled><span><i class="sk" style="width:60%"></i></span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+            <button type="button" class="pa-f" data-f="n" aria-haspopup="dialog" aria-expanded="false" disabled><span>เซล</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+            <button type="button" class="pa-f" data-f="v" aria-haspopup="dialog" aria-expanded="false" disabled><span>จังหวัด</span><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6" /></svg></button>
+            <input type="search" class="pa-q" id="paQ" placeholder="ค้นหาร้านหรือรหัสร้าน" aria-label="ค้นหาร้านหรือรหัสร้าน" autocomplete="off" disabled />
+            <div class="pa-pop" id="paPop" role="dialog" hidden></div>
           </div>
-          <div class="g2e">
-            <section class="cb"><div class="hd"><h4>ร้านค้ายอดสูงสุด 10 อันดับ</h4></div><div id="top10"></div></section>
-            <section class="cb"><div class="hd"><h4>สัดส่วนยอดขายตามกลุ่มร้าน</h4></div><div class="muted" style="font-size:12.5px" id="paretoTxt"></div><div id="pareto"></div>
-              <div class="muted" style="font-size:12.5px;margin-top:10px">ประเภทการชำระ</div><div id="payMix"></div>
-              <div class="muted" style="font-size:12.5px;margin-top:10px">ร้านที่ซื้อ แยกตามการเข้าร้านของเซล</div><div id="visitMix"></div></section>
+          <div class="pa-warn" id="paWarn" role="status" hidden></div>
+          <div class="pa-tabs" id="paTabs" role="tablist" aria-label="เรื่องที่ดู"></div>
+          <div class="pa-two" id="paTwo" hidden>
+            <section class="pa-card" id="paList"></section>
+            <section class="pa-card pa-d" id="paDetail" aria-live="polite"></section>
           </div>
-          <div class="sech"><h3>ร้านที่ยอดลดลงมาก</h3><span class="muted">3 เดือนล่าสุด เทียบ 3 เดือนก่อนหน้า · เรียงจากยอดที่หายไปมากสุด</span></div>
-          <section class="box"><table class="tb"><thead><tr><th>ร้านค้า</th><th>เซล</th><th>ยอด 6 เดือน</th><th class="r">3 เดือนล่าสุด</th><th class="r">เปลี่ยนแปลง</th><th>ซื้อล่าสุด</th><th>เข้าร้านล่าสุด</th></tr></thead><tbody id="drops"><tr><td colspan="7" class="empty">กำลังโหลด...</td></tr></tbody></table></section>
+          <div class="pa-msg wait" id="paMsg" role="status">กำลังโหลด</div>
         </main>
       </div>
     </div>
+    <div class="pa-tip" id="paTip" role="status" hidden></div>
+    <dialog class="pa-dlg" id="paDlg" aria-labelledby="paDlgT">
+      <div class="h"><h3 id="paDlgT"></h3><button type="button" id="paCsv">ดาวน์โหลด Excel (CSV)</button><button type="button" id="paDlgX">ปิด</button></div>
+      <div class="b" id="paDlgB"></div>
+    </dialog>
+    <script src="/js/core/busy.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>

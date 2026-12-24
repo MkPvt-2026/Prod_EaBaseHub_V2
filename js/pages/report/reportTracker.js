@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     setupEventListeners();
     setupLogout();
-    applyUrlFilters();
+    window.RtTeam?.ready();
 
     console.log("✅ Report Manager ready");
   } catch (e) {
@@ -656,23 +656,30 @@ function getGroupUnreadReplyCount(group) {
 // =====================================================
 // 📊 LOAD REPORTS
 // =====================================================
+let loadReportsSeq = 0; // กดเปลี่ยนช่วงเร็ว ๆ → ใช้ผลของครั้งล่าสุดเท่านั้น
 async function loadReports() {
+  const seq = ++loadReportsSeq;
   const container = document.getElementById("reportsContainer");
   if (container)
     container.innerHTML = '<div class="loading">กำลังโหลดรายงาน...</div>';
 
   try {
-    let query = supabaseClient
-      .from("reports")
-      .select("*")
-      .order("submitted_at", { ascending: false, nullsLast: true })
-      .order("report_date", { ascending: false, nullsLast: true });
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    const startTime = dateStart.getTime();
-    const endTime = dateEnd.getTime();
+    // เข้าร้านในช่วงนี้ หรือส่งเข้ามาในช่วงนี้ (ส่งย้อนหลัง) · โหลดทีละ 1,000 แถวจนครบ
+    const dFrom = formatDateForInput(dateStart), dTo = formatDateForInput(dateEnd);
+    const data = [];
+    for (let i = 0; ; i += 1000) {
+      const { data: part, error } = await supabaseClient
+        .from("reports")
+        .select("*")
+        .or(`and(report_date.gte.${dFrom},report_date.lte.${dTo}),and(submitted_at.gte.${dateStart.toISOString()},submitted_at.lte.${dateEnd.toISOString()})`)
+        .order("submitted_at", { ascending: false })
+        .order("id")
+        .range(i, i + 999);
+      if (error) throw error;
+      data.push(...(part || []));
+      if (!part || part.length < 1000) break;
+    }
+    if (seq !== loadReportsSeq) return;
 
     // Manager/การตลาด: หน้านี้คือ "รายงานเข้าร้านของทีม" → ไม่รวมรายงานที่ตัวเองส่ง (ดูของตัวเองที่เมนู "ของฉัน")
     const myId = localUser && ["manager", "marketing"].includes(String(localUser.role || "").toLowerCase()) ? String(localUser.id) : null;
@@ -680,10 +687,7 @@ async function loadReports() {
       if (myId && String(r.sale_id) === myId) return false;
       // เลือกรอบทริปอยู่ → กรองตามช่วงของเซลล์แต่ละคน
       if (activeTripRound) return isReportInActiveRange(r);
-      const date = r.submitted_at || r.report_date || r.created_at;
-      if (!date) return false;
-      const t = new Date(date).getTime();
-      return t >= startTime && t <= endTime;
+      return true;
     });
 
     const reportIds = allReports.map((r) => r.id);
@@ -692,6 +696,7 @@ async function loadReports() {
       loadCommentCounts(reportIds),
       loadReplyCounts(reportIds),
     ]);
+    if (seq !== loadReportsSeq) return;
 
     groupedReports = groupReportRows(allReports);
     filteredGroups = [...groupedReports];
@@ -703,12 +708,15 @@ async function loadReports() {
     updateSalesQuickPick();
     currentPage = 1;
     renderReports();
+    window.RtTeam?.reportsLoaded();
 
     console.log(
       `✅ Loaded ${allReports.length} rows → ${groupedReports.length} shop visits`,
     );
   } catch (e) {
     console.error("❌ loadReports error:", e);
+    if (seq !== loadReportsSeq) return;
+    window.RtTeam?.failed(e);
     if (container) {
       container.innerHTML = `
         <div class="empty-state">
@@ -2615,6 +2623,7 @@ async function refreshComments() {
   if (currentSalesModalId) {
     renderSalesTable(currentSalesModalId);
   }
+  window.RtTeam?.commentsChanged();
 }
 
 // =====================================================
@@ -3842,26 +3851,3 @@ window.openTripRoundDocsModal = openTripRoundDocsModal;
 window.closeTripRoundDocsModal = closeTripRoundDocsModal;
 window.renderTripRoundDocs = renderTripRoundDocs;
 window.printTripRoundDocs = printTripRoundDocs;
-
-// =====================================================
-// 🔗 รับตัวกรองจากลิงก์ เช่น จากแดชบอร์ดผู้จัดการ
-//    ?sale=<id>      → กรองเซลล์คนนั้น
-//    ?filter=unread  → เฉพาะที่ยังไม่อ่าน (read / commented ก็ได้)
-// =====================================================
-function applyUrlFilters() {
-  const q = new URLSearchParams(location.search);
-  const sale = q.get("sale");
-  const status = q.get("filter") || q.get("status");
-  let changed = false;
-  const saleSel = document.getElementById("filterSales");
-  if (sale && saleSel && [...saleSel.options].some((o) => o.value === sale)) {
-    saleSel.value = sale;
-    changed = true;
-  }
-  const stSel = document.getElementById("filterStatus");
-  if (status && stSel && [...stSel.options].some((o) => o.value === status)) {
-    stSel.value = status;
-    changed = true;
-  }
-  if (changed) applyFilter();
-}

@@ -19,6 +19,8 @@
     <!-- ชุดเดียวกับหน้าการตลาด (18 ธ.ค. 69) — โหลดท้ายสุด -->
     <link rel="stylesheet" href="/css/pages/marketing/mk-calm.css" />
     <link rel="stylesheet" href="/css/pages/report/rt-calm.css" />
+    <!-- ติดตามทริป + อ่านรายงาน (24 ธ.ค. 69) -->
+    <link rel="stylesheet" href="/css/pages/report/rt-team.css" />
   </head>
   <body class="mk rtz">
     <div class="mk-app">
@@ -26,90 +28,15 @@
       <div class="mk-main">
         <header class="mk-top">
           <h1>รายงานเข้าร้าน</h1>
+          <div class="rx-mode" role="group" aria-label="โหมดของหน้า">
+            <button type="button" data-act="mode" data-v="trip">ติดตามทริป</button>
+            <button type="button" data-act="mode" data-v="read">อ่านรายงาน</button>
+          </div>
           <span class="sp"></span>
-          <label class="mk-search" id="rtSearch" title="ค้นหา (กด / )">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg>
-            <input type="search" id="searchInput" placeholder="ค้นหาร้าน เซล สินค้า จังหวัด" autocomplete="off" enterkeyhint="search" />
-            <span class="kbd">/</span>
-          </label>
           <div class="mk-me"><div class="av" id="userAvatar">?</div><span id="userName">กำลังโหลด...</span></div>
         </header>
-        <main class="pg" id="mkPage">
-          <!-- ตัวเลข — แตะเพื่อกรองตามสถานะ -->
-          <div class="k4">
-            <button type="button" class="kp rt-kpi" data-status=""><small>รายงานทั้งหมด</small><b id="totalReports">–</b></button>
-            <button type="button" class="kp rt-kpi" data-status="unread"><small>ยังไม่อ่าน</small><b id="unreadReports">–</b></button>
-            <button type="button" class="kp rt-kpi" data-status="read"><small>อ่านแล้ว</small><b id="readReports">–</b></button>
-            <button type="button" class="kp rt-kpi" data-status="commented"><small>มีความเห็น</small><b id="commentedReports">–</b></button>
-          </div>
-
-          <!-- ช่วงเวลา · รอบทริป · เอกสาร -->
-          <div class="fbar rt-fbar">
-            <div class="pills" role="group" aria-label="ช่วงเวลา">
-              <button class="quick-range-btn" data-range="today">วันนี้</button>
-              <button class="quick-range-btn" data-range="7days">7 วัน</button>
-              <button class="quick-range-btn active" data-range="thisWeek">สัปดาห์นี้</button>
-              <button class="quick-range-btn" data-range="lastWeek">สัปดาห์ก่อน</button>
-              <button class="quick-range-btn" data-range="thisMonth">เดือนนี้</button>
-              <button class="quick-range-btn" data-range="lastMonth">เดือนก่อน</button>
-            </div>
-            <details class="rt-menu rt-dates-menu">
-              <summary class="btn g" title="เลือกช่วงวันที่เอง"><span class="date-range-label" id="dateRangeLabel">—</span></summary>
-              <div class="rt-menu-list rt-dates">
-                <label>ตั้งแต่<input type="date" id="dateStart" /></label>
-                <label>ถึง<input type="date" id="dateEnd" /></label>
-                <button type="button" class="quick-range-btn" data-range="30days">30 วันล่าสุด</button>
-              </div>
-            </details>
-            <select id="filterTripRound" class="sel" aria-label="รอบทริป">
-              <option value="">รอบทริป: ไม่เลือก</option>
-            </select>
-            <span class="sp"></span>
-            <details class="rt-menu">
-              <summary class="btn g">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4 19h16"/></svg>เอกสาร / ส่งออก
-              </summary>
-              <div class="rt-menu-list">
-                <button id="btnTripRoundDocs" onclick="this.closest('details').open=false; openTripRoundDocsModal()">เอกสารที่เซลส่งบัญชี (ตามรอบทริป)</button>
-                <button onclick="this.closest('details').open=false; exportCSV()">Excel (CSV) ตามตัวกรอง</button>
-                <button onclick="this.closest('details').open=false; openFormPlanOverviewModal()">รายงานแผนเดินทาง (formPlan)</button>
-                <button onclick="this.closest('details').open=false; openFormActualOverviewModal()">รายงานเคลียร์ค่าใช้จ่าย (formActual)</button>
-              </div>
-            </details>
-            <!-- ตัวกรองเดิม (ซ่อนไว้ · ใช้ร่วมกับรายชื่อทีมและตัวเลขด้านบน) -->
-            <select id="filterSales" hidden aria-hidden="true"><option value="">ทั้งหมด</option></select>
-            <select id="filterStatus" hidden aria-hidden="true">
-              <option value="">ทั้งหมด</option><option value="unread">ยังไม่อ่าน</option><option value="read">อ่านแล้ว</option><option value="commented">มี Comment</option>
-            </select>
-          </div>
-
-          <div id="tripRoundInfo" class="rt-round-info"></div>
-
-          <!-- ทีมเซล · รายการรายงาน -->
-          <div class="rt-body">
-            <aside class="box rt-team" aria-label="ทีมเซล">
-              <div class="rt-hd"><h4>ทีมเซล</h4><span class="muted">แตะเพื่อกรอง</span></div>
-              <div class="rt-team-list" id="salesGrid"><div class="rt-empty">กำลังโหลด...</div></div>
-            </aside>
-            <section class="box rt-list" aria-label="รายการรายงาน">
-              <div class="rt-hd">
-                <h4>รายการรายงาน</h4><span id="reportCount" class="muted"></span><span class="sp"></span>
-                <div class="pills rt-views" role="tablist" aria-label="โหมดแสดงผล">
-                  <button class="view-toggle-btn active" data-view="list" onclick="switchView('list')">รายการ</button>
-                  <button class="view-toggle-btn" data-view="table" onclick="switchView('table')">ตารางรายเซล</button>
-                </div>
-              </div>
-              <div id="listView" class="view-panel active">
-                <div id="reportsContainer"><div class="rt-empty">กำลังโหลด...</div></div>
-                <div class="pagination" id="pagination"></div>
-              </div>
-              <div id="tableView" class="view-panel">
-                <div class="rt-hint">เลือกเซลเพื่อดูรายงานทั้งหมดในตารางเดียว</div>
-                <div class="sales-quick-pick" id="salesQuickPick"><div class="rt-empty">กำลังโหลด...</div></div>
-              </div>
-            </section>
-          </div>
-        </main>
+        <!-- เนื้อหาทั้งหมดวาดโดย js/pages/report/rt-team.js -->
+        <main class="rx" id="rx"><div class="rx-msg" id="reportsContainer">กำลังโหลด...</div></main>
       </div>
     </div>
 
@@ -636,6 +563,7 @@
     <!-- Toast -->
     <div id="toast" class="toast"></div>
 
+    <script src="/js/core/busy.js"></script>
     <script src="/js/core/confirm-dialog.js"></script>
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/roleConfig.js"></script>
@@ -643,14 +571,10 @@
     <script src="/js/core/auth.js"></script>
     <script src="/js/pages/marketing/mk-core.js"></script>
     <script src="/js/pages/report/reportTracker.js"></script>
+    <script src="/js/pages/report/rt-team.js"></script>
     <script>
-      // เมนูซ้ายชุดการตลาด · กด / เพื่อค้นหา
-      document.addEventListener("DOMContentLoaded", function () {
-        if (window.MK) MK.shell("report");
-        document.addEventListener("keydown", function (e) {
-          if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); document.getElementById("searchInput").focus(); }
-        });
-      });
+      // เมนูซ้ายชุดการตลาด
+      document.addEventListener("DOMContentLoaded", function () { if (window.MK) MK.shell("report"); });
     </script>
   </body>
 </html>

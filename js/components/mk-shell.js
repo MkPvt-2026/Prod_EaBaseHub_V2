@@ -31,6 +31,7 @@
     "/pages/orders/my-orders.html": ["cart", "ใบสั่งขาย"],
     "/pages/orders/order-form.html": ["cart", "ใบสั่งขาย"],
     "/pages/reports/report.html": ["visit", "รายงานเยี่ยมร้าน"],
+    "/pages/reports/trip-questions.html": ["visit", "คำถามจากหัวหน้า"],
     "/pages/forms/formPlan.html": ["visit", "แผนการเดินทาง"],
     "/pages/forms/formActual.html": ["visit", "ใบเดินทางจริง (สรุป)"],
     "/pages/forms/tripHistory.html": ["visit", "ประวัติ / พิมพ์ย้อนหลัง"],

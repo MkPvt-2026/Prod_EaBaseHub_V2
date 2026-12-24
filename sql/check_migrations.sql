@@ -166,7 +166,20 @@ with item(ver, mname, kind, sch, tbl, obj, note) as (values
 
   ('024','sales_own_rows','function','public',null,'my_sales_rows',null),
 
-  ('025','team_sales_rows','function','public',null,'team_sales_rows',null)
+  ('025','team_sales_rows','function','public',null,'team_sales_rows',null),
+
+  ('026','trip_questions','table','public','trip_questions',null,null),
+  ('026','trip_questions','table','public','trip_question_messages',null,null),
+  ('026','trip_questions','table','public','trip_reviews',null,null),
+  ('026','trip_questions','function','public',null,'trip_ask',null),
+  ('026','trip_questions','function','public',null,'trip_reply',null),
+  ('026','trip_questions','function','public',null,'trip_resolve',null),
+  ('026','trip_questions','function','public',null,'trip_review',null),
+  ('026','trip_questions','policy','public','trip_questions','trip_questions_read',null),
+
+  ('027','product_analysis','function','public',null,'product_analysis',null),
+
+  ('028','shop_analysis','function','public',null,'shop_analysis',null)
 ),
 checked as (
   select i.*,

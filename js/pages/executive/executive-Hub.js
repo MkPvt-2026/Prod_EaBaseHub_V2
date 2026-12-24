@@ -20,7 +20,7 @@ const EXEC_MENU = [
       { title: "ภาพรวมการขาย", desc: "ยอดขายรายเดือน เครดิต ร้านที่ซื้อ", icon: "bar_chart", color: "blue", url: "/pages/marketing/marketingHome.html" },
       { title: "วิเคราะห์ร้านค้า", desc: "ร้านใหม่ ร้านหยุดซื้อ ยอดตามจังหวัด", icon: "storefront", color: "teal", url: "/pages/marketing/mk-shops.html" },
       { title: "ผลงานเซล", desc: "ยอดขายเทียบช่วงก่อน การเข้าร้าน", icon: "groups", color: "green", url: "/pages/marketing/mk-sales.html" },
-      { title: "วิเคราะห์สินค้า", desc: "ขายดี ยอดเพิ่มขึ้น คืนสินค้า", icon: "inventory_2", color: "orange", url: "/pages/marketing/mk-products.html" },
+      { title: "วิเคราะห์สินค้า", desc: "ขายดี ขายลดลง ร้านที่หายไป ถูกเคลม", icon: "inventory_2", color: "orange", url: "/pages/marketing/mk-products.html" },
     ],
   },
   {

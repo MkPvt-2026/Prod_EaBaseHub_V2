@@ -1,0 +1,125 @@
+/* =====================================================
+   mk-announce.css — ประชาสัมพันธ์ ฝั่ง Manager / การตลาด (24 ธ.ค. 69)
+   ใช้กับ pages/marketing/announcements.html · เมนูซ้าย + แถบบนมาจาก mk-shell
+   หน้าตาชุดเดียวกับ "ยอดขายรวม" · ไม่มีแถบสีด้านซ้ายของแถวหรือการ์ด
+   ===================================================== */
+body.ma { margin: 0; background: #F5F7FA; color: #0F172A; font-family: "Kanit", system-ui, sans-serif; font-size: 14px; }
+.ma-main, .ma-main *, .ma-ov, .ma-ov *, .ma-toast { box-sizing: border-box; }
+.ma [hidden] { display: none !important; }
+.ma-main :is(button, input), .ma-ov :is(button, input, textarea) { font: inherit; color: inherit; }
+.ma-main button, .ma-ov button { cursor: pointer; }
+.ma-main svg, .ma-ov svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ma :is(button, input, textarea, .ma-drop):focus-visible { outline: 3px solid #BFDBFE; outline-offset: 1px; }
+.ma-sp { flex: 1; }
+
+.ma-main { padding: 16px 18px 24px; }
+
+/* ---------- แถบกรอง ---------- */
+.ma-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.ma-seg { display: flex; gap: 4px; padding: 3px; background: #fff; border: 1px solid #CBD5E1; border-radius: 12px; }
+.ma-seg button, .ma-seg label > span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: #475569; white-space: nowrap; }
+.ma-seg button:hover, .ma-seg label > span:hover { background: #F8FAFC; }
+.ma-seg button[aria-pressed="true"], .ma-seg input:checked + span { background: #EFF6FF; color: #1E3A8A; font-weight: 500; }
+.ma-seg small { font-size: 12.5px; font-weight: 400; color: #64748B; }
+.ma-q { display: flex; align-items: center; gap: 8px; width: 250px; height: 44px; padding: 0 12px; background: #fff; border: 1px solid #CBD5E1; border-radius: 12px; color: #64748B; }
+.ma-q:focus-within { border-color: #2563EB; box-shadow: 0 0 0 3px #EFF6FF; }
+.ma-q input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0 !important; background: none; color: #0F172A; }
+.ma-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 18px; border: 1px solid #CBD5E1; border-radius: 12px; background: #fff; color: #334155 !important; white-space: nowrap; }
+.ma-btn:hover { background: #F8FAFC; }
+.ma-btn.is-main { background: #2563EB; border-color: #2563EB; color: #fff !important; font-weight: 500; }
+.ma-btn.is-main:hover { background: #1D4ED8; }
+
+/* ---------- รายการ ---------- */
+.ma-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 14px; overflow: hidden; }
+.ma-card table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ma-card th { height: 40px; padding: 0 10px; text-align: left; font-size: 13px; font-weight: 400; color: #64748B; }
+.ma-card td { height: 68px; padding: 6px 10px; border-top: 1px solid #F1F5F9; color: #334155; }
+.ma-card :is(th, td):first-child { padding-left: 16px; }
+.ma-c1 { width: 88px; } .ma-c2 { width: 100px; } .ma-c3 { width: 100px; } .ma-c4 { width: 116px; }
+.ma-card td.ma-c4 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-card .ma-c5 { width: 186px; padding-right: 12px; text-align: right; white-space: nowrap; }
+.ma-t { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
+.ma-th { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: #F1F5F9; color: #475569; overflow: hidden; }
+.ma-th img { width: 100%; height: 100%; object-fit: cover; }
+.ma-tx { flex: 1; min-width: 0; }
+.ma-tx b { display: block; font-size: 15px; font-weight: 500; color: #0F172A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-tx small { display: flex; align-items: center; gap: 5px; min-height: 19px; font-size: 13px; color: #64748B; }
+.ma-tx small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-tx small svg { width: 15px; height: 15px; }
+.ma-st { display: inline-block; padding: 2px 10px; border-radius: 8px; background: #F1F5F9; color: #475569; font-size: 13px; white-space: nowrap; }
+.ma-st.is-published { background: #DCFCE7; color: #166534; }
+.ma-st.is-draft { background: #FEF3C7; color: #92400E; }
+.ma-ib { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: #64748B !important; }
+.ma-ib:hover { background: #F1F5F9; color: #0F172A !important; }
+.ma-ib[aria-pressed="true"] { background: #EFF6FF; color: #2563EB !important; }
+.ma-msg { padding: 48px 20px; text-align: center; color: #64748B; }
+.ma-msg .ma-btn { margin-top: 12px; }
+
+/* ---------- ฟอร์ม ---------- */
+.ma-ov { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .45); }
+.ma-dlg { display: flex; flex-direction: column; width: 100%; max-width: 900px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); margin: 0; background: #fff; border-radius: 16px; overflow: hidden; }
+.ma-dlg header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 22px; border-bottom: 1px solid #E5E7EB; }
+.ma-dlg h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.ma-dlg footer { flex: none; display: flex; gap: 10px; padding: 12px 22px; border-top: 1px solid #E5E7EB; }
+.ma-bd { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; min-height: 0; padding: 16px 22px; overflow: auto; }
+.ma-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ma-fd { display: flex; flex-direction: column; gap: 5px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ma-fd > :is(span, legend, label):first-child { padding: 0; font-size: 13.5px; color: #475569; }
+.ma-fd.is-grow { flex: 1; }
+.ma-fd legend { margin-bottom: 5px; }
+.ma-in, .ma-fd textarea { width: 100%; height: 44px; padding: 0 13px; border: 1px solid #CBD5E1; border-radius: 11px; background: #fff; font-size: 15px !important; color: #0F172A !important; }
+.ma-fd textarea { flex: 1; min-height: 130px; padding: 10px 13px; line-height: 1.6; resize: none; }
+.ma-ov .ma-seg label { flex: 1; cursor: pointer; }
+.ma-ov .ma-seg label > span { padding: 0 6px; font-size: 14.5px; }
+.ma-ov .ma-seg input, .ma-file-in { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ma-seg input:focus-visible + span, .ma-file-in:focus-visible + .ma-pick { outline: 3px solid #BFDBFE; }
+.ma-coverbox { position: relative; flex: 1; display: flex; min-height: 120px; }
+.ma-drop { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 1px dashed #94A3B8; border-radius: 11px; color: #64748B; overflow: hidden; cursor: pointer; }
+.ma-drop svg { width: 28px; height: 28px; }
+.ma-drop b { font-size: 15px; font-weight: 400; color: #2563EB; }
+.ma-coverbox.has-img .ma-drop { border-style: solid; border-color: #E5E7EB; background: #F8FAFC; }
+.ma-coverbox img { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: contain; border-radius: 10px; pointer-events: none; }
+.ma-coverbox .ma-ib { position: absolute; top: 6px; right: 6px; background: #fff; box-shadow: 0 1px 4px rgba(15, 23, 42, .2); }
+.ma-file { display: flex; align-items: center; height: 44px; border: 1px solid #CBD5E1; border-radius: 11px; }
+.ma-file .ma-pick { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; height: 100%; padding: 0 13px; border-radius: 11px; font-size: 14.5px; color: #2563EB; cursor: pointer; }
+.ma-file .ma-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ma-file.has-file .ma-pick { color: #0F172A; }
+.ma-pin { display: flex; align-items: center; justify-content: space-between; min-height: 36px; font-size: 15px; cursor: pointer; }
+.ma-pin input { appearance: none; flex: none; position: relative; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: #CBD5E1; cursor: pointer; transition: background .15s; }
+.ma-pin input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.ma-pin input:checked { background: #2563EB; }
+.ma-pin input:checked::after { transform: translateX(20px); }
+
+/* ---------- ข้อความแจ้งผล ---------- */
+.ma-toast { position: fixed; left: 50%; bottom: 24px; z-index: 1100; max-width: calc(100vw - 32px); padding: 11px 20px; border-radius: 12px; background: #0F172A; color: #fff; font-size: 14.5px; transform: translateX(-50%); }
+.ma-toast.is-error { background: #B91C1C; }
+
+/* ---------- แท็บเล็ตแนวตั้ง ---------- */
+@media (max-width: 900px) {
+  .ma-bar { flex-wrap: wrap; }
+  .ma-bar > .ma-sp { display: none; }
+  .ma-bar .ma-seg { width: 100%; }
+  .ma-bar .ma-seg button { flex: 1; }
+  .ma-q { flex: 1; }
+  .ma-c1, .ma-c4 { display: none; }
+  .ma-c3 { width: 92px; }
+  .ma-card td { height: 76px; padding-top: 10px; padding-bottom: 10px; }
+  .ma-tx b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.45; }
+}
+/* ---------- มือถือ ---------- */
+@media (max-width: 620px) {
+  .ma-main { padding: 12px 10px 20px; }
+  .ma-bar .ma-seg button { padding: 0 4px; font-size: 13px; }
+  .ma-bar .ma-seg small { display: none; }
+  .ma-bar .is-main { padding: 0 12px; }
+  .ma-card thead { display: none; }
+  .ma-card tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 12px; }
+  .ma-card tr + tr { border-top: 1px solid #F1F5F9; }
+  .ma-card td, .ma-card td:first-child { width: auto; height: auto; padding: 0; border: 0; }
+  .ma-card td:first-child { width: 100%; }
+  .ma-card td.ma-c5 { width: 100%; padding: 0; }
+  .ma-bd { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
+  .ma-dlg footer { flex-wrap: wrap; padding: 12px 14px; }
+  .ma-dlg footer .ma-sp { display: none; }
+  .ma-dlg footer .ma-btn { flex: 1; padding: 0 10px; }
+}

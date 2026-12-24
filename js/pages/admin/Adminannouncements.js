@@ -253,6 +253,8 @@ const AdminAnnouncements = (() => {
 
         if (!overlay) return;
 
+        clearForm(); // ล้างก่อนเสมอ — ไม่ให้รูป/ไฟล์ที่เลือกค้างจากครั้งก่อนติดไปกับประกาศอื่น
+
         if (id) {
             const item = allAnnouncements.find(a => a.id === id);
             if (!item) {
@@ -277,7 +279,6 @@ const AdminAnnouncements = (() => {
             }
         } else {
             titleEl.textContent = 'สร้างประกาศใหม่';
-            clearForm();
         }
 
         overlay.classList.add('active');

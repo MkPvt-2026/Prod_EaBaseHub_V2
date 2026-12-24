@@ -228,3 +228,24 @@ html.mkx-on .sd-top { display: none; } /* Manager ใช้เมนูและ
   .is-team :is(.sd-date, .sd-f) { padding: 0 10px; }
   .mkx-top h1 #sdTop { display: none; }
 }
+/* แท็บเล็ตแนวนอนจอแคบ (เช่น 1024): ข้อความตัวกรองและตารางพอดีจอ */
+@media (min-width: 1001px) and (max-width: 1120px) {
+  .is-team .sd-pair { gap: 8px; }
+  .is-team :is(.sd-date, .sd-f) { padding: 0 9px; gap: 4px; font-size: 13px; }
+  .is-team .sd-table table { min-width: 900px; }
+}
+/* แท็บเล็ตแนวตั้ง: ตัวกรอง 3 ช่อง 2 แถว · วงกลมคู่กัน 2 ช่อง · กราฟเส้น/แท่งเต็มความกว้าง · เห็นครบในจอเดียว */
+@media (min-width: 621px) and (max-width: 1000px) {
+  .sd.is-team { --p: 210px; }
+  .sd-g3.sd-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .is-team .sd-pair { display: contents; }
+  .sd-g3.sd-sum { gap: 10px; }
+  .is-team .sd-box { padding: 6px 4px 8px; }
+  .is-team .sd-box span { font-size: 12.5px; white-space: nowrap; } .is-team .sd-box b { font-size: 25px; }
+  #sdCharts.sd-g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  #sdCharts .sd-card:last-child { grid-column: 1 / -1; }
+  .is-team .sd-leg button { height: 28px; }
+  .sd-combo { height: calc(var(--p) + 30px); }
+}
+@media (min-width: 621px) and (max-width: 1000px) and (min-height: 1080px) { .sd.is-team { --p: 240px; } }
+@media (max-width: 1000px) { .is-team .sd-pop { width: min(660px, calc(100vw - 100px)); } .is-team .sd-fil { max-width: calc(100vw - 100px); } }

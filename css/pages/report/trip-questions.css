@@ -1,0 +1,38 @@
+/* trip-questions.css — คำถามจากหัวหน้า (ฝั่งเซล) · 24 ธ.ค. 69 · โหลดต่อจาก expense.css */
+.tq { display: grid; grid-template-columns: minmax(280px, 36%) minmax(0, 1fr); gap: 14px; align-items: start; }
+.tq-list, .tq-one { background: #fff; border: 1px solid var(--ex-line); border-radius: 18px; }
+.tq-list { padding: 8px; max-height: calc(100dvh - 104px); overflow: auto; }
+.tq-list h2 { margin: 0; padding: 10px 10px 4px; font-size: 13.5px; font-weight: 400; color: var(--ex-mut); }
+.tq-list button { display: block; width: 100%; padding: 10px; border: 0; border-radius: 12px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.tq-list button:hover { background: #f8fafc; }
+.tq-list button[aria-current="true"] { background: #f0fdf4; }
+.tq-list b { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; }
+.tq-list b span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tq-list small { display: block; font-size: 14px; color: var(--ex-mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tq-tag { flex: none; padding: 1px 10px; border-radius: 9px; background: #f1f5f9; color: #475569; font-size: 13px; font-weight: 400; }
+.tq-tag.is-new { background: #fef3c7; color: #92400e; }
+.tq-tag.is-ok { background: #dcfce7; color: #166534; }
+.tq-one { display: flex; flex-direction: column; height: calc(100dvh - 104px); min-height: 300px; overflow: hidden; }
+.tq-one header { flex: none; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--ex-line); }
+.tq-one header div { flex: 1; min-width: 0; }
+.tq-one h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.tq-one header p { margin: 0; font-size: 14px; color: var(--ex-mut); }
+.tq-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border: 1px solid #cbd5e1; border-radius: 14px; background: #fff; color: #1f2937; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.tq-btn.is-main { border-color: #15803d; background: #15803d; color: #fff; font-weight: 500; }
+.tq-talk { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; }
+.tq-talk div { max-width: 82%; align-self: flex-start; padding: 10px 14px; border: 1px solid var(--ex-line); border-radius: 14px; background: #f8fafc; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.tq-talk .me { align-self: flex-end; border-color: #dcfce7; background: #f0fdf4; }
+.tq-talk small { display: block; font-size: 13px; color: var(--ex-mut); }
+.tq-talk p { margin: 0; white-space: pre-line; }
+.tq-send { flex: none; display: flex; align-items: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--ex-line); }
+.tq-send textarea { flex: 1; min-width: 0; height: 48px; max-height: 130px; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 14px; font: inherit; font-size: 16px; line-height: 1.45; resize: none; }
+.tq-send textarea:focus { outline: 0; border-color: #15803d; box-shadow: 0 0 0 3px #f0fdf4; }
+.tq .ex-msg { grid-column: 1 / -1; }
+.tq-back { display: none; }
+@media (max-width: 900px) {
+  .tq { grid-template-columns: minmax(0, 1fr); }
+  .tq .tq-one, .tq.is-open .tq-list { display: none; }
+  .tq.is-open .tq-one { display: flex; }
+  .tq-back { display: inline-flex; width: 48px; padding: 0; }
+  .tq-one header { flex-wrap: wrap; }
+}
