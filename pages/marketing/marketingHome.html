@@ -15,6 +15,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,300..500,0..1,0&display=block" rel="stylesheet" />
     <!-- หน้าการตลาด ชุดเดียวกับหน้า QC / ประสานงานขาย (18 ธ.ค. 69) -->
     <link rel="stylesheet" href="/css/pages/marketing/mk-calm.css" />
+    <link rel="stylesheet" href="/css/pages/marketing/mk-home.css" />
   </head>
   <body class="mk">
     <div class="mk-app">
@@ -31,8 +32,32 @@
           <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
         </header>
         <main class="pg" id="mkPage">
-          <div class="hello"><div><h2 id="hello">สวัสดี</h2><p id="helloSub">กำลังโหลด...</p></div></div>
-          <section class="mk-launch" id="mkApps" aria-label="แอปทั้งหมด"></section>
+          <div class="mk-home">
+            <div class="mk-home-l">
+              <div class="hello"><div><h2 id="hello">สวัสดี</h2><p id="helloSub">กำลังโหลด...</p></div></div>
+              <section class="mk-launch" id="mkApps" aria-label="แอปทั้งหมด"></section>
+            </div>
+            <!-- คอลัมน์ขวา: โปรไฟล์ + ปฏิทิน (js/pages/marketing/mk-home-side.js) · ผู้บริหารและหน้า "ยอดขายของฉัน" ไม่แสดง -->
+            <aside class="mk-side" id="mkSide" aria-label="โปรไฟล์และปฏิทิน" hidden>
+              <section class="mk-prof">
+                <button type="button" class="ph" id="mkPhoto" title="เปลี่ยนรูปโปรไฟล์" aria-label="เปลี่ยนรูปโปรไฟล์"><span id="mkPhotoAv"></span><span class="cam"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span></span></button>
+                <input type="file" id="mkPhotoFile" accept="image/*" hidden />
+                <div class="nm" id="mkProfName"></div>
+                <div class="em" id="mkProfMail"></div>
+                <span class="rl" id="mkProfRole"></span>
+              </section>
+              <section class="mk-cal">
+                <div class="h">
+                  <b id="mkCalTitle" aria-live="polite"></b>
+                  <button type="button" id="mkCalPrev" aria-label="เดือนก่อนหน้า"><span class="material-symbols-outlined" aria-hidden="true">chevron_left</span></button>
+                  <button type="button" id="mkCalNext" aria-label="เดือนถัดไป"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+                </div>
+                <div class="gd" id="mkCalDays"></div>
+                <div class="lg"><span><i class="sq c-r"></i>วันที่ฉันส่งรายงาน</span><span><i class="sq c-t"></i>วันนี้</span></div>
+                <p class="er" id="mkCalErr" hidden>โหลดวันที่ส่งรายงานไม่สำเร็จ</p>
+              </section>
+            </aside>
+          </div>
           <div id="mkFilter"></div>
           <div id="mkNote" hidden></div>
           <div class="k5" id="kpis"></div>
@@ -52,7 +77,9 @@
     <script src="/js/core/supabaseClient.js"></script>
     <script src="/js/core/roleConfig.js"></script>
     <script src="/js/core/auth.js"></script>
+    <script src="/js/core/confirm-dialog.js"></script>
     <script src="/js/pages/marketing/mk-core.js"></script>
+    <script src="/js/pages/marketing/mk-home-side.js"></script>
     <script src="/js/pages/marketing/marketingHome.js"></script>
   </body>
 </html>

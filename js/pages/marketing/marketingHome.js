@@ -226,6 +226,8 @@
       document.title = "ยอดขายของฉัน | EABaseHub";
     } else {
       $("hello").textContent = `${h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดี" : "สวัสดีตอนเย็น"} ${String(me.name || "").split(" ")[0]}`.trim();
+      // โปรไฟล์ + ปฏิทินด้านขวา (mk-home-side.js) — ใส่ก่อนวาดกล่องแอป กล่องแอปจะได้วัดความกว้างที่เหลือถูก
+      if (!MK.isExec()) await MK.homeSide().catch((e) => console.warn("homeSide:", e));
       renderApps();
     }
     try {
