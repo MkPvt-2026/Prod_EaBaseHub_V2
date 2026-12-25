@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>แคมเปญสะสมยอด · EABaseHub</title>
+    <link rel="icon" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/css/base/role-colors.css" />
+    <link rel="stylesheet" href="/css/pages/marketing/mk-announce.css" />
+    <link rel="stylesheet" href="/css/components/campaign.css" />
+    <link rel="stylesheet" href="/css/pages/marketing/mk-campaigns.css" />
+  </head>
+
+  <!-- แคมเปญสะสมยอด: ผู้จัดการสร้าง/แก้ · ประสานงานขายเลือกร้านที่ /pages/orders/coord-campaigns.html -->
+  <body class="ma">
+    <main class="ma-main" id="mcMain">
+      <!-- รายการ -->
+      <section id="mcList">
+        <div class="ma-bar">
+          <div class="ma-seg" id="mcSeg" role="group" aria-label="สถานะ"></div>
+          <span class="ma-sp"></span>
+          <button type="button" class="ma-btn is-main" id="mcNew"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>สร้างแคมเปญ</button>
+        </div>
+        <div class="ma-card">
+          <table id="mcTable" hidden>
+            <thead><tr><th>แคมเปญ</th><th class="mc-c1">สถานะ</th><th class="mc-c2">ร้านที่เข้า</th><th class="mc-c3"></th></tr></thead>
+            <tbody id="mcRows"></tbody>
+          </table>
+          <div class="ma-msg" id="mcMsg" role="status">กำลังโหลด...</div>
+        </div>
+      </section>
+
+      <!-- ดูยอด -->
+      <section id="mcView" hidden>
+        <div class="mc-top"><button type="button" class="ma-btn" data-back>กลับ</button><h2 id="mcViewT"></h2></div>
+        <div class="ma-card mc-view" id="mcViewBox"></div>
+      </section>
+
+      <!-- สร้าง / แก้ -->
+      <form id="mcForm" hidden novalidate>
+        <div class="mc-top"><h2 id="mcFormT">สร้างแคมเปญ</h2><span class="ma-sp"></span>
+          <button type="button" class="ma-btn" id="mcCancel">ยกเลิก</button><button type="button" class="ma-btn" id="mcDraft">บันทึกแบบร่าง</button><button type="button" class="ma-btn is-main" id="mcOpen">เปิดแคมเปญ</button></div>
+        <div class="mc-grid">
+          <div class="ma-card mc-col">
+            <label class="ma-fd"><span>ชื่อแคมเปญ</span><input type="text" class="ma-in" id="mcName" maxlength="120" autocomplete="off" /></label>
+            <div class="mc-two"><label class="ma-fd"><span>เริ่ม</span><input type="date" class="ma-in" id="mcStart" /></label><label class="ma-fd"><span>สิ้นสุด</span><input type="date" class="ma-in" id="mcEnd" /></label></div>
+            <div class="ma-fd"><span>สินค้าที่ได้ส่วนลด</span>
+            <button type="button" class="ma-in mc-pick" data-pick="products"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+            <div class="ma-fd"><span>สินค้าอื่นที่นับยอดรวมได้ แต่ไม่ลด</span>
+            <button type="button" class="ma-in mc-pick" data-pick="also"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+            <fieldset class="ma-fd"><legend>วิธีนับ</legend><div class="ma-seg"><label><input type="radio" name="mode" value="sum" /><span>สะสมทุกบิล</span></label><label><input type="radio" name="mode" value="order" /><span>นับทีละใบสั่ง</span></label></div>
+              <small class="mc-hint" id="mcModeHint">ไฟล์ Express ไม่มีเลขบิล จึงใช้ยอดรวมของวันที่ซื้อมากที่สุด</small></fieldset>
+            <fieldset class="ma-fd"><legend>พอถึงขั้น ลดให้</legend><div class="ma-seg"><label><input type="radio" name="apply" value="first" /><span>ตั้งแต่ชิ้นแรก</span></label><label><input type="radio" name="apply" value="after" /><span>หลังครบขั้น</span></label><label><input type="radio" name="apply" value="" /><span>ยังไม่กำหนด</span></label></div></fieldset>
+          </div>
+          <div class="ma-card mc-col">
+            <div class="mc-two"><label class="ma-fd"><span>นับเป็น</span><select class="ma-in" id="mcUnit"></select></label>
+              <label class="ma-fd"><span id="mcKgT"></span><input type="number" class="ma-in" id="mcKg" min="0" step="any" inputmode="decimal" placeholder="ใส่เมื่อ Express ขายเป็น กก." /></label></div>
+            <fieldset class="ma-fd"><legend>เขต</legend><div class="ma-seg"><label><input type="radio" name="zone" value="all" /><span>ทุกเขตใช้ขั้นเดียวกัน</span></label><label><input type="radio" name="zone" value="split" /><span>แยก กทม. / ต่างจังหวัด</span></label></div></fieldset>
+            <label class="ma-pin" id="mcMetroBox"><span>กทม. รวมปริมณฑล <small class="mc-hint">นนทบุรี ปทุมธานี สมุทรปราการ สมุทรสาคร นครปฐม</small></span><input type="checkbox" role="switch" id="mcMetro" /></label>
+            <div id="mcSteps"></div>
+            <div class="ma-fd"><span>ร้านที่มีส่วนลดอยู่แล้ว</span><div id="mcOld"></div><button type="button" class="mc-add" data-add-old>+ เพิ่มเงื่อนไข</button></div>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <!-- เลือกสินค้า -->
+    <div class="ma-ov" id="mcOv" hidden>
+      <div class="ma-dlg mc-dlg" role="dialog" aria-modal="true" aria-labelledby="mcPickT">
+        <header><h2 id="mcPickT"></h2><button type="button" class="ma-ib" data-close aria-label="ปิด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+        <div class="mc-find"><label class="ma-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg><input type="search" id="mcQ" placeholder="ค้นหาชื่อหรือรหัส เช่น ตาข่าย 70%" aria-label="ค้นหาสินค้า" /></label><button type="button" class="ma-btn" id="mcAll"></button></div>
+        <div class="mc-items" id="mcItems"></div>
+        <footer><span id="mcPickN"></span><span class="ma-sp"></span><button type="button" class="ma-btn" data-close>ยกเลิก</button><button type="button" class="ma-btn is-main" id="mcPickOk">ใช้สินค้านี้</button></footer>
+      </div>
+    </div>
+
+    <script src="/js/core/confirm-dialog.js"></script>
+    <script src="/js/core/busy.js"></script>
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/userService.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <!-- เมนูซ้าย + แถบบนชุด Manager -->
+    <script src="/js/components/mk-shell.js"></script>
+    <script src="/js/components/campaign-core.js"></script>
+    <script src="/js/pages/marketing/mk-campaigns.js"></script>
+  </body>
+</html>

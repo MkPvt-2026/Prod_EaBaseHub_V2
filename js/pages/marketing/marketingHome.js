@@ -144,13 +144,14 @@
     ] },
     { area: "ดูแลทีม", g: "ทีมขาย / การตลาด", items: [
       ["รายงานเข้าร้านของทีม", "assignment_turned_in", "#4F46E5", "/pages/reports/reportTracker.html"],
+      ["แคมเปญสะสมยอด", "sell", "#2563EB", "/pages/marketing/mk-campaigns.html"],
       ["ประชาสัมพันธ์", "celebration", "#DB2777", "/pages/marketing/announcements.html"],
       ["นำเข้ายอดขาย", "upload_file", "#475569", "/pages/components/importData.html"],
       ["ภาพรวม QC", "monitoring", "#DC2626", "/pages/dashboard/QcDashboard.html"],
     ] },
     { area: "งานขายของฉัน", g: "ร้านค้า & ขาย", items: [
       ["ร้านค้าของฉัน", "storefront", "#0D9488", "/pages/forms/shopUser.html"],
-      ["ใบสั่งขาย", "shopping_cart", "#2563EB", "/pages/orders/my-orders.html"],
+      ["สถานะใบสั่งขาย", "shopping_cart", "#2563EB", "/pages/orders/my-orders.html"],
       ["รายงานเยี่ยมร้าน", "edit_document", "#16A34A", "/pages/reports/report.html"],
       ["แผนงาน / ผลงาน", "event_note", "#65A30D", "/pages/forms/formPlan.html"],
       ["ยอดขายของฉัน", "bar_chart", "#4F46E5", "/pages/marketing/marketingHome.html?scope=mine"],

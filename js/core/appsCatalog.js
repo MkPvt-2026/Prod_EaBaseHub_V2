@@ -24,7 +24,7 @@ const AP_GROUPS = {
 const AP_EN = {
   "/pages/reports/report.html": "Visit Report", "/pages/forms/formPlan.html": "Trip Plan",
   "/pages/orders/my-orders.html": "Sales Order", "/pages/forms/shopUser.html": "My Shops",
-  "/pages/forms/new-shop-sale.html": "New Shop", "/pages/dashboard/salesDashboard.html": "Sales Dashboard",
+  "/pages/products/product-guide.html": "Product Guide", "/pages/products/campaigns.html": "Campaigns", "/pages/marketing/mk-campaigns.html": "Campaigns", "/pages/orders/coord-campaigns.html": "Campaigns", "/pages/forms/new-shop-sale.html": "New Shop", "/pages/dashboard/salesDashboard.html": "Sales Dashboard",
   "/pages/forms/formClaim.html": "Claim Request", "/pages/Qc-claim/adminQc.html": "Claim Management",
   "/pages/Qc-claim/internal-claims.html": "Internal Claim", "/pages/Qc-claim/external-claims.html": "Customer Claim",
   "/pages/dashboard/QcDashboard.html": "QC Dashboard", "/pages/forms/formHub.html": "Expense Claim",
@@ -32,7 +32,7 @@ const AP_EN = {
   "/pages/forms/special-price-manager.html": "Price Approval", "/pages/forms/new-shop-manager.html": "Shop Approval",
   "/pages/marketing/marketingHome.html": "Marketing", "/pages/marketing/mk-total.html": "Total Sales", "/pages/reports/reportTracker.html": "Report Tracker",
   "/pages/dashboard/managerDashboard.html": "Team Dashboard", "/pages/components/importData.html": "Import",
-  "/pages/marketing/announcements.html": "Announcements", "/pages/executive/executive-Dashboard.html": "Executive Dashboard",
+  "/pages/marketing/announcements.html": "Announcements", "/pages/executive/executive-Dashboard.html": "Executive Dashboard", "/pages/executive/executive-Analysis.html": "Business Analysis",
   "/pages/executive/executive-Approval.html": "Approvals", "/pages/executive/executiveHome.html": "Visit Reports",
   "/pages/forms/credit-limit-approval.html": "Credit Approval", "/pages/forms/special-price-executive.html": "Special Price",
   "/pages/Accounting/credit-limit-finance.html": "Temporary Credit", "/pages/factory/scrap-review.html": "Scrap Review",
@@ -57,10 +57,12 @@ const APPS = [
   // ---------- งานขาย ----------
   ["เยี่ยมร้าน", "edit_document", "green", "sale", "/pages/reports/report.html", "report เขียนรายงาน เข้าร้าน"],
   ["แผนออกทริป", "event_note", "lime", "sale", "/pages/forms/formPlan.html", "plan actual แผน", ["/pages/forms/formActual.html"]],
-  ["ใบสั่งขาย", "shopping_cart", "blue", "sale", "/pages/orders/my-orders.html", "order ใบสั่งซื้อ", ["/pages/orders/order-form.html"]],
+  ["สถานะใบสั่งขาย", "shopping_cart", "blue", "sale", "/pages/orders/my-orders.html", "order ใบสั่งซื้อ", ["/pages/orders/order-form.html"]],
   ["ร้านค้าของฉัน", "storefront", "teal", "sale", "/pages/forms/shopUser.html", "shop ลูกค้า", ["/pages/forms/shopDetail.html"]],
   ["ขอเปิดร้านใหม่", "add_business", "cyan", "sale", "/pages/forms/new-shop-sale.html", "ร้านใหม่ new shop"],
   ["ยอดขาย", "bar_chart", "indigo", "sale", "/pages/dashboard/salesDashboard.html", "dashboard ยอดขาย"],
+  ["ข้อมูลสินค้า", "menu_book", "green", "sale", "/pages/products/product-guide.html", "product guide จุดขาย คุณสมบัติ มาตรฐาน สแลน ท่อ พลาสติก ถุง"],
+  ["แคมเปญ", "flag", "green", "sale", "/pages/products/campaigns.html", "campaign โปรโมชั่น สะสมยอด ส่วนลด"],
   // ---------- เคลม ----------
   ["แจ้งเคลม", "report", "red", "svc", "/pages/forms/formClaim.html", "claim เคลม"],
   ["จัดการเคลม", "fact_check", "rose", "svc", "/pages/Qc-claim/adminQc.html", "qc claim เคลม"],
@@ -75,12 +77,14 @@ const APPS = [
   ["อนุมัติเปิดร้าน", "domain_add", "cyan", "doc", "/pages/forms/new-shop-manager.html", "ร้านใหม่ new shop", ["/pages/forms/new-shop-manager-doc.html"]],
   // ---------- ทีมขาย / การตลาด ----------
   ["ยอดขายรวม", "pie_chart", "indigo", "team", "/pages/marketing/mk-total.html", "total sales ยอดขาย ทุกเซล"],
+  ["แคมเปญสะสมยอด", "sell", "blue", "team", "/pages/marketing/mk-campaigns.html", "campaign โปรโมชั่น ส่วนลด ขั้น"],
   ["หน้าหลักการตลาด", "campaign", "violet", "team", "/pages/marketing/marketingHome.html", "marketing การตลาด"],
   ["ติดตามรายงานทีม", "assignment_turned_in", "indigo", "team", "/pages/reports/reportTracker.html", "report tracker รายงาน"],
   ["แดชบอร์ดทีมขาย", "leaderboard", "violet", "team", "/pages/dashboard/managerDashboard.html", "manager dashboard"],
   ["นำเข้าข้อมูล", "upload_file", "slate", "team", "/pages/components/importData.html", "import excel"],
   ["ประกาศ", "celebration", "pink", "team", "/pages/marketing/announcements.html", "ประกาศ announcement"],
   // ---------- ผู้บริหาร ----------
+  ["วิเคราะห์ธุรกิจ", "query_stats", "indigo", "exec", "/pages/executive/executive-Analysis.html", "วิเคราะห์ ลูกค้าหลัก ค่าออกตลาด ของเสีย analysis"],
   ["แดชบอร์ดผู้บริหาร", "insights", "teal", "exec", "/pages/executive/executive-Dashboard.html", "dashboard ผู้บริหาร"],
   ["รออนุมัติ", "approval", "green", "exec", "/pages/executive/executive-Approval.html", "อนุมัติ approve", ["/pages/executive/executive-ApprovalDoc.html"]],
   ["รายงานเยี่ยมร้าน", "pin_drop", "indigo", "exec", "/pages/executive/executiveHome.html", "รายงาน report"],
@@ -90,6 +94,7 @@ const APPS = [
   ["ตรวจวงเงินเฉพาะบิล", "credit_score", "sky", "acc", "/pages/Accounting/credit-limit-finance.html", "บัญชี credit วงเงิน ชั่วคราว", ["/pages/Accounting/credit-limit-finance2.html"]],
   ["ตรวจรับของเสีย", "fact_check", "orange", "acc", "/pages/factory/scrap-review.html", "ของเสีย scrap บัญชี ผลิตดี โรงงาน"],
   ["คิวใบสั่งขาย", "inventory", "blue", "coord", "/pages/orders/order-queue.html", "order express สั่งซื้อ"],
+  ["แคมเปญสะสมยอด", "sell", "blue", "coord", "/pages/orders/coord-campaigns.html", "campaign โปรโมชั่น ส่วนลด ขั้น"],
   // ---------- โรงงาน · ระบบบันทึกของเสีย ----------
   // (ใครเห็นแอปไหน ตั้งรายคนในหน้าผู้ใช้งาน → roleConfig.js FACTORY_PAGE_APP)
   ["บันทึกของเสีย", "delete", "orange", "factory", "/pages/factory/waste-entry.html", "ของเสีย waste โรงงาน factory qr"],

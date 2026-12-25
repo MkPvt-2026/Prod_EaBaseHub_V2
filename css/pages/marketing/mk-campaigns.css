@@ -1,0 +1,56 @@
+/* =====================================================
+   mk-campaigns.css — แคมเปญสะสมยอด ฝั่งผู้จัดการ (25 ธ.ค. 69)
+   ปุ่ม ช่องกรอก ตาราง กล่อง ใช้ชุด ma-* จาก mk-announce.css · ตารางยอดจาก components/campaign.css
+   ===================================================== */
+.mc-c1 { width: 104px; } .mc-c2 { width: 96px; } .ma-card .mc-c3 { width: 236px; padding-right: 14px; text-align: right; white-space: nowrap; }
+.mc-c3 .ma-btn { height: 42px; padding: 0 14px; }
+.ma-st.is-open { background: #DCFCE7; color: #166534; }
+
+.mc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mc-top h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.mc-view > header { padding: 14px 18px 10px; }
+.mc-view .cm-t { table-layout: auto; }
+.mc-view .cm-t td { height: 56px; }
+
+.mc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); gap: 14px; align-items: start; }
+.mc-col { display: grid; gap: 14px; padding: 16px; overflow: visible; }
+.mc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#mcForm :is(select, input) { font-family: inherit; }
+#mcForm .ma-seg label { flex: 1; cursor: pointer; }
+#mcForm .ma-seg label > span { padding: 0 6px; font-size: 14.5px; }
+#mcForm .ma-seg input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mc-hint { font-size: 13px; color: #64748B; }
+.mc-pick { display: flex; align-items: center; gap: 8px; text-align: left; }
+.mc-pick span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-pick.is-none span { color: #64748B; }
+.ma-main .mc-pick svg { width: 18px; height: 18px; color: #64748B; }
+.mc-pick.is-bad, .ma-in.is-bad { border-color: #DC2626; }
+
+.mc-set + .mc-set { margin-top: 14px; }
+.mc-set h3 { margin: 0 0 4px; font-size: 14.5px; font-weight: 500; }
+.mc-r { display: grid; grid-template-columns: 84px 112px 76px minmax(0, 1fr) 40px; gap: 7px; align-items: center; margin-bottom: 7px; }
+.mc-r.is-old { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 40px; }
+.mc-r.is-h { margin-bottom: 3px; font-size: 13px; color: #64748B; }
+.mc-r .ma-in { padding: 0 9px; }
+.mc-add { justify-self: start; align-self: flex-start; min-height: 40px; padding: 0; border: 0; background: none; color: #2563EB !important; }
+
+.mc-dlg { max-width: 760px; height: calc(100dvh - 32px); max-height: 720px; }
+.mc-find { display: flex; gap: 10px; padding: 12px 22px; }
+.mc-find .ma-q { flex: 1; width: auto; }
+.mc-items { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid #F1F5F9; }
+.mc-items label { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; padding: 6px 22px; border-bottom: 1px solid #F1F5F9; cursor: pointer; }
+.mc-items label:hover { background: #F8FAFC; }
+.mc-items input { width: 20px; height: 20px; accent-color: #2563EB; }
+.mc-items small { color: #64748B; }
+.mc-dlg footer { align-items: center; }
+
+@media (max-width: 900px) {
+  .mc-grid { grid-template-columns: 1fr; }
+  .mc-view { overflow-x: auto; }
+}
+@media (max-width: 620px) {
+  .mc-top { flex-wrap: wrap; }
+  .mc-r { grid-template-columns: 1fr 1fr 40px; }
+  .mc-r.is-h { display: none; }
+  .ma-card td.mc-c3 { width: 100%; }
+}

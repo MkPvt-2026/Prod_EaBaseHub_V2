@@ -1,0 +1,33 @@
+/* =====================================================
+   campaign.css — แคมเปญสะสมยอด: ตาราง แถบขั้น เงื่อนไข (25 ธ.ค. 69)
+   ใช้คู่กับ js/components/campaign-core.js · เปลี่ยนสีแถบด้วย --cm (เซล = เขียว)
+   ===================================================== */
+:root { --cm: #2563EB; }
+.cm-tk { display: grid; gap: 4px; }
+.cm-tk i { display: block; height: 8px; border-radius: 99px; background: #E8EDF3; overflow: hidden; }
+.cm-tk u { display: block; height: 100%; background: var(--cm); }
+.cm-tk small { display: block; margin-top: 2px; text-align: right; font-size: 12px; line-height: 1.2; color: #64748B; }
+.cm-tk .is-done small { color: #166534; font-weight: 500; }
+.cm-pill { display: inline-block; padding: 3px 11px; border-radius: 14px; background: #EFF6FF; color: #1E40AF; font-size: 13px; white-space: nowrap; }
+.cm-pill.is-long { white-space: normal; }
+.cm-pill.is-top { background: #F0FDF4; color: #166534; }
+.cm-mut { color: #64748B; }
+.cm-nx small { display: block; font-size: 12px; color: #64748B; }
+
+.cm-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cm-t th { position: sticky; top: 0; z-index: 1; padding: 8px 9px; background: #FAFBFC; border-bottom: 1px solid #E5E7EB; text-align: left; font-size: 12.5px; font-weight: 400; color: #64748B; white-space: nowrap; }
+.cm-t td { height: 56px; padding: 6px 9px; border-bottom: 1px solid #F1F5F9; }
+.cm-t :is(th, td):first-child { padding-left: 18px; }
+.cm-t :is(th, td):last-child { padding-right: 18px; }
+.cm-t .r { text-align: right; white-space: nowrap; }
+.cm-t td.r b { font-weight: 500; }
+.cm-w { width: 24%; }
+.cm-s b { display: block; font-weight: 500; }
+.cm-s span { font-size: 12.5px; color: #64748B; }
+.cm-s em { display: block; font-size: 12.5px; font-style: normal; color: #9A3412; }
+
+.cm-rule summary { display: inline-block; padding: 4px 0; font-size: 13.5px; color: var(--cm); cursor: pointer; }
+.cm-rule > div { max-height: 38vh; overflow: auto; margin-top: 4px; padding: 10px 14px; border: 1px solid #E5E7EB; border-radius: 10px; font-size: 13.5px; line-height: 1.6; }
+.cm-rule p { margin: 0 0 6px; }
+.cm-rule b { font-weight: 500; }
+.cm-rule ul { margin: 0 0 8px; padding-left: 18px; }

@@ -1,27 +1,31 @@
 /* =====================================================
-   executive-Hub.css — หน้าหลักผู้บริหาร
-   การ์ดเมนูใช้ .mk-card จาก marketingHome.css (แบบเดียวกับ Form Hub / Marketing Home)
-   ไฟล์นี้ปรับเฉพาะสีหัวกลุ่ม + ป้ายตัวเลขงานรออนุมัติ · โน้ตบุ๊กเป็นหลัก
+   executive-Hub.css — หน้าหลักผู้บริหาร (25 ธ.ค. 69 · ชุดเดียวกับหน้าแรก Manager)
+   ใช้ต่อจาก mk-calm.css + mk-home.css · ไฟล์นี้มีเฉพาะส่วนที่ต่างจากหน้า Manager
    ===================================================== */
 
-.ex-hub { font-family: "Kanit", sans-serif; }
-.ex-hub .mk-group-title .material-symbols-outlined { color: var(--role-color); }
-.ex-hub .mk-hero { align-items: center; }
+/* กล่องแอป 6 คอลัมน์ ตรงกันทุกแถว */
+.ex-apps { --cols: 6; }
+.ex-apps .gi { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 
-/* ป้าย "มีงานรออนุมัติ" ใน hero */
-.ex-hero-pill {
-  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 12px 6px 10px;
-  border-radius: 999px; background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.35);
-  color: #fff; font-size: 13.5px; font-weight: 500; text-decoration: none; transition: background 0.15s;
-}
-.ex-hero-pill:hover { background: rgba(255, 255, 255, 0.28); }
-.ex-hero-pill .material-symbols-outlined { font-size: 18px; color: #fff; }
-.ex-hero-pill[hidden] { display: none; }
+/* ตัวเลข 3 ช่อง ใต้กล่องแอป */
+.ex-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
-/* ตัวเลขงานรออนุมัติบนการ์ด */
-.ex-hub .mk-card { position: relative; }
-.ex-badge {
-  position: absolute; top: 10px; right: 10px; min-width: 24px; height: 24px; padding: 0 7px; box-sizing: border-box;
-  border-radius: 999px; background: #ea580c; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 24px; text-align: center;
-  box-shadow: 0 2px 6px rgba(234, 88, 12, 0.35);
+/* กราฟ + งานรออนุมัติ วางคู่กันบนแท็บเล็ตแนวนอน (HONOR Pad 10 กว้าง 1018) */
+@media (min-width: 960px) { .ex-g2 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); } }
+
+/* งานรอคุณอนุมัติ */
+.ex-wait { display: flex; flex-direction: column; }
+.ex-wait a { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--line2); color: inherit; text-decoration: none; font-size: 14px; }
+.ex-wait a:last-child { border-bottom: 0; }
+.ex-wait a:hover b { color: var(--c); }
+.ex-wait a:focus-visible { outline: 2px solid var(--c); outline-offset: -2px; border-radius: 8px; }
+.ex-wait b, .ex-wait small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-wait b { font-weight: 400; }
+.ex-wait small { color: var(--mut); font-size: 12.5px; min-height: 1.5em; }
+.ex-wait span { color: var(--mut); font-size: 13px; white-space: nowrap; }
+.ex-wait span.late { color: var(--warn); }
+
+@media (max-width: 560px) {
+  .ex-apps { --cols: 4; }
+  .ex-kpis { grid-template-columns: 1fr 1fr; }
 }

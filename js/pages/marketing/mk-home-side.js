@@ -4,14 +4,15 @@
 // 1) โปรไฟล์: รูป (กดเพื่อเปลี่ยน) · ชื่อ · อีเมล · ตำแหน่ง
 // 2) ปฏิทิน: วันนี้ + วันที่ "ฉัน" ส่งรายงานเยี่ยมร้าน (ตาราง reports · sale_id = ฉัน) ดึงทีละเดือน
 // เรียกจาก marketingHome.js: MK.homeSide() หลัง MK.shell() เสร็จ
-// ผู้บริหาร และหน้า "ยอดขายของฉัน" (?scope=mine) ไม่แสดงคอลัมน์นี้
+// หน้าหลักผู้บริหารใช้ด้วย (executive-Hub.js): MK.homeSide({ days, dayTip }) = เปลี่ยนวันที่ระบายสีเป็นอย่างอื่นแทนรายงาน
+// ภาพรวมการขายที่ผู้บริหารเปิด และหน้า "ยอดขายของฉัน" (?scope=mine) ไม่แสดงคอลัมน์นี้
 // ============================================================
 (function () {
   "use strict";
   const { $, esc, ymd, addD } = MK;
   const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
   const DAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-  const ROLE_NAME = { manager: "Marketing Manager", marketing: "ฝ่ายการตลาด" };
+  const ROLE_NAME = { manager: "Marketing Manager", marketing: "ฝ่ายการตลาด", executive: "ผู้บริหาร" };
   const MAX_MB = 2;
 
   // ---------- โปรไฟล์ ----------
@@ -70,22 +71,25 @@
   }
 
   // ---------- ปฏิทิน ----------
-  const cache = new Map(); // "ปี-เดือน" → Promise<Set วันที่ส่งรายงาน>
-  let view = null, myId = null;
+  const cache = new Map(); // "ปี-เดือน" → Promise<Set วันที่ระบายสี "YYYY-MM-DD">
+  let view = null, myId = null, loadDays = reportDays, dayTip = "ส่งรายงานแล้ว";
 
-  function reportDays(y, m) {
+  function monthDays(y, m) {
     const key = `${y}-${m}`;
     if (cache.has(key)) return cache.get(key);
-    const from = new Date(y, m, 1), to = new Date(y, m + 1, 0);
+    const job = loadDays(new Date(y, m, 1), new Date(y, m + 1, 0));
+    cache.set(key, job);
+    job.catch(() => cache.delete(key)); // เปิดเดือนนี้ใหม่ = ลองดึงใหม่
+    return job;
+  }
+
+  function reportDays(from, to) {
     // รายงานเก่าที่ไม่มี report_date → ใช้วันที่กดส่งแทน
-    const job = MK.fetchAll(() => supabaseClient.from("reports").select("id, report_date, submitted_at")
+    return MK.fetchAll(() => supabaseClient.from("reports").select("id, report_date, submitted_at")
       .eq("sale_id", myId)
       .or(`and(report_date.gte.${ymd(from)},report_date.lte.${ymd(to)}),and(report_date.is.null,submitted_at.gte.${from.toISOString()},submitted_at.lt.${addD(to, 1).toISOString()})`)
       .order("id", { ascending: true }))
       .then((rows) => new Set(rows.map((r) => (r.report_date ? String(r.report_date).slice(0, 10) : ymd(new Date(r.submitted_at))))));
-    cache.set(key, job);
-    job.catch(() => cache.delete(key)); // เปิดเดือนนี้ใหม่ = ลองดึงใหม่
-    return job;
   }
 
   function drawDays(sent) {
@@ -93,7 +97,7 @@
     let h = DAYS.map((d) => `<span class="w">${d}</span>`).join("") + "<span></span>".repeat(view.getDay());
     for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
       const k = ymd(new Date(y, m, d)), t = k === today, r = sent.has(k);
-      const tip = [t && "วันนี้", r && "ส่งรายงานแล้ว"].filter(Boolean).join(" · ");
+      const tip = [t && "วันนี้", r && dayTip].filter(Boolean).join(" · ");
       h += `<span class="${t ? "t" : ""}${r ? " r" : ""}"${tip ? ` title="${esc(tip)}"` : ""}><i>${d}</i></span>`;
     }
     $("mkCalDays").innerHTML = h;
@@ -106,7 +110,7 @@
     drawDays(new Set());
     if (!myId) return;
     try {
-      const sent = await reportDays(at.getFullYear(), at.getMonth());
+      const sent = await monthDays(at.getFullYear(), at.getMonth());
       if (at === view) drawDays(sent); // ระหว่างรออาจเลื่อนไปเดือนอื่นแล้ว
     } catch (e) {
       console.warn("ปฏิทิน:", e);
@@ -123,7 +127,10 @@
     showMonth();
   }
 
-  MK.homeSide = async function () {
+  // opts.days(from, to) → Promise<Set "YYYY-MM-DD"> · opts.dayTip = ข้อความเมื่อชี้วันที่ระบายสี
+  MK.homeSide = async function (opts = {}) {
+    if (opts.days) loadDays = opts.days;
+    if (opts.dayTip) dayTip = opts.dayTip;
     const { session, profile: p } = await eaGetMyProfile();
     if (!session || !p) return;
     myId = session.user.id;

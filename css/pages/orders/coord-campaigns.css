@@ -1,0 +1,40 @@
+/* =====================================================
+   coord-campaigns.css — แคมเปญสะสมยอด ฝั่งประสานงานขาย (25 ธ.ค. 69)
+   โครงหน้าและสีจาก coord.css + coord-entry.css · ตาราง/แถบขั้นจาก components/campaign.css
+   ===================================================== */
+.cs.cg { grid-template-columns: 216px minmax(0, 1fr); }
+.cg .cs-it { padding: 12px 14px; }
+.cg .cs-it.on { background: var(--soft); }
+.cg .cs-it b { white-space: normal; line-height: 1.4; }
+.cg .cs-it span { display: block; margin-top: 2px; font-size: 12.5px; }
+.cg .cs-it span + span { margin-top: 5px; color: #334155; }
+.cg .cs-det { padding-bottom: 0; gap: 10px; overflow: hidden; }
+.cg-sub { margin-top: 3px; font-size: 13.5px; color: #334155; }
+.cg-bar { display: flex; align-items: center; gap: 8px; }
+.cg-bar .sp { flex: 1; }
+.cg-bar .kb-seg button { min-height: 34px; }
+.cg select { height: 42px; padding: 0 8px; border: 1px solid #D6DEE8; border-radius: 9px; background: #fff; color: inherit; font: inherit; font-size: 13.5px; }
+.cg-tb { flex: 1; min-height: 0; margin: 0 -18px; overflow: auto; border-top: 1px solid var(--line2); }
+.cg-tb .btn { height: 42px; justify-content: center; }
+.cg-tb .btn + .btn { margin-left: 6px; }
+.cg-more { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-right: -10px; border: 0; border-radius: 9px; background: none; color: var(--mut); cursor: pointer; }
+.cg-more:hover { background: var(--line2); }
+.cg-more svg { width: 20px; height: 20px; }
+.cg-ft { padding: 12px 18px; font-size: 13px; color: var(--mut); }
+
+.cg-dlg { width: min(420px, calc(100vw - 32px)); padding: 20px 22px; border: 0; border-radius: 16px; color: inherit; font: inherit; }
+.cg-dlg::backdrop { background: rgba(15, 23, 42, .45); }
+.cg-dlg h2 { margin: 0 0 14px; font-size: 18px; font-weight: 500; }
+.cg-dlg label { display: block; margin-bottom: 18px; font-size: 13.5px; color: #475569; }
+.cg-dlg select { display: block; width: 100%; height: 44px; margin-top: 5px; padding: 0 10px; border: 1px solid #D6DEE8; border-radius: 9px; background: #fff; font: inherit; font-size: 15px; color: #0F172A; }
+.cg-f { display: flex; gap: 10px; }
+.cg-f span { flex: 1; }
+.cg-f .btn { height: 44px; }
+
+@media (min-width: 1500px) { .cs.cg { grid-template-columns: 280px minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .cs.cg { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .cg .cs-items { display: flex; }
+  .cg .cs-it { flex: none; border-top: 0; }
+  .cg-bar { flex-wrap: wrap; }
+}

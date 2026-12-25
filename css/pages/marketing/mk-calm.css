@@ -196,6 +196,7 @@ svg.ch text { font-family: Kanit, sans-serif; font-size: 11.5px; fill: #64748B; 
 .mk-app-t .n { position: absolute; top: -5px; right: -7px; background: #DC2626; color: #fff; font-size: 10.5px; font-weight: 500; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; box-shadow: 0 0 0 2px #fff; }
 @media (min-width: 1600px) { .mk-app-t .ic { width: 52px; height: 52px; } .mk-app-t .ic .material-symbols-outlined { font-size: 28px; } .mk-app-t { font-size: 13.5px; } }
 .mk-rail .sec { font-size: 10px; color: #A5B4FC; letter-spacing: .2px; padding: 6px 0 0; border-top: 1px solid rgba(255,255,255,.16); width: 48px; text-align: center; flex: none; white-space: nowrap; }
+@media (max-height: 620px) { .mk-rail { gap: 4px; } } /* เมนูผู้บริหาร 9 ปุ่ม พอดีจอ HONOR Pad 10 */
 .mk-rail .logo + .sec { border-top: 0; padding-top: 0; }
 .mk-area { font-size: 13px; font-weight: 500; color: #0F172A; padding: 6px 2px 0; }
 .mk-area ~ .mk-area { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }

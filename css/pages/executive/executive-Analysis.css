@@ -1,0 +1,98 @@
+/* =====================================================
+   executive-Analysis.css — วิเคราะห์ธุรกิจ (25 ธ.ค. 2569)
+   ใช้คู่กับ mk-calm.css + mk-products.css (ตาราง ตัวเลือกเดือน หน้าต่างดูทั้งหมด) · ไฟล์นี้มีเฉพาะส่วนที่ต่าง
+   จอหลัก: HONOR Pad 10 แนวนอน (1138×590 และ 1018×670) เห็นครบในจอเดียว
+   ===================================================== */
+.bz .wn, .bz-dlg .wn { color: var(--warn); }
+
+/* ---------- 5 เรื่อง + เลือกเดือน ---------- */
+.bz-bar { position: relative; display: flex; gap: 10px; }
+.bz-tabs { flex: 1; min-width: 0; display: flex; background: #fff; border: 1px solid #cbd2db; border-radius: 12px; padding: 3px; overflow-x: auto; scrollbar-width: none; }
+.bz-tabs::-webkit-scrollbar { display: none; }
+.bz-tabs button { flex: 1 0 auto; height: 36px; border: 0; background: none; border-radius: 9px; color: #475569; white-space: nowrap; padding: 0 10px; }
+.bz-tabs button:hover { background: #F8FAFC; }
+.bz-tabs [aria-selected="true"] { background: var(--soft); color: var(--ch); font-weight: 500; }
+.bz .bz-tabs :focus-visible { outline-offset: -2px; }
+.bz-bar .pa-f { flex: none; width: 238px; }
+.bz-bar .pa-pop { right: 0; }
+
+/* ---------- เนื้อหา: ยืดเต็มความสูงที่เหลือ ---------- */
+.bz-body { flex: 1 0 auto !important; display: flex; flex-direction: column; gap: 10px; }
+.bz-say { margin: 0; padding: 0 2px; font-size: 15.5px; font-weight: 500; line-height: 1.4; }
+.bz .k4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.bz .kp { padding: 7px 14px 8px; }
+.bz .kp small { font-size: 12.5px; } .bz .kp b { font-size: 21px; }
+.bz-cards { flex: 1; display: grid; gap: 10px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.bz-cards.change { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+.bz-cards.key { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); }
+.bz .cb { padding: 8px 14px; gap: 4px; }
+.bz .cb .hd { min-height: 34px; flex-wrap: nowrap; }
+.bz .cb h4, .bz .cb .unit { white-space: nowrap; }
+.bz .pa-sw { margin: 0; } .bz .cb .hd > .pa-sw:first-child { margin-left: -11px; } .bz .pa-sw button { min-height: 34px; padding: 0 11px; white-space: nowrap; }
+/* ท้ายการ์ด: หมายเหตุ + ดูทั้งหมด อยู่แถวเดียวกัน */
+.bz-end { margin-top: auto; min-height: 32px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bz .pa-more { margin: 0; min-height: 32px; padding: 0; white-space: nowrap; } .bz .pa-more:only-child { margin: 0 auto; padding: 0 16px; }
+.bz-ft { margin: 0; font-size: 12.5px; line-height: 1.35; color: var(--mut); }
+.bz-ft.in { margin: 10px 16px 4px; }
+.bz-sk { display: flex; justify-content: space-between; align-items: center; height: 36px; }
+
+/* ---------- ตาราง ---------- */
+.bz .cb .pa-t { margin: 0 -14px; width: calc(100% + 28px); }
+.bz .pa-t th { height: 32px; } .bz .pa-t td { height: 40px; }
+.bz .pa-t tbody tr, .bz-dlg .pa-t tbody tr { cursor: default; }
+.bz .pa-t small, .bz-dlg .pa-t small { margin-left: 6px; color: var(--mut); font-size: 12.5px; }
+.bz .pa-t b, .bz-dlg .pa-t b { font-weight: 500; }
+.bz .pa-t td a, .bz-dlg .pa-t td a { display: block; line-height: 40px; overflow: hidden; text-overflow: ellipsis; color: inherit; text-decoration: none; }
+.bz .pa-t td a:hover, .bz-dlg .pa-t td a:hover { color: var(--c); }
+.bz-dlg { font-size: 14px; }
+
+/* ---------- กราฟ ---------- */
+.bz-ch { flex: 1; min-height: 210px; display: flex; align-items: center; }
+.bz-ch svg { max-width: 100%; }
+.bz-ch .v { fill: #1f2937; font-weight: 500; font-size: 12.5px; }
+.bz-ch .nm { fill: #334155; font-size: 12.5px; }
+.bz-ch .lim { fill: var(--warn); font-weight: 500; font-size: 12.5px; }
+.bz-ch .hit { fill: transparent; }
+.bz-ch .tap { cursor: pointer; } .bz-ch .tap:hover .hit { fill: #F5F7FA; }
+.bz-ch .tap:focus-visible { outline: none; } .bz-ch .tap:focus-visible .hit { stroke: var(--c); stroke-width: 2; }
+
+/* แท่งซ้าย (ลด) / ขวา (เพิ่ม) */
+.bz-dv > * { display: grid; grid-template-columns: minmax(0, 1fr) 92px 78px; gap: 8px; align-items: center; height: 34px; border-top: 1px solid #eef0f3; color: inherit; text-decoration: none; }
+.bz-dv > a:hover span { color: var(--c); }
+.bz-dv span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bz-dv small { margin-left: 6px; color: var(--mut); font-size: 12.5px; }
+.bz-dv b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.bz-dv u { position: relative; display: block; height: 14px; background: linear-gradient(#CBD5E1, #CBD5E1) center / 1px 100% no-repeat; }
+.bz-dv i { position: absolute; top: 0; height: 14px; min-width: 2px; }
+.bz-dv .p { left: 50%; background: #3D9A74; border-radius: 0 4px 4px 0; }
+.bz-dv .q { right: 50%; background: #D96A6A; border-radius: 4px 0 0 4px; }
+
+/* สัดส่วนยอดขาย */
+.bz-sgs { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 22px; padding: 8px 0; }
+.bz-sg > span { display: block; font-weight: 500; margin-bottom: 5px; }
+.bz-sg small { font-weight: 400; color: var(--mut); margin-left: 8px; font-size: 12.5px; }
+.bz-sg div { display: flex; gap: 2px; height: 44px; }
+.bz-sg i { display: grid; place-items: center; min-width: 0; font-style: normal; font-weight: 500; color: #fff; }
+.bz-sg i:first-child { border-radius: 6px 0 0 6px; } .bz-sg i:last-child { border-radius: 0 6px 6px 0; }
+.bz .s0 { background: #1E3A8A; } .bz .s1 { background: #3B6FE0; } .bz .s2 { background: #9DB7F0; } .bz-sg .s2 { color: #0F172A; }
+
+@media (min-width: 901px) and (max-width: 1100px) { .bz .bz-tabs button { padding: 0 6px; } .bz-bar .pa-f { width: 220px; } }
+
+/* ---------- แท็บเล็ตแนวตั้ง / มือถือ ---------- */
+@media (max-width: 900px) {
+  .bz-bar { flex-direction: column; } .bz-bar .pa-f { width: 100%; } .bz-tabs { flex: none; }
+  .bz-bar .pa-pop { top: 98px; }
+  .bz .k4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bz .bz-cards { grid-template-columns: minmax(0, 1fr); }
+  .bz-ch { min-height: 240px; }
+}
+@media (max-width: 620px) {
+  .bz .cb .hd { flex-wrap: wrap; }
+  .bz .kp :is(small, b, i) { white-space: normal; }
+  .bz .pa-t th { white-space: normal; line-height: 1.3; font-size: 12.5px; padding-top: 4px; padding-bottom: 4px; }
+  .bz-ch { overflow-x: auto; } .bz-ch svg { flex: none; max-width: none; }
+  .bz-ch .nm, .bz-ch .v { font-size: 11px; }
+  .bz .pa-t td { white-space: normal; } .bz .pa-t td a { line-height: 1.4; padding: 8px 0; }
+  .bz .pa-t small, .bz-dlg .pa-t small { display: block; margin-left: 0; }
+  .pa-t col.opt { width: 0 !important; }
+}

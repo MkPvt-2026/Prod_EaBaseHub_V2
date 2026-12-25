@@ -55,11 +55,16 @@ const PUBLIC_PAGES = [
 const PUBLIC_PREFIX = ["/pages/components/nav-"]; // ชิ้นส่วนเมนูที่ fetch มาใส่หน้า
 
 // หน้า → role ที่เข้าได้ (นอกจาก Admin)
-// ✏️ สวิตช์ใบสั่งขายของเซล (23 ธ.ค. 69) — ยังไม่เปิดให้เซลใช้ (รอข้อตกลงก่อน)
-//   false = เซลเปิดหน้าใบสั่งขายไม่ได้ (เมนู/ปุ่มซ่อนเอง · เปิดลิงก์ตรงจะกลับหน้าแรก · หน้าแรกขึ้น "เร็ว ๆ นี้")
-//   true  = เปิดให้เซลใช้ตามปกติ  ·  ตำแหน่งอื่นไม่ได้รับผลจากสวิตช์นี้
-const EA_SALES_ORDERS_OPEN = false;
-const _SALES_ORDER_ROLES = EA_SALES_ORDERS_OPEN ? ["sales", "manager"] : ["manager"];
+// ✏️ สวิตช์หน้า "ใบสั่งขาย" ของเซล (เปิดให้ใช้ 25 ธ.ค. 69) — ดูอย่างเดียว: รอผลิต / กำหนดส่งวันไหน
+//   true  = เซลเปิดดูได้
+//   false = ปิด (เมนูซ่อนเอง · เปิดลิงก์ตรงจะกลับหน้าแรก · หน้าแรกขึ้น "เร็ว ๆ นี้")
+//   ไม่เกี่ยวกับการสั่งซื้อ: เซลยังเปิด order-form.html ไม่ได้ ประสานงานขายเป็นคนคีย์ใบ (ปุ่ม "สั่งซื้อ" ในร้านค้าของฉันจึงยังปิด)
+const EA_SALES_ORDERS_OPEN = true;
+
+// ✏️ สวิตช์หน้า "ข้อมูลสินค้า" ของเซล (25 ธ.ค. 69) — ร่างหน้าไว้แล้ว ยังไม่เปิดให้เซลใช้
+//   false = หน้าแรกเซลขึ้นสีเทา "เร็ว ๆ นี้" กดไม่ได้ · เมนูซ้ายซ่อน · เปิดลิงก์ตรงจะกลับหน้าแรก (Admin เปิดดูได้)
+//   true  = เปิดให้เซลใช้
+const EA_PRODUCT_GUIDE_OPEN = false;
 
 const PAGE_ACCESS = {
   // ---------- หน้า "แอปทั้งหมด" (ทุกตำแหน่ง · แต่ละคนเห็นเฉพาะแอปที่ตัวเองเข้าได้) ----------
@@ -85,8 +90,10 @@ const PAGE_ACCESS = {
   "/pages/forms/shopUser.html":                 ["sales", "manager"],
   "/pages/forms/shopDetail.html":               ["sales", "manager"],
   "/pages/components/notifications.html":       ["sales", "manager", "salesCoordinator"],
-  "/pages/orders/my-orders.html":               _SALES_ORDER_ROLES, // ใบสั่งซื้อของเซล
-  "/pages/orders/order-form.html":              _SALES_ORDER_ROLES,
+  "/pages/orders/my-orders.html":               EA_SALES_ORDERS_OPEN ? ["sales", "manager"] : ["manager"], // ดูสถานะใบสั่งขาย
+  "/pages/orders/order-form.html":              ["manager"], // ใบแบบเดิม · เซลยังไม่เปิด
+  "/pages/products/product-guide.html":         EA_PRODUCT_GUIDE_OPEN ? ["sales"] : [], // ข้อมูลสินค้าไว้คุยกับลูกค้า
+  "/pages/products/campaigns.html":             ["sales"], // แคมเปญสะสมยอด (เซลดูอย่างเดียว เฉพาะร้านตัวเอง)
   "/pages/dashboard/messages-New.html":         ["sales", "manager", "marketing", "executive", "adminQc", "accounting"],
 
   // ---------- ราคาพิเศษ (ผู้ขอ → Manager → ผู้บริหาร) ----------
@@ -122,6 +129,7 @@ const PAGE_ACCESS = {
   "/pages/orders/coord-book.html":              ["salesCoordinator"], // สมุดใบสั่งขาย · ใส่เลขบิล Express
   "/pages/orders/coord-ship.html":              ["salesCoordinator"], // นัดส่ง (วันนัดส่ง + ส่งโดย)
   "/pages/orders/coord-shops.html":             ["salesCoordinator"], // ข้อมูลร้าน (ดูอย่างเดียว)
+  "/pages/orders/coord-campaigns.html":         ["salesCoordinator"], // แคมเปญสะสมยอด: เลือกร้านเข้า + ดูขั้น
   "/pages/orders/coord-claims.html":            ["salesCoordinator"], // สินค้าส่งเคลม (ดูอย่างเดียว)
   "/pages/orders/coord-lookup.html":            ["salesCoordinator"], // ข้อมูลอ้างอิง (ดูอย่างเดียว): ประวัติการสั่ง · สินค้า · ร้านค้า · ประชาสัมพันธ์
 
@@ -131,6 +139,7 @@ const PAGE_ACCESS = {
   "/pages/marketing/mk-shops.html":             ["manager", "executive", "marketing"],
   "/pages/marketing/mk-sales.html":             ["manager", "executive", "marketing"],
   "/pages/marketing/mk-total.html":             ["manager", "marketing"], // ยอดขายรวมทุกเซล (ฐานข้อมูลตรวจสิทธิ์ซ้ำใน team_sales_rows)
+  "/pages/marketing/mk-campaigns.html":         ["manager"], // แคมเปญสะสมยอด: สร้าง/แก้แคมเปญ (ฐานข้อมูลตรวจสิทธิ์ซ้ำใน camp_save)
   "/pages/marketing/mk-products.html":          ["manager", "executive", "marketing"],
   "/pages/marketing/mk-approvals.html":         ["manager", "executive", "marketing"], // งานอนุมัติ (Manager อนุมัติ · ผู้บริหารดูคิวขั้นตัวเอง · การตลาดติดตามคำขอ)
   "/pages/dashboard/managerDashboard.html":     ["manager"],
@@ -145,6 +154,7 @@ const PAGE_ACCESS = {
 
   // ---------- ผู้บริหาร (อนุมัติขั้นสุดท้ายต่อจาก Manager) ----------
   "/pages/executive/executive-Hub.html":        ["executive"], // หน้าหลัก (ปุ่มเมนูแบบ Form Hub)
+  "/pages/executive/executive-Analysis.html":   ["executive"], // วิเคราะห์ธุรกิจ (25 ธ.ค. 69)
   "/pages/executive/executive-Dashboard.html":  ["executive"],
   "/pages/executive/executiveHome.html":        ["executive"],
   "/pages/executive/executive-Approval.html":   ["executive"],

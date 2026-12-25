@@ -118,28 +118,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // ถ้าไม่มี @ → ถือว่าเป็น username
       if (!identifier.includes("@")) {
-        let { data: userData, error } = await supabaseClient
-          .from("profiles")
-          .select("email")
-          .eq("username", identifier)
-          .maybeSingle();
-        // บัญชีไม่มีอีเมลเก็บ username เป็นตัวพิมพ์เล็ก → ลองตัวพิมพ์เล็กอีกครั้ง
-        if (!error && !userData && identifier !== identifier.toLowerCase()) {
-          ({ data: userData, error } = await supabaseClient
-            .from("profiles").select("email").eq("username", identifier.toLowerCase()).maybeSingle());
-        }
-
-        if (error) {
+        let foundEmail;
+        try {
+          foundEmail = await eaAuthLookup.loginEmail(identifier);
+        } catch (error) {
           console.error("❌ Username lookup error:", error);
           if (isNetworkError(error)) throw new Error(networkErrorMessage());
           throw new Error("ค้นหา Username ไม่สำเร็จ: " + error.message +
             "\n(ลองเข้าสู่ระบบด้วย Email แทน)");
         }
-        if (!userData || !userData.email) {
+        if (!foundEmail) {
           throw new Error("ไม่พบ Username นี้ในระบบ\n(ลองเข้าสู่ระบบด้วย Email แทน)");
         }
 
-        emailToUse = userData.email;
+        emailToUse = foundEmail;
       }
 
       // ── Login กับ Supabase Auth ──

@@ -39,17 +39,13 @@ document.addEventListener("DOMContentLoaded", () => {
       // ตรวจสอบก่อนว่ามีอีเมลนี้ในระบบหรือไม่
       // (เพื่อแสดง error message ชัดเจน)
       // ══════════════════════════════════════════════
-      const { data: profile } = await supabaseClient
-        .from("profiles")
-        .select("id, status")
-        .eq("email", email)
-        .maybeSingle();
+      const state = await eaAuthLookup.accountState(email);
 
-      if (!profile) {
+      if (state === "none") {
         throw new Error("ไม่พบอีเมลนี้ในระบบ");
       }
 
-      if (profile.status === "Inactive") {
+      if (state === "inactive") {
         throw new Error(
           "บัญชีของคุณยังไม่ได้รับการอนุมัติ\n" +
           "กรุณาแจ้งหัวหน้าของคุณเพื่อขออนุมัติก่อน"

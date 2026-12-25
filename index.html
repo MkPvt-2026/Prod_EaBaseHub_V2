@@ -28,7 +28,6 @@
     <!-- จัดหน้าแรกให้ใช้ง่าย (โหลดท้ายสุด) -->
     <link rel="stylesheet" href="/css/index-ux.css" />
     <!-- หน้าแรกแบบใหม่ (เมนู 6 ปุ่ม + กล่องรายงานวันนี้ด้านขวา) — โหลดท้ายสุด -->
-     
     <link rel="stylesheet" href="/css/index-home.css" />
 
 
@@ -85,6 +84,15 @@
             <span class="material-symbols-outlined menu-icon">storefront</span>
             <span class="menu-text">ร้านค้าของฉัน</span>
           </a>
+          <a class="menu-item" href="/pages/products/campaigns.html" data-short="แคมเปญ">
+            <span class="material-symbols-outlined menu-icon">flag</span>
+            <span class="menu-text">แคมเปญ</span>
+          </a>
+          <!-- ข้อมูลสินค้า: ซ่อนเองเมื่อ EA_PRODUCT_GUIDE_OPEN = false (roleConfig.js) -->
+          <a class="menu-item" href="/pages/products/product-guide.html" data-short="สินค้า">
+            <span class="material-symbols-outlined menu-icon">menu_book</span>
+            <span class="menu-text">ข้อมูลสินค้า</span>
+          </a>
           <a class="menu-item" href="/pages/forms/new-shop-sale.html" data-short="ร้านใหม่">
             <span class="material-symbols-outlined menu-icon">add_business</span>
             <span class="menu-text">ขอเปิดร้านใหม่</span>
@@ -97,9 +105,9 @@
             <span class="material-symbols-outlined menu-icon">credit_card</span>
             <span class="menu-text">ขอวงเงินเฉพาะบิล</span>
           </a>
-          <a class="menu-item" href="/pages/orders/my-orders.html" data-short="ใบสั่งขาย">
+          <a class="menu-item" href="/pages/orders/my-orders.html" data-short="สถานะใบสั่งขาย">
             <span class="material-symbols-outlined menu-icon">shopping_cart</span>
-            <span class="menu-text">ใบสั่งขาย</span>
+            <span class="menu-text">สถานะใบสั่งขาย</span>
           </a>
           <!-- "ดาวน์โหลด" ยังไม่เปิดใช้ → ซ่อนไว้ก่อน ลดความสับสน -->
         </nav>

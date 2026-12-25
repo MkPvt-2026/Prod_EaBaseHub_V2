@@ -420,7 +420,7 @@ function contactCard(shop, d, loading) {
     </section>`;
 }
 
-// ใบสั่งขาย: ซ่อนปุ่ม/แท็บเมื่อยังไม่เปิดให้ตำแหน่งนี้ใช้ (สวิตช์ EA_SALES_ORDERS_OPEN ใน roleConfig.js)
+// ใบสั่งขาย: ซ่อนปุ่ม/แท็บเมื่อยังไม่เปิดให้ตำแหน่งนี้ใช้ (สิทธิ์ของ order-form.html ใน roleConfig.js)
 function suOrdersOpen() {
   return typeof canAccessPage !== "function" || !window.EA_ROLE || canAccessPage(window.EA_ROLE, "/pages/orders/order-form.html");
 }

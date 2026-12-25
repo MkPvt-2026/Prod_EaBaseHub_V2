@@ -179,7 +179,31 @@ with item(ver, mname, kind, sch, tbl, obj, note) as (values
 
   ('027','product_analysis','function','public',null,'product_analysis',null),
 
-  ('028','shop_analysis','function','public',null,'shop_analysis',null)
+  ('028','shop_analysis','function','public',null,'shop_analysis',null),
+
+  ('029','exec_analysis','function','public',null,'exec_key_customers',null),
+  ('029','exec_analysis','function','public',null,'exec_field_cost',null),
+  ('029','exec_analysis','function','public',null,'exec_special_price',null),
+  ('029','exec_analysis','function','public',null,'exec_factory_waste',null),
+  ('030','exec_trends','function','public',null,'exec_trends',null),
+  ('031','campaigns','table','public','campaigns',null,null),
+  ('031','campaigns','table','public','campaign_shops',null,null),
+  ('031','campaigns','function','public',null,'camp_totals',null),
+  ('031','campaigns','function','public',null,'camp_products',null),
+  ('031','campaigns','function','public',null,'camp_save',null),
+  ('031','campaigns','function','public',null,'camp_delete',null),
+  ('031','campaigns','function','public',null,'camp_list',null),
+  ('031','campaigns','function','public',null,'camp_shops',null),
+  ('031','campaigns','function','public',null,'camp_set_shop',null),
+  ('031','campaigns','function','public',null,'camp_for_shop',null),
+
+  ('032','profile_guard','trigger','public','profiles','profiles_guard_self',null),
+  ('032','profile_guard','function','public',null,'auth_login_email',null),
+  ('032','profile_guard','function','public',null,'auth_signup_check',null),
+  ('032','profile_guard','function','public',null,'auth_account_state',null),
+
+  ('033','close_anon_profiles','function','public',null,'eau_is_active',null),
+  ('033','close_anon_profiles','no_policy','public','profiles','anon_select_profiles',null)
 ),
 checked as (
   select i.*,
@@ -194,6 +218,8 @@ checked as (
                                    where n.nspname = i.sch and p.proname = i.obj and p.prosrc like '%' || i.note || '%')
       when 'policy' then exists (select 1 from pg_policies pp
                                  where pp.schemaname = i.sch and pp.tablename = i.tbl and pp.policyname = i.obj)
+      when 'no_policy' then not exists (select 1 from pg_policies pp
+                                        where pp.schemaname = i.sch and pp.tablename = i.tbl and pp.policyname = i.obj)
       when 'trigger' then exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid
                                   join pg_namespace n on n.oid = c.relnamespace
                                   where n.nspname = i.sch and c.relname = i.tbl and t.tgname = i.obj and not t.tgisinternal)
@@ -211,6 +237,7 @@ checked as (
       when 'function' then 'ฟังก์ชัน ' || i.obj || '()'
       when 'funcbody' then i.obj || '() ยังเป็นฉบับเก่า'
       when 'policy' then 'สิทธิ์ "' || i.obj || '" บน ' || i.tbl
+      when 'no_policy' then 'ยังไม่ได้ปิดสิทธิ์ "' || i.obj || '" บน ' || i.tbl
       when 'trigger' then 'trigger ' || i.obj || ' บน ' || i.tbl
       when 'publication' then 'realtime ของ ' || i.tbl
       when 'role_ok' then 'profiles.role มี check constraint ที่ยังไม่รับ ' || i.obj || ' (ต้องแก้มือ)'

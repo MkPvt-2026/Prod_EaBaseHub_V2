@@ -33,6 +33,7 @@ const SALES_HOME = {
     { page: "/pages/forms/new-shop-sale.html" },
     { page: "/pages/forms/special-price-sale.html" },
     { page: "/pages/forms/credit-limit-sale.html" },
+    { page: "/pages/products/product-guide.html", soon: typeof EA_PRODUCT_GUIDE_OPEN !== "undefined" && !EA_PRODUCT_GUIDE_OPEN }, // ข้อมูลสินค้า: เปิด/ปิดที่ EA_PRODUCT_GUIDE_OPEN (roleConfig.js)
     { page: "/pages/orders/my-orders.html", soon: typeof EA_SALES_ORDERS_OPEN !== "undefined" && !EA_SALES_ORDERS_OPEN }, // ใบสั่งขาย: เปิด/ปิดที่ EA_SALES_ORDERS_OPEN (roleConfig.js)
   ],
 };

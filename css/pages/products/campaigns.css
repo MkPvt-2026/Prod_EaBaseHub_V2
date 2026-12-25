@@ -1,0 +1,33 @@
+/* =====================================================
+   campaigns.css — แคมเปญสะสมยอด ฝั่งเซล (ดูอย่างเดียว) · 25 ธ.ค. 69
+   โครงหน้าจาก product-guide.css · แถบขั้นจาก components/campaign.css
+   ===================================================== */
+.cp { --cm: #16A34A; }
+.cp .pg-body { grid-template-columns: 236px minmax(0, 1fr); }
+.cp .pg-list button { flex: none; max-height: none; min-height: 60px; padding: 10px 14px; font-size: 15.5px; line-height: 1.4; }
+.cp .pg-list small { display: block; font-size: 13px; font-weight: 400; color: #64748b; }
+.cp .pg-detail { padding: 18px 20px; }
+.cp .pg-detail h2 { margin: 0; font-size: 21px; }
+.cp-sub { margin: 2px 0 4px; font-size: 14.5px; color: #64748b; }
+.cp .cm-rule { margin-bottom: 10px; }
+.cp .cm-rule summary { padding: 8px 0; font-size: 15px; color: #15803d; }
+.cp .cm-rule > div { font-size: 15px; }
+.cp .cm-rule ul { list-style: disc; font-size: 15px; }
+.cp-seg { display: inline-flex; gap: 4px; margin-bottom: 4px; padding: 4px; border: 1px solid #e5e7eb; border-radius: 14px; }
+.cp-seg button { height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: none; color: #475569; font: inherit; font-size: 15px; cursor: pointer; }
+.cp-seg [aria-pressed="true"] { background: #dcfce7; color: #166534; font-weight: 500; }
+.cp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; min-height: 68px; padding: 8px 0; border-top: 1px solid #f1f5f9; }
+.cp-row.is-in { grid-template-columns: minmax(0, 1.1fr) 64px minmax(0, 1.4fr) 128px; }
+.cp-row:first-child { border-top: 0; }
+.cp-n b { display: block; font-size: 16.5px; font-weight: 500; }
+.cp-n span { font-size: 13.5px; color: #64748b; }
+.cp-n em { display: block; font-size: 13.5px; font-style: normal; color: #9a3412; }
+.cp-q { text-align: right; font-size: 18px; font-weight: 500; }
+.cp-x { text-align: right; font-size: 14.5px; }
+.cp-x b { display: block; font-weight: 500; color: #166534; }
+.cp-empty { padding: 40px 16px; text-align: center; color: #64748b; }
+@media (max-width: 767px) {
+  .cp .pg-list button { white-space: nowrap; }
+  .cp-row.is-in { grid-template-columns: minmax(0, 1fr) auto; }
+  .cp-row.is-in .cp-x { text-align: left; }
+}

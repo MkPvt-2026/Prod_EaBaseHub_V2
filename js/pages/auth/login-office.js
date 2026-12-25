@@ -79,16 +79,11 @@ async function submit(e) {
   }
   setBusy(true);
   try {
-    // รหัสผู้ใช้ไม่มี @ = username → หา email จาก profiles
+    // รหัสผู้ใช้ไม่มี @ = username → หา email ให้
     let email = id;
     if (!id.includes("@")) {
-      let { data, error } = await supabaseClient.from("profiles").select("email").eq("username", id).maybeSingle();
-      if (!error && !data && id !== id.toLowerCase()) {
-        ({ data, error } = await supabaseClient.from("profiles").select("email").eq("username", id.toLowerCase()).maybeSingle());
-      }
-      if (error) throw error;
-      if (!data?.email) throw new Error("ไม่พบรหัสผู้ใช้นี้ในระบบ");
-      email = data.email;
+      email = await eaAuthLookup.loginEmail(id);
+      if (!email) throw new Error("ไม่พบรหัสผู้ใช้นี้ในระบบ");
     }
     const { data: auth, error: loginErr } = await supabaseClient.auth.signInWithPassword({ email, password: pw });
     if (loginErr) throw loginErr;

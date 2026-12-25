@@ -312,3 +312,10 @@
 @media (max-width: 1500px) { .kb-bar .sp + .muted { display: none; } }
 #kbCustom .ke-sel { width: auto; min-width: 110px; }
 #kbCustom .ke-sel:disabled { background: #F8FAFC; color: #94A3B8; }
+
+/* ---------- แถบแคมเปญในหน้าคีย์ใบสั่งขาย (25 ธ.ค. 69) ---------- */
+.ke-camp { grid-column: 1 / -1; display: grid; gap: 6px; max-height: 88px; overflow: auto; }
+.ke-camp > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 40px; padding: 6px 12px; border-radius: 10px; background: var(--soft); color: var(--tx); font-size: 13.5px; }
+.ke-camp b { font-weight: 500; }
+.ke-camp a { margin-left: auto; padding: 4px 0; color: var(--c); }
+@media (max-width: 1180px) { #keSave .kbd { display: none; } } /* ปุ่มบันทึกเคยเลยขอบการ์ดบนแท็บเล็ต */

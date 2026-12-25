@@ -30,28 +30,15 @@ async function handleRegister() {
   try {
 
     // ══════════════════════════════════════════════
-    // STEP 1: เช็ค username ซ้ำ
+    // STEP 1-2: เช็ค username และอีเมลซ้ำ
     // ══════════════════════════════════════════════
-    const { data: existingUsername } = await supabaseClient
-      .from("profiles")
-      .select("id")
-      .eq("username", username)
-      .maybeSingle();
+    const taken = await eaAuthLookup.signupCheck(username, email);
 
-    if (existingUsername) {
+    if (taken.username_taken) {
       throw new Error("Username นี้ถูกใช้งานแล้ว กรุณาเลือก Username อื่น");
     }
 
-    // ══════════════════════════════════════════════
-    // STEP 2: เช็คอีเมลซ้ำใน profiles
-    // ══════════════════════════════════════════════
-    const { data: existingEmail } = await supabaseClient
-      .from("profiles")
-      .select("id")
-      .eq("email", email)
-      .maybeSingle();
-
-    if (existingEmail) {
+    if (taken.email_taken) {
       throw new Error(
         "อีเมลนี้มีบัญชีอยู่แล้วในระบบ\n" +
         "กรุณาเข้าสู่ระบบ หรือกด 'ลืมรหัสผ่าน' หากจำรหัสผ่านไม่ได้"
@@ -109,16 +96,19 @@ async function handleRegister() {
     // ══════════════════════════════════════════════
     // STEP 4: Insert profile
     // ══════════════════════════════════════════════
-    const { error: profileError } = await supabaseClient
-      .from("profiles")
-      .upsert({
-        id:           userId,
-        email:        email,
-        username:     username,
-        display_name: fullname,
-        role:         "user",
-        status:       "Inactive",
-      });
+    const newProfile = {
+      id:           userId,
+      email:        email,
+      username:     username,
+      display_name: fullname,
+      role:         "user",
+      status:       "Inactive",
+    };
+    // ยังไม่มี session (ต้องยืนยันอีเมลก่อน) ใช้ insert เพราะ upsert ต้องมีสิทธิ์อ่านตารางด้วย
+    const profiles = supabaseClient.from("profiles");
+    const { error: profileError } = hasSession
+      ? await profiles.upsert(newProfile)
+      : await profiles.insert(newProfile);
 
     if (profileError) {
       console.error("Profile error:", profileError);

@@ -1,212 +1,161 @@
-// =====================================================
-// executive-Hub.js — หน้าหลักผู้บริหาร (ปุ่มเมนูแบบ Form Hub)
+// ============================================================
+// executive-Hub.js — หน้าหลักผู้บริหาร (25 ธ.ค. 69 · เขียนใหม่ ชุดเดียวกับหน้าแรก Manager)
+// ────────────────────────────────────────────────────────────
+// แอปทั้งหมด (ตัวเลขแดง = งานรออนุมัติแยกประเภท) · โปรไฟล์ + ปฏิทิน (mk-home-side.js)
+// ยอดขาย 3 ช่อง · ยอดขายรายเดือนเทียบปีก่อน · งานที่รออนุมัตินานสุด
+// ข้อมูล: sales_data (ผ่าน mk-core.js) · งานอนุมัติ (executive-rules.js กติกาเดียวกับหน้าอนุมัติ)
 //
-// ✏️ เพิ่ม / ลบ / แก้ปุ่มเมนู → แก้ที่ EXEC_MENU ด้านล่างที่เดียว
-//    url   : หน้าที่จะเปิด (หน้าอนุมัติรับ ?type= และ ?status= เพื่อกรองให้เลย)
-//    badge : "all" หรือประเภทงาน (special_price / temp_credit_limit / claim / ...) → แสดงจำนวนงานรออนุมัติบนปุ่ม
-//    soon  : true = ยังไม่เปิดใช้ (ป้าย "เร็ว ๆ นี้" และกดไม่ได้)
-//    color : blue | green | orange | purple | pink | teal | slate
-// ปุ่มที่ role เปิดไม่ได้จะถูกซ่อนเองตามสิทธิ์กลาง (roleConfig.js)
-// =====================================================
+// ✏️ เพิ่ม / ลบ / แก้แอป → แก้ที่ EXEC_APPS ที่เดียว
+//    [ชื่อ, ไอคอน Material Symbols, สี, หน้า, ประเภทงานที่นับเป็นตัวเลข ("all" = ทุกประเภท)]
+//    แอปที่ role เปิดไม่ได้จะถูกซ่อนเอง (roleConfig.js)
+// ============================================================
+(function () {
+  "use strict";
+  const { $, esc, baht, int, delta, ymd } = MK;
+  const APPROVAL = "/pages/executive/executive-Approval.html";
+  const DAY = 86400000;
+  const LATE_DAYS = 3;  // รอตั้งแต่กี่วันขึ้นไป = ตัวเลขสีส้ม
+  const WAIT_ROWS = 4;  // จำนวนงานรออนุมัติที่แสดงในหน้านี้
 
-const APPROVAL_URL = "/pages/executive/executive-Approval.html";
+  const EXEC_APPS = [
+    { g: "วิเคราะห์การขาย", items: [
+      ["ภาพรวมการขาย", "bar_chart", "#4F46E5", "/pages/marketing/marketingHome.html"],
+      ["วิเคราะห์ธุรกิจ", "query_stats", "#2563EB", "/pages/executive/executive-Analysis.html"],
+      ["วิเคราะห์ร้านค้า", "storefront", "#0D9488", "/pages/marketing/mk-shops.html"],
+      ["ผลงานเซล", "groups", "#16A34A", "/pages/marketing/mk-sales.html"],
+      ["วิเคราะห์สินค้า", "inventory_2", "#EA580C", "/pages/marketing/mk-products.html"],
+    ] },
+    { g: "งานอนุมัติ", items: [
+      ["รออนุมัติทั้งหมด", "approval", "#2563EB", `${APPROVAL}?status=pending`, "all"],
+      ["ราคาพิเศษ", "sell", "#D97706", `${APPROVAL}?type=special_price&status=pending`, "special_price"],
+      ["วงเงินชั่วคราว", "credit_score", "#0369A1", `${APPROVAL}?type=temp_credit_limit&status=pending`, "temp_credit_limit"],
+      ["เคลมสินค้า", "report", "#DC2626", `${APPROVAL}?type=claim&status=pending`, "claim"],
+      ["เปิดร้านใหม่", "add_business", "#0891B2", `${APPROVAL}?type=new_area_shop&status=pending`, "new_area_shop"],
+      ["ประวัติอนุมัติ", "history", "#475569", APPROVAL],
+    ] },
+    { g: "รายงาน / สื่อสาร", items: [
+      ["งานค้าง & ทีมขาย", "space_dashboard", "#7C3AED", "/pages/executive/executive-Dashboard.html"],
+      ["สรุปการเข้าร้าน", "pin_drop", "#4F46E5", "/pages/executive/executiveHome.html"],
+      ["รายงานของทีม", "assignment_turned_in", "#16A34A", "/pages/reports/reportTracker.html"],
+      ["ข้อความ", "chat", "#DB2777", "/pages/dashboard/messages-New.html"],
+    ] },
+  ];
 
-// ลำดับกลุ่มตามความสำคัญ (18 ธ.ค. 69): ยอดขาย → อนุมัติ → รายงาน/ติดตาม → เร็ว ๆ นี้
-const EXEC_MENU = [
-  {
-    group: "ยอดขาย & วิเคราะห์",
-    icon: "query_stats",
-    items: [
-      { title: "ภาพรวมการขาย", desc: "ยอดขายรายเดือน เครดิต ร้านที่ซื้อ", icon: "bar_chart", color: "blue", url: "/pages/marketing/marketingHome.html" },
-      { title: "วิเคราะห์ร้านค้า", desc: "ร้านใหม่ ร้านหยุดซื้อ ยอดตามจังหวัด", icon: "storefront", color: "teal", url: "/pages/marketing/mk-shops.html" },
-      { title: "ผลงานเซล", desc: "ยอดขายเทียบช่วงก่อน การเข้าร้าน", icon: "groups", color: "green", url: "/pages/marketing/mk-sales.html" },
-      { title: "วิเคราะห์สินค้า", desc: "ขายดี ขายลดลง ร้านที่หายไป ถูกเคลม", icon: "inventory_2", color: "orange", url: "/pages/marketing/mk-products.html" },
-    ],
-  },
-  {
-    group: "อนุมัติงาน (ขั้นสุดท้าย)",
-    icon: "approval_delegation",
-    items: [
-      { title: "งานรออนุมัติทั้งหมด", desc: "ทุกประเภทที่ผ่านขั้นก่อนหน้าแล้ว", icon: "pending_actions", color: "purple", url: `${APPROVAL_URL}?status=pending`, badge: "all" },
-      { title: "ราคาพิเศษ", desc: "Manager อนุมัติแล้ว รอผู้บริหาร", icon: "sell", color: "orange", url: `${APPROVAL_URL}?type=special_price&status=pending`, badge: "special_price" },
-      { title: "วงเงินชั่วคราว", desc: "ผ่านบัญชีและ Manager แล้ว", icon: "account_balance_wallet", color: "blue", url: `${APPROVAL_URL}?type=temp_credit_limit&status=pending`, badge: "temp_credit_limit" },
-      { title: "เคลมสินค้า", desc: "QC ตรวจแล้ว รอผู้บริหารตัดสิน", icon: "inventory_2", color: "pink", url: `${APPROVAL_URL}?type=claim&status=pending`, badge: "claim" },
-      { title: "เปิดร้านค้าใหม่", desc: "Manager อนุมัติแล้ว รอผู้บริหาร", icon: "add_business", color: "teal", url: `${APPROVAL_URL}?type=new_area_shop&status=pending`, badge: "new_area_shop" },
-    ],
-  },
-  {
-    group: "รายงาน & ติดตาม",
-    icon: "monitoring",
-    items: [
-      { title: "ภาพรวมผู้บริหาร", desc: "งานค้าง การเข้าร้าน และทีมขาย", icon: "space_dashboard", color: "purple", url: "/pages/executive/executive-Dashboard.html" },
-      { title: "รายงานเข้าร้านค้า", desc: "สรุปการลงพื้นที่ · ส่งความเห็นถึงเซลล์", icon: "assignment", color: "blue", url: "/pages/executive/executiveHome.html" },
-      { title: "ประวัติการอนุมัติ", desc: "งานที่อนุมัติ / ไม่อนุมัติแล้ว", icon: "history", color: "slate", url: APPROVAL_URL },
-    ],
-  },
-  {
-    group: "งานอื่น ๆ / เร็ว ๆ นี้",
-    icon: "schedule",
-    items: [
-      // ยังไม่มีฟอร์มส่งคำขอ → "เร็ว ๆ นี้" แต่ถ้ามีคำขอประเภทนี้รออยู่ ปุ่มจะเปิดใช้ให้เอง
-      { title: "อนุมัติโปรโมชั่น", desc: "โปรโมชั่นจากฝ่ายการตลาด", icon: "campaign", color: "pink", url: `${APPROVAL_URL}?type=promotion&status=pending`, badge: "promotion", soon: true },
-      { title: "ยอดขาย & เป้าหมาย", desc: "เทียบยอดขายกับเป้ารายเดือน", icon: "trending_up", color: "green", url: "/commingSoon.html", soon: true },
-    ],
-  },
-];
-
-const RECENT_KEY = "ea-exec-recent";
-let _counts = null; // { all, special_price, ... }
-
-const exEsc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-// "เร็ว ๆ นี้" ที่มีงานประเภทนั้นรออยู่จริง → เปิดใช้
-function isSoon(item) {
-  return !!item.soon && !(item.badge && _counts && _counts[item.badge]);
-}
-
-function canSee(item) {
-  if (isSoon(item)) return true;
-  if (typeof canAccessPage !== "function" || !window.EA_ROLE) return true;
-  return canAccessPage(window.EA_ROLE, new URL(item.url, location.origin).pathname);
-}
-
-function badgeHTML(item) {
-  if (!item.badge || !_counts) return "";
-  const n = _counts[item.badge] || 0;
-  return n ? `<span class="ex-badge" title="รออนุมัติ ${n} รายการ">${n > 99 ? "99+" : n}</span>` : "";
-}
-
-// การ์ดเมนูแบบเดียวกับหน้า Form Hub
-function cardHTML(item) {
-  const soon = isSoon(item);
-  return `
-    <a class="mk-card c-${exEsc(item.color || "purple")} ${soon ? "is-soon" : ""}"
-       href="${soon ? "#" : exEsc(item.url)}" data-url="${exEsc(item.url)}" data-title="${exEsc(item.title)}"
-       ${soon ? 'aria-disabled="true" tabindex="-1"' : ""}>
-      ${badgeHTML(item)}
-      <span class="mk-card-icon"><span class="material-symbols-outlined">${exEsc(item.icon)}</span></span>
-      <h3>${exEsc(item.title)}</h3>
-      <p>${exEsc(item.desc || "")}</p>
-      ${soon ? `<span class="mk-card-soon">เร็ว ๆ นี้</span>` : ""}
-    </a>`;
-}
-
-function renderMenu(keyword = "") {
-  const q = keyword.trim().toLowerCase();
-  let shown = 0;
-  document.getElementById("mkGroups").innerHTML = EXEC_MENU.map((g) => {
-    const items = g.items.filter(canSee).filter((i) => !q || `${i.title} ${i.desc} ${g.group}`.toLowerCase().includes(q));
-    if (!items.length) return "";
-    shown += items.length;
-    return `
-      <section class="mk-group" style="--n:${Math.min(items.length, 5)}">
-        <h2 class="mk-group-title"><span class="material-symbols-outlined">${exEsc(g.icon)}</span> ${exEsc(g.group)}</h2>
-        <div class="mk-cards">${items.map(cardHTML).join("")}</div>
-      </section>`;
-  }).join("");
-  document.getElementById("mkEmpty").hidden = shown > 0;
-  document.getElementById("mkRecentWrap").hidden = !!q || !getRecent().length;
-}
-
-// ---------- ใช้ล่าสุด (เก็บในเบราว์เซอร์นี้) ----------
-function allItems() { return EXEC_MENU.flatMap((g) => g.items.filter((i) => !isSoon(i) && canSee(i))); }
-function getRecent() {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-    const all = allItems();
-    return list.map((u) => all.find((i) => i.url === u)).filter(Boolean).slice(0, 4);
-  } catch (e) { return []; }
-}
-function pushRecent(url) {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").filter((u) => u !== url);
-    list.unshift(url);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)));
-  } catch (e) { /* ไม่มี localStorage ก็ไม่เป็นไร */ }
-}
-function renderRecent() {
-  const items = getRecent();
-  document.getElementById("mkRecentWrap").hidden = !items.length;
-  document.getElementById("mkRecent").innerHTML = items.map((i) => `
-    <a class="mk-tile c-${exEsc(i.color)} is-compact" href="${exEsc(i.url)}" data-url="${exEsc(i.url)}">
-      <span class="mk-tile-icon material-symbols-outlined">${exEsc(i.icon)}</span>
-      <span class="mk-tile-text"><b>${exEsc(i.title)}</b></span>
-    </a>`).join("");
-}
-
-// ---------- งานรออนุมัติ → ตัวเลขบนปุ่ม / hero / sidebar ----------
-async function loadCounts() {
-  try {
-    const { pending } = await loadExecApprovals();
-    const c = { all: pending.length };
-    window.EaBadges?.set?.("/pages/executive/executive-Approval.html", pending.length); // ตัวเลขบนเมนูซ้าย (18 ธ.ค. 69)
-    pending.forEach((r) => { const t = execNormType(r.request_type); c[t] = (c[t] || 0) + 1; });
-    _counts = c;
-    setExecNavBadge(c.all);
-    const pill = document.getElementById("exPendingPill");
-    if (c.all) {
-      const oldest = Math.floor((Date.now() - execArrivedAt(pending[0])) / 86400000);
-      document.getElementById("exPendingText").textContent = `มีงานรออนุมัติ ${c.all} รายการ${oldest >= 3 ? ` · รอนานสุด ${oldest} วัน` : ""}`;
-    }
-    pill.hidden = !c.all;
-    renderMenu(document.getElementById("mkSearch").value);
-  } catch (e) {
-    console.warn("pending counts:", e);
+  // ---------- แอป ----------
+  function renderApps() {
+    const groups = EXEC_APPS.map((G) => ({ g: G.g, items: G.items.filter((a) => MK.canOpen(a[3].split("?")[0])) })).filter((G) => G.items.length);
+    const tile = (a) => `<a class="mk-app-t" href="${esc(a[3])}" style="--c:${a[2]}"><span class="ic"><span class="material-symbols-outlined" aria-hidden="true">${esc(a[1])}</span>${a[4] ? `<b class="n" data-type="${esc(a[4])}" hidden></b>` : ""}</span><span class="t">${esc(a[0])}</span></a>`;
+    const box = $("mkApps");
+    box.classList.add("ex-apps");
+    box.innerHTML = groups.map((G) => `<div class="mk-app-g"><div class="gh">${esc(G.g)}</div><div class="gi">${G.items.map(tile).join("")}</div></div>`).join("");
+    MK.searchPages = groups.flatMap((G) => G.items.map((a) => ({ t: a[0], s: G.g, href: a[3] })));
   }
-}
 
-// ---------- header ----------
-function setHeader(u) {
-  const el = document.getElementById("headerDateText");
-  if (el) el.textContent = new Date().toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-  if (!u) return;
-  const name = u.display_name || u.full_name || u.username || u.email || "ผู้บริหาร";
-  document.getElementById("userName").textContent = name;
-  const h = new Date().getHours();
-  const hello = h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
-  document.getElementById("mkGreeting").textContent = `${hello}, คุณ${name}`;
-}
+  // ---------- งานรออนุมัติ ----------
+  const waitedDays = (r) => Math.max(0, Math.floor((Date.now() - execArrivedAt(r)) / DAY));
 
-// ---------- init ----------
-document.addEventListener("DOMContentLoaded", async () => {
-  setHeader(null);
-  for (let i = 0; i < 50 && typeof supabaseClient === "undefined"; i++) await new Promise((r) => setTimeout(r, 100));
-  loadCounts(); // ⚡ เริ่มนับงานรออนุมัติทันที ไม่ต้องรอโหลดผู้ใช้
-  if (!window.currentUser?.id && typeof loadCurrentUser === "function") { try { await loadCurrentUser(); } catch (e) { /* ignore */ } }
-  if (!window.EA_ROLE && window.currentUser?.role) window.EA_ROLE = typeof normalizeRole === "function" ? normalizeRole(window.currentUser.role) : window.currentUser.role;
-  setHeader(window.currentUser);
+  function waitRow(r) {
+    const type = (EXEC_TYPE[execNormType(r.request_type)] || {}).label || "คำขอ";
+    const who = r.request_by_name || r.requester_name || r.sale_name;
+    const d = waitedDays(r);
+    const sub = [r.request_title !== r.shop_name && r.request_title, who && `ผู้ขอ ${who}`].filter(Boolean).join(" · ");
+    return `<a href="/pages/executive/executive-ApprovalDoc.html?id=${encodeURIComponent(r.id)}${r._legacy ? "&src=claim" : ""}">
+      <b>${esc([type, r.shop_name].filter(Boolean).join(" · "))}</b><span class="${d >= LATE_DAYS ? "late" : ""}">${d ? `${d} วัน` : "วันนี้"}</span><small>${esc(sub)}</small></a>`;
+  }
 
-  renderMenu();
-  renderRecent();
+  async function loadPending() {
+    try {
+      const { pending } = await loadExecApprovals();
+      const count = { all: pending.length };
+      pending.forEach((r) => { const t = execNormType(r.request_type); count[t] = (count[t] || 0) + 1; });
+      document.querySelectorAll("#mkApps .n").forEach((el) => {
+        const n = count[el.dataset.type] || 0;
+        el.hidden = !n; el.textContent = n > 99 ? "99+" : n; el.title = `รออนุมัติ ${n} รายการ`;
+      });
+      setExecNavBadge(pending.length); // ตัวเลขบนเมนูซ้าย
+      const oldest = pending.length ? waitedDays(pending[0]) : 0; // เรียงจากรอนานสุดแล้ว
+      $("helloSub").textContent = pending.length ? `หน้าหลัก · มีงานรออนุมัติ ${pending.length} รายการ${oldest ? ` รอนานสุด ${oldest} วัน` : ""}` : "หน้าหลัก · ไม่มีงานรออนุมัติ";
+      $("exWait").innerHTML = pending.length ? pending.slice(0, WAIT_ROWS).map(waitRow).join("") : '<div class="none">ไม่มีงานรออนุมัติ</div>';
+    } catch (e) {
+      console.error("งานรออนุมัติ:", e);
+      $("helloSub").textContent = "หน้าหลัก";
+      $("exWait").innerHTML = '<div class="none">โหลดงานรออนุมัติไม่สำเร็จ</div>';
+    }
+  }
 
-  // มีงานใหม่ / ตัดสินแล้ว → ปรับตัวเลข
-  if (typeof supabaseClient?.channel === "function") {
+  // ปฏิทิน: วันที่มีงานมาถึงขั้นผู้บริหาร (รวมงานที่ตัดสินไปแล้ว)
+  // งานที่ขอไว้ก่อนเดือนนี้แต่เพิ่งผ่านขั้นก่อนหน้า ก็นับ จึงดึงย้อนหลังเผื่อ 60 วัน
+  async function arrivedDays(from, to) {
+    const run = (sel) => MK.fetchAll(() => supabaseClient.from("approval_requests").select(sel)
+      .gte("created_at", MK.addD(from, -60).toISOString()).lt("created_at", MK.addD(to, 1).toISOString())
+      .order("id", { ascending: true }));
+    const sel = await execApprovalSelect();
+    const rows = execRebuildLight(await run(sel).catch((e) => { if (sel === "*") throw e; return run("*"); }));
+    const a = ymd(from), b = ymd(to);
+    return new Set(rows.filter(execAtStage).map((r) => ymd(execArrivedAt(r))).filter((d) => d >= a && d <= b));
+  }
+
+  // ---------- ยอดขาย ----------
+  async function loadSales() {
+    $("kpis").innerHTML = Array.from({ length: 3 }, () => `<div class="kp">${MK.skel(2)}</div>`).join("");
+    try {
+      const end = await MK.latestDate(); // วันที่ล่าสุดที่นำเข้ายอดขาย
+      const Y = end.getFullYear(), M = end.getMonth(), D = end.getDate();
+      const R = MK.range("month", end), RY = MK.range("year", end);
+      const [days, cCur, cPrev] = await Promise.all([
+        MK.q("mk_daily", ymd(new Date(Y - 2, M + 1, 1)), R.b, null), // 24 เดือน ครอบคลุมยอดสะสมปีก่อนด้วย
+        MK.q("mk_by_customer", R.a, R.b, null), MK.q("mk_by_customer", R.pa, R.pb, null),
+      ]);
+      const sum = (a, b) => days.reduce((s, r) => (r.d >= a && r.d <= b ? s + (r.amount || 0) : s), 0);
+      const buyers = (rows) => rows.filter((c) => c.amount > 0).length;
+      const n = buyers(cCur), np = buyers(cPrev);
+      const yearCur = sum(RY.a, RY.b), monthCur = sum(R.a, R.b);
+      $("kpis").innerHTML = `
+        <a class="kp" href="/pages/marketing/marketingHome.html"><small>ยอดขายเดือนนี้ (ถึง ${esc(MK.thD(end))})</small><b>${baht(monthCur)}</b>${delta(monthCur, sum(R.pa, R.pb), { suffix: " จากช่วงก่อน" })}</a>
+        <a class="kp" href="/pages/marketing/marketingHome.html"><small>ยอดขายสะสมปี ${Y + 543}</small><b>${baht(yearCur)}</b>${delta(yearCur, sum(RY.pa, RY.pb), { suffix: " จากปีก่อน", none: "ไม่มีข้อมูลปีก่อน" })}</a>
+        <a class="kp" href="/pages/marketing/mk-shops.html"><small>ร้านที่ซื้อเดือนนี้</small><b>${int(n)}</b>${n && n === np ? "<i>เท่ากับช่วงก่อน</i>" : np ? `<i class="${n >= np ? "up" : "dn"}">${n >= np ? "▲" : "▼"} ${int(Math.abs(n - np))} ร้าน</i>` : "<i>ไม่มีข้อมูลช่วงก่อน</i>"}</a>`;
+
+      // 12 เดือนล่าสุด เทียบเดือนเดียวกันปีก่อน · เดือนล่าสุดยังไม่ครบ → เทียบถึงวันเดียวกัน (เหมือนหน้าภาพรวมการขาย)
+      const bars = [];
+      for (let i = 11; i >= 0; i--) {
+        const m = new Date(Y, M - i, 1), y = m.getFullYear(), k = m.getMonth();
+        const span = (yy) => [ymd(new Date(yy, k, 1)), ymd(i ? new Date(yy, k + 1, 0) : new Date(yy, k, Math.min(D, new Date(yy, k + 1, 0).getDate())))];
+        bars.push({ name: MK.TH_M[k] + (i ? "" : "*"), title: `${MK.TH_M[k]} ${y + 543}${i ? "" : ` (1–${D})`}`, cur: sum(...span(y)), prev: sum(...span(y - 1)), curLabel: `ปี ${y + 543}`, prevLabel: `ปี ${y + 542}` });
+      }
+      $("monLg").innerHTML = '<span><i class="sq" style="background:var(--s0)"></i>ปีก่อน</span><span><i class="sq" style="background:var(--s1)"></i>12 เดือนล่าสุด</span>';
+      $("monNote").textContent = `บาท · *${MK.TH_M[M]} ถึงวันที่ ${D}`;
+      MK.draw($("monthly"), (w) => MK.vgroup(w, bars, { h: 240 }));
+
+      // รายชื่อสำหรับช่องค้นหา (โหลดทีหลัง ไม่หน่วงตัวเลข)
+      MK.feedSearch({ shops: cCur.concat(cPrev).map((c) => ({ code: c.customer_code, name: c.customer_name })) });
+      const [sales, products] = await Promise.all([MK.q("mk_by_sales", R.a, R.b, null), MK.q("mk_by_product", R.a, R.b, null)]).catch(() => [[], []]);
+      MK.feedSearch({ sales: sales.map((s) => ({ code: s.sales_code, name: s.sales_name })), products: products.map((p) => ({ code: p.product_code, name: p.product_name })) });
+    } catch (e) {
+      console.error("ยอดขาย:", e);
+      $("kpis").hidden = true;
+      $("monthly").innerHTML = '<div class="none">โหลดยอดขายไม่สำเร็จ</div>';
+      MK.fail($("mkNote"), e); $("mkNote").hidden = false;
+    }
+  }
+
+  // มีงานใหม่ / ตัดสินแล้ว → ปรับตัวเลขเอง
+  function watch() {
     let t = null;
     try {
-      supabaseClient.channel("exec-hub").on("postgres_changes", { event: "*", schema: "public", table: "approval_requests" }, () => { clearTimeout(t); t = setTimeout(loadCounts, 1500); }).subscribe();
-    } catch (e) { /* ignore */ }
+      supabaseClient.channel("exec-hub").on("postgres_changes", { event: "*", schema: "public", table: "approval_requests" }, () => { clearTimeout(t); t = setTimeout(loadPending, 1500); }).subscribe();
+    } catch (e) { console.warn("exec-hub realtime:", e); }
   }
 
-  const search = document.getElementById("mkSearch");
-  search.addEventListener("input", () => renderMenu(search.value));
-  search.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const first = document.querySelector("#mkGroups .mk-card:not(.is-soon)"); if (first) first.click(); }
-    if (e.key === "Escape") { search.value = ""; renderMenu(); }
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== search) { e.preventDefault(); search.focus(); }
-  });
-  document.addEventListener("click", (e) => {
-    const tile = e.target.closest(".mk-tile, .mk-card");
-    if (!tile) return;
-    if (tile.classList.contains("is-soon")) { e.preventDefault(); return; }
-    pushRecent(tile.dataset.url);
-  });
-});
-
-// ---------- sidebar / ออกจากระบบ ----------
-// ย่อ/ขยาย sidebar → js/components/sidebar-manager.js (ตัวเดียวกับหน้า Marketing)
-async function logout() {
-  try { await supabaseClient.auth.signOut(); } catch (e) { /* ignore */ }
-  location.href = "/pages/auth/login.html";
-}
+  async function init() {
+    $("mkTopOut").addEventListener("click", () => $("mkLogout").click()); // ปุ่มเดียวกับท้ายเมนูซ้าย (mk-core.js)
+    const me = await MK.shell("home", { role: "executive" });
+    const h = new Date().getHours();
+    $("hello").textContent = `${h < 12 ? "สวัสดีตอนเช้า" : h < 17 ? "สวัสดี" : "สวัสดีตอนเย็น"} ${String(me.name || "").split(" ")[0]}`.trim();
+    renderApps();
+    MK.homeSide({ days: arrivedDays, dayTip: "มีงานอนุมัติเข้ามา" }).catch((e) => console.warn("homeSide:", e));
+    loadPending();
+    loadSales();
+    watch();
+  }
+  document.addEventListener("DOMContentLoaded", init);
+})();

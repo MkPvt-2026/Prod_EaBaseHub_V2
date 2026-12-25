@@ -54,6 +54,7 @@
     visit: '<path d="M14 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9zM14 4v5h5M9 14l2 2 4-4"/>',
     claim: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01"/>',
     mychart: '<path d="M5 20V13M10 20V9M15 20v-4M20 20V6M4 20h17"/>',
+    insight: '<path d="M4 5v14h16M7.5 14.5l3.5-4 3 2.5 5-6.5M15.5 6.5H19V10"/>',
     home: '<path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/>',
     store: '<path d="M4 9.5 5.5 4h13L20 9.5M4 9.5h16M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v8h13v-8M10 20v-5h4v5"/>',
     people: '<path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.4c1.8.9 3 2.9 3 5.6"/>',
@@ -89,10 +90,11 @@
   ];
   // หน้าที่ไม่อยู่ในเมนูซ้าย (25 ธ.ค. 69 · เมนูยาวเกินจอ) — เข้าจากไอคอนแอปหน้าแรก · ช่องค้นหายังหาเจอ
   const RAIL_MORE = [
+    { k: "tag", href: "/pages/marketing/mk-campaigns.html", tip: "แคมเปญสะสมยอด" },
     { k: "report", href: "/pages/reports/reportTracker.html", tip: "รายงานเข้าร้านของทีม" },
     { k: "mega", href: "/pages/marketing/announcements.html", tip: "ประชาสัมพันธ์" },
     { k: "myshop", href: "/pages/forms/shopUser.html", tip: "ร้านค้าของฉัน" },
-    { k: "cart", href: "/pages/orders/my-orders.html", tip: "ใบสั่งขายของฉัน" },
+    { k: "cart", href: "/pages/orders/my-orders.html", tip: "สถานะใบสั่งขาย" },
     { k: "visit", href: "/pages/reports/report.html", tip: "รายงานเยี่ยมร้าน" },
     { k: "claim", href: "/pages/forms/formClaim.html", tip: "แจ้งเคลม" },
     { k: "mychart", href: "/pages/marketing/marketingHome.html?scope=mine", tip: "ยอดขายของฉัน" },
@@ -102,6 +104,7 @@
     // เรียงตามความสำคัญ: ยอดขาย/วิเคราะห์ → (เส้นคั่น) → อนุมัติ · งานค้าง · การเข้าร้าน
     { k: "home", href: "/pages/executive/executive-Hub.html", tip: "หน้าหลัก" },
     { k: "chart", href: "/pages/marketing/marketingHome.html", tip: "ภาพรวมการขาย" },
+    { k: "insight", href: "/pages/executive/executive-Analysis.html", tip: "วิเคราะห์ธุรกิจ" },
     { k: "store", href: "/pages/marketing/mk-shops.html", tip: "วิเคราะห์ร้านค้า" },
     { k: "people", href: "/pages/marketing/mk-sales.html", tip: "ผลงานเซล" },
     { k: "box", href: "/pages/marketing/mk-products.html", tip: "วิเคราะห์สินค้า" },
@@ -196,7 +199,8 @@
     if (!input) return;
     const sug = document.createElement("div"); sug.className = "mk-sug"; sug.hidden = true; box.appendChild(sug);
     let items = [], on = -1;
-    const pages = () => (_railRole === "executive" ? RAIL_EXEC : RAIL.concat(RAIL_MORE)).filter((r) => !r.sep).map((r) => ({ t: r.tip, s: "หน้า", href: r.href }));
+    const pages = () => (_railRole === "executive" ? RAIL_EXEC : RAIL.concat(RAIL_MORE)).filter((r) => !r.sep).map((r) => ({ t: r.tip, s: "หน้า", href: r.href }))
+      .concat(MK.searchPages || []).filter((x, i, all) => all.findIndex((y) => y.href === x.href) === i); // searchPages = แอปในหน้าหลักผู้บริหาร (executive-Hub.js) · ตัดตัวซ้ำ
     function find(q) {
       q = normName(q);
       if (!q) return [];

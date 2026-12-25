@@ -20,6 +20,7 @@
     "/pages/forms/new-shop-manager.html": ["check", "อนุมัติเปิดร้าน"],
     "/pages/forms/new-shop-manager-doc.html": ["check", "อนุมัติเปิดร้าน"],
     "/pages/marketing/mk-total.html": ["total", "ยอดขายรวม"],
+    "/pages/marketing/mk-campaigns.html": ["", "แคมเปญสะสมยอด"],
     "/pages/marketing/announcements.html": ["mega", "ประชาสัมพันธ์"],
     "/pages/forms/credit-limit-approval.html": ["check", "อนุมัติวงเงิน"], // สลับขั้นตอนด้วยปุ่มลอยด้านขวาของหน้า
     "/pages/forms/special-price-tracking.html": ["check", "ติดตามราคาพิเศษ"],
@@ -28,7 +29,7 @@
     // ---- งานขายของฉัน (หน้าเดียวกับเซล) ----
     "/pages/forms/shopUser.html": ["myshop", "ร้านค้าของฉัน"],
     "/pages/forms/shopDetail.html": ["myshop", "รายละเอียดร้าน"],
-    "/pages/orders/my-orders.html": ["cart", "ใบสั่งขาย"],
+    "/pages/orders/my-orders.html": ["cart", "สถานะใบสั่งขาย"],
     "/pages/orders/order-form.html": ["cart", "ใบสั่งขาย"],
     "/pages/reports/report.html": ["visit", "รายงานเยี่ยมร้าน"],
     "/pages/reports/trip-questions.html": ["visit", "คำถามจากหัวหน้า"],

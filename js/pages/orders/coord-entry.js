@@ -28,6 +28,7 @@ let editing = null;        // ใบที่กำลังแก้
 let book = [];
 let bookFilter = "all";
 let saving = false;
+let camps = [];            // แคมเปญที่ร้านนี้เข้าอยู่ (camp_for_shop · sql/migrations/031)
 
 const norm = (s) => String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 const isoDay = (d) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
@@ -127,6 +128,8 @@ function renderShopAc() {
 
 async function pickShop(s, { keepLines = false } = {}) {
   shop = s;
+  camps = [];
+  renderCamps();
   $("keShopAc").hidden = true;
   $("keShopQ").hidden = true;
   $("keShopQ").value = "";
@@ -141,16 +144,46 @@ async function pickShop(s, { keepLines = false } = {}) {
   }
   if (!keepLines) $("keProdQ").focus();
   renderInfo();
-  await Promise.all([loadShopInfo(s), loadShopHistory(s)]);
+  await Promise.all([loadShopInfo(s), loadShopHistory(s), loadCamps(s)]);
   renderInfo();
 }
 
 function clearShop() {
-  shop = null; shopInfo = null; lastOrder = null; freq = new Map();
+  shop = null; shopInfo = null; lastOrder = null; freq = new Map(); camps = [];
+  renderCamps();
   $("keShopPick").hidden = true;
   $("keShopQ").hidden = false;
   $("keShopQ").value = "";
   renderInfo();
+}
+
+// -----------------------------------------------------
+// แถบแคมเปญ: ร้านที่เข้าแคมเปญ ใบนี้ทำให้ถึงขั้นไหน (บอกเฉย ๆ ไม่ลดราคาให้เอง)
+// -----------------------------------------------------
+async function loadCamps(s) {
+  try {
+    const d = await EaCampaign.rpc("camp_for_shop", { p_shop_id: String(s.id) });
+    if (shop !== s) return;
+    camps = d || [];
+    renderCamps();
+  } catch (e) { console.warn("camp_for_shop:", e.message); }
+}
+
+function renderCamps() {
+  const C = EaCampaign;
+  const billed = editing?.status === "keyed"; // เปิดบิลแล้ว: ยอดใบนี้อาจอยู่ในบิล Express แล้ว ไม่บวกซ้ำ
+  $("keCamp").innerHTML = camps.map((c) => {
+    const here = billed ? 0 : Math.round(C.qtyOfLines(c, lines) * 100) / 100;
+    const byOrder = c.count_mode === "order";
+    const steps = C.stepsFor(c, c.zone, c.old_pct);
+    if (!steps || !steps.length || (byOrder && !here)) return "";
+    const total = (byOrder ? 0 : Number(c.qty)) + here;
+    const lv = C.level(steps, total), unit = C.esc(c.unit);
+    const sum = byOrder ? `ใบนี้ ${C.num(here)} ${unit}` : here ? `สะสม ${C.num(c.qty)} + ใบนี้ ${C.num(here)} = ${C.num(total)} ${unit}` : `สะสม ${C.num(total)} ${unit}`;
+    const next = lv.next ? `อีก ${C.num(lv.need)} ${unit} ได้${C.esc(lv.next.text)}` : "ครบทุกขั้น";
+    return `<div><b>${C.esc(c.name)}</b><span>${sum}</span><span>${lv.now ? `<b>ถึงขั้น ${C.num(lv.now.min)} ${C.esc(lv.now.text)}</b> · ` : ""}${next}</span><a href="/pages/orders/coord-campaigns.html?id=${c.id}" target="_blank" rel="noopener">ดูแคมเปญ</a></div>`;
+  }).join("");
+  $("keCamp").hidden = !$("keCamp").innerHTML;
 }
 
 async function loadShopInfo(s) {
@@ -314,6 +347,7 @@ function resetEntry() {
 function renderLines() {
   $("keCount").textContent = lines.length;
   $("keEntryNo").textContent = lines.length + 1;
+  renderCamps();
   $("keLines").innerHTML = lines.map((l, i) => `
     <tr data-i="${i}">
       <td class="n">${i + 1}</td>
@@ -600,7 +634,7 @@ function bind() {
   const lb = $("keLines");
   lb.addEventListener("input", (e) => {
     const tr = e.target.closest("tr[data-i]"); const f = e.target.dataset.f;
-    if (tr && f) lines[Number(tr.dataset.i)][f] = e.target.value;
+    if (tr && f) { lines[Number(tr.dataset.i)][f] = e.target.value; renderCamps(); }
   });
   lb.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.ctrlKey && e.target.matches("input")) { e.preventDefault(); $("keProdQ").focus(); }

@@ -15,10 +15,12 @@
     ["/pages/forms/formHub.html", "receipt_long", "เบิกค่าใช้จ่าย"],
     ["/pages/dashboard/salesDashboard.html", "bar_chart", "ยอดขาย"],
     ["/pages/forms/shopUser.html", "storefront", "ร้านค้าของฉัน"],
+    ["/pages/products/campaigns.html", "flag", "แคมเปญ"],
+    ["/pages/products/product-guide.html", "menu_book", "ข้อมูลสินค้า"], // ซ่อนเองเมื่อ EA_PRODUCT_GUIDE_OPEN = false
     ["/pages/forms/new-shop-sale.html", "add_business", "ขอเปิดร้านใหม่"],
     ["/pages/forms/special-price-sale.html", "sell", "ขอราคาพิเศษ"],
     ["/pages/forms/credit-limit-sale.html", "credit_card", "ขอวงเงินเฉพาะบิล"],
-    ["/pages/orders/my-orders.html", "shopping_cart", "ใบสั่งขาย"],
+    ["/pages/orders/my-orders.html", "shopping_cart", "สถานะใบสั่งขาย"],
     // "ข้อความ" (ประกาศ) เอาออก 23 ธ.ค. 69 — เปิดจากส่วนประชาสัมพันธ์บนหน้าแรก → "ดูประกาศทั้งหมด"
   ];
   const ic = (n) => `<span class="material-symbols-outlined" aria-hidden="true">${n}</span>`;

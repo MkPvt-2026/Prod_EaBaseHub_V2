@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <!-- ea-guard: ซ่อนหน้าระหว่างตรวจสิทธิ์ (auth.js · roleConfig.js) -->
+    <style>html.ea-guarding{background:#f1f5f9!important}html.ea-guarding[data-dark]{background:#0f1923!important}html.ea-guarding body{visibility:hidden!important;opacity:0!important}</style>
+    <script>document.documentElement.classList.add("ea-guarding");setTimeout(function(){if(document.documentElement.classList.contains("ea-guarding")&&!window.__eaGuard){document.documentElement.classList.remove("ea-guarding");document.body.innerHTML='<p style="font-family:sans-serif;text-align:center;margin-top:20vh">ตรวจสอบสิทธิ์ไม่สำเร็จ — <a href="javascript:location.reload()">ลองใหม่</a></p>';}},10000);</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1E3A8A" />
+    <title>วิเคราะห์ธุรกิจ · EABaseHub</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192.png" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+    <!-- ชุดเดียวกับหน้าวิเคราะห์สินค้า / วิเคราะห์ร้านค้า · executive-Analysis.css = ส่วนที่ต่าง (25 ธ.ค. 69) -->
+    <link rel="stylesheet" href="/css/pages/marketing/mk-calm.css" />
+    <link rel="stylesheet" href="/css/pages/marketing/mk-products.css" />
+    <link rel="stylesheet" href="/css/pages/executive/executive-Analysis.css" />
+  </head>
+  <body class="mk">
+    <div class="mk-app">
+      <nav class="mk-rail" id="mkRail" aria-label="เมนู"></nav>
+      <div class="mk-main">
+        <header class="mk-top">
+          <h1>วิเคราะห์ธุรกิจ<small id="bzAsof"></small></h1>
+          <span class="sp"></span>
+          <div class="mk-me"><div class="av" id="mkMeAv">?</div><span id="mkMeName">กำลังโหลด...</span></div>
+        </header>
+        <!-- 5 เรื่อง → แก้ที่ TOPICS / VIEW ใน executive-Analysis.js -->
+        <main class="pg pa bz" id="mkPage">
+          <div class="bz-bar">
+            <div class="bz-tabs" id="bzTabs" role="tablist" aria-label="เรื่องที่ดู"></div>
+            <button type="button" class="pa-f" id="bzMonth" aria-haspopup="dialog" aria-expanded="false" disabled><span>เลือกเดือน</span></button>
+            <div class="pa-pop" id="bzPop" role="dialog" aria-label="เลือกช่วงเวลา" hidden></div>
+          </div>
+          <div class="pa-warn" id="bzWarn" role="status" hidden></div>
+          <div class="bz-body" id="bzBody">
+            <p class="bz-say" id="bzSay" aria-live="polite"></p>
+            <div class="k4" id="bzKpis"></div>
+            <div class="bz-cards" id="bzCards"></div>
+          </div>
+          <div class="pa-msg" id="bzMsg" role="status" hidden></div>
+        </main>
+      </div>
+    </div>
+    <div class="pa-tip" id="bzTip" role="status" hidden></div>
+    <dialog class="pa-dlg bz-dlg" id="bzDlg" aria-labelledby="bzDlgT">
+      <div class="h"><h3 id="bzDlgT"></h3><button type="button" id="bzCsv">ดาวน์โหลด Excel (CSV)</button><button type="button" id="bzDlgX">ปิด</button></div>
+      <div class="b" id="bzDlgB"></div>
+    </dialog>
+    <script src="/js/core/busy.js"></script>
+    <script src="/js/core/supabaseClient.js"></script>
+    <script src="/js/core/roleConfig.js"></script>
+    <script src="/js/core/auth.js"></script>
+    <script src="/js/pages/marketing/mk-core.js"></script>
+    <script src="/js/pages/executive/executive-Analysis.js"></script>
+  </body>
+</html>

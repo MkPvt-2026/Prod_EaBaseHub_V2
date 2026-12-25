@@ -57,7 +57,7 @@ function loadUserInfo() {
 //
 // Logic:
 //   1. ดึงข้อมูล user จาก sessionStorage
-//   2. Query profile ล่าสุดจาก DB (ใช้ email/username)
+//   2. ถามสถานะบัญชีล่าสุดจาก DB (ใช้ email)
 //   3. ถ้า status === "Active" + role !== "user"
 //      → พยายาม sign in ด้วย password ที่เก็บไว้
 //      → redirect ตาม role
@@ -86,20 +86,17 @@ async function checkStatus() {
 
     const info = JSON.parse(infoStr);
 
-    // ── Query profile ล่าสุดจาก DB ──
-    const { data: profile, error } = await supabaseClient
-      .from("profiles")
-      .select("id, email, username, role, status, display_name")
-      .eq("email", info.email)
-      .maybeSingle();
-
-    if (error) {
+    // ── ถามสถานะล่าสุดจาก DB ──
+    let state;
+    try {
+      state = await eaAuthLookup.accountState(info.email);
+    } catch (error) {
       console.error("Check status error:", error);
       showToast("ไม่สามารถตรวจสอบสถานะได้ กรุณาลองใหม่", "error");
       return;
     }
 
-    if (!profile) {
+    if (state === "none") {
       showToast("ไม่พบข้อมูลผู้ใช้ในระบบ", "error");
       setTimeout(() => backToLogin(), 2000);
       return;
@@ -110,7 +107,7 @@ async function checkStatus() {
     // ══════════════════════════════════════════════
 
     // Case 1: ยัง Inactive → ยังไม่ได้รับอนุมัติ
-    if (profile.status !== "Active") {
+    if (state === "inactive") {
       showToast(
         "ยังไม่ได้รับการอนุมัติ กรุณาแจ้งหัวหน้าของคุณ",
         "warning"
@@ -119,7 +116,7 @@ async function checkStatus() {
     }
 
     // Case 2: Active แล้ว แต่ role ยังเป็น "user" (admin ยังไม่เปลี่ยน role)
-    if (profile.role === "user") {
+    if (state === "norole") {
       showToast(
         "กำลังรอ admin กำหนดสิทธิ์การใช้งาน",
         "warning"
@@ -134,7 +131,7 @@ async function checkStatus() {
 
     // ── พยายาม sign in ด้วย password ที่เก็บไว้ ──
     if (info.password) {
-      const { error: loginError } = await supabaseClient.auth.signInWithPassword({
+      const { data: authData, error: loginError } = await supabaseClient.auth.signInWithPassword({
         email: info.email,
         password: info.password,
       });
@@ -150,8 +147,10 @@ async function checkStatus() {
       }
 
       // ── Login สำเร็จ → redirect ตาม role ──
+      const { data: profile } = await supabaseClient
+        .from("profiles").select("role").eq("id", authData.user.id).single();
       clearPendingData();
-      setTimeout(() => redirectByRole(profile.role), 1200);
+      setTimeout(() => redirectByRole(profile?.role), 1200);
 
     } else {
       // ── ไม่มี password (user เข้าหน้านี้โดยตรง) → ส่งไป login ──
