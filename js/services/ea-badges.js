@@ -313,7 +313,12 @@
           const rows = (data || []).filter((r) => !r.m && (!ids.size || ids.has(r.request_by)));
           w[norm("/pages/forms/special-price-manager.html")] = rows.filter((r) => r.request_type === "special_price").length;
           w[norm("/pages/forms/new-shop-manager.html")] = rows.filter((r) => r.request_type === "new_area_shop").length;
-          w[norm("/pages/marketing/mk-approvals.html")] = rows.length; // งานอนุมัติ (รวม 2 ประเภท)
+          // วงเงินเฉพาะบิล: ถึง Manager หลังบัญชีตรวจแล้ว
+          const cl = await c.from("approval_requests").select("request_by")
+            .in("request_type", ["credit_limit_temp", "temporary_credit_limit", "credit_limit"]).in("status", ["manager_review", "waiting_manager"]).limit(500);
+          const nCredit = (cl.data || []).filter((r) => r.request_by !== uid && (!ids.size || ids.has(r.request_by))).length;
+          w[norm("/pages/forms/credit-limit-approval.html")] = nCredit;
+          w[norm("/pages/marketing/mk-approvals.html")] = rows.length + nCredit; // งานอนุมัติ (รวม 3 ประเภท)
         } catch (e) { /* ignore */ }
       })());
     }

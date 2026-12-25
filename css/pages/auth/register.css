@@ -37,8 +37,7 @@ body {
 }
 
 #splash-screen .splash-logo img {
-  width: 90px;
-  filter: drop-shadow(0 6px 16px rgba(76,175,80,0.3));
+  width: 120px;
 }
 
 #splash-screen .splash-title {

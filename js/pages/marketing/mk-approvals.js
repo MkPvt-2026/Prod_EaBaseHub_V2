@@ -6,11 +6,13 @@
 //                   รายละเอียด + ข้อมูลช่วยตัดสินใจ · ไม่อนุมัติ / ขอข้อมูลเพิ่ม / อนุมัติและเซ็น
 // การตลาด          : คำขอของฉัน · ติดตามขั้นตอน · แก้แล้วส่งใหม่
 //
+// วงเงินเฉพาะบิล   : เข้าคิว Manager หลังฝ่ายบัญชีตรวจแล้ว (ลำดับสถานะดูที่ credit-limit-common.js)
+//
 // ใช้ข้อมูลและลำดับอนุมัติชุดเดิมทั้งหมด (ตาราง approval_requests · ไม่ต้องแก้ฐานข้อมูล)
 //   Manager อนุมัติ    → request_status "pending"           status "executive_review"
 //   Manager ไม่อนุมัติ → "rejected" / "manager_rejected" · ขอข้อมูลเพิ่ม → "request_more_info" / "manager_more_info"
 //   ผล Manager เก็บใน payload.manager = { decision, comment, signature, by, name, at } (เหมือนหน้า *-manager-doc)
-// ต้องโหลดก่อน: special-price-common.js · new-shop-common.js · approval-notify.js · mk-core.js
+// ต้องโหลดก่อน: special-price-common.js · credit-limit-common.js · new-shop-common.js · approval-notify.js · mk-core.js
 // ============================================================
 (function () {
   "use strict";
@@ -18,16 +20,29 @@
   const $ = (id) => document.getElementById(id);
   const { esc, num } = MK;
   const TYPES = [SP_TYPE, NS_TYPE];
+  const CL_TYPES = [CL_TYPE, "temporary_credit_limit", "credit_limit"];
+  const CL_RISK = { low: "ต่ำ", medium: "ปานกลาง", high: "สูง" };
   const DEC = {
     approved: { request_status: "pending", status: "executive_review", word: "อนุมัติและส่งต่อผู้บริหาร", short: "อนุมัติ" },
     rejected: { request_status: "rejected", status: "manager_rejected", word: "ไม่อนุมัติ", short: "ไม่อนุมัติ" },
     request_more_info: { request_status: "request_more_info", status: "manager_more_info", word: "ขอข้อมูลเพิ่ม", short: "ขอข้อมูลเพิ่ม" },
   };
+  // วงเงินเฉพาะบิล: หน้าบัญชี/เซลล์ติดตามจากคอลัมน์ status
+  const DEC_CL = {
+    approved: { ...DEC.approved, request_status: "executive_review" },
+    rejected: { ...DEC.rejected, status: "rejected" },
+    request_more_info: { request_status: "revision_required", status: "revision_required", word: "ส่งกลับให้เซลแก้", short: "ส่งกลับให้แก้ไข" },
+  };
+  const decOf = (r) => (isCL(r) ? DEC_CL : DEC);
   // คิว: ดึงแบบเบา (ไม่ดึงลายเซ็น/รูปที่เก็บใน payload) · เปิดรายการค่อยดึงเต็ม
   const COLS = "id, request_type, request_status, status, shop_name, shop_code, province, sale_name, request_by, created_at, updated_at, approved_at, " +
     "pl_items:payload->items, pl_shop_code:payload->shop->>shop_code, pl_m_decision:payload->manager->>decision, pl_m_name:payload->manager->>name, " +
     "pl_m_comment:payload->manager->>comment, pl_m_at:payload->manager->>at, pl_pay:payload->shop_new->>pay_term, pl_climit:payload->shop_new->>credit_limit, " +
     "pl_sc_at:payload->shop_created->>at";
+  const COLS_CL = "id, request_type, request_status, status, accounting_status, shop_name, shop_code, province, sale_name, request_by, created_at, updated_at, approved_at, " +
+    "request_amount, current_credit_limit, accounting_verified_credit_limit, credit_remaining, accounting_checked_at, " +
+    "pl_outstanding:financial_analysis->total_outstanding, pl_m_decision:payload->manager->>decision, pl_m_name:payload->manager->>name, " +
+    "pl_m_comment:payload->manager->>comment, pl_m_at:payload->manager->>at";
 
   let me = { id: null, name: "", role: "" };
   let mode = "manager";       // manager | exec | mine
@@ -70,6 +85,7 @@
   // ======================================================
   function lift(r) {
     if (!("pl_m_decision" in r)) return r;
+    if ("pl_outstanding" in r) r.financial_analysis = { total_outstanding: r.pl_outstanding };
     r.payload = {
       items: Array.isArray(r.pl_items) ? r.pl_items : [],
       shop: r.pl_shop_code ? { shop_code: r.pl_shop_code } : null,
@@ -81,26 +97,52 @@
     r._light = true;
     return r;
   }
-  async function loadRows(build) {
-    let { data, error } = await build(COLS);
+  async function loadRows(build, cols = COLS) {
+    let { data, error } = await build(cols);
     if (error) { console.warn("approval_requests (เบา):", error.message); ({ data, error } = await build("*")); if (error) throw error; }
     return (data || []).map(lift);
   }
   const isSP = (r) => r.request_type === SP_TYPE;
-  const docNo = (r) => (isSP(r) ? spDocNo(r) : nsDocNo(r));
-  const shortNo = (r) => (isSP(r) ? "SP-" : "NS-") + String(r.id || "").slice(0, 8).toUpperCase();
-  const typeTag = (r) => (isSP(r) ? '<span class="ty spc">ราคาพิเศษ</span>' : '<span class="ty ns">เปิดร้านใหม่</span>');
+  const isCL = (r) => CL_TYPES.includes(r.request_type);
+  const typeKey = (r) => (isCL(r) ? CL_TYPE : r.request_type);
+  // สถานะแบบเดียวกันทั้ง 3 ประเภท: waiting_manager · pending (รอผู้บริหาร) · approved · rejected · request_more_info
+  function stOf(r) {
+    if (!isCL(r)) return spStatus(r);
+    const s = clStatus(r);
+    return { ...s, key: { manager: "waiting_manager", executive: "pending", revision: "request_more_info" }[s.key] || s.key };
+  }
+  function reachedExec(r) {
+    if (!isCL(r)) return spReachedExec(r);
+    return ["pending", "approved"].includes(stOf(r).key) || (stOf(r).key === "rejected" && !clMgrRejected(r));
+  }
+  // วงเงิน: เคยถึง Manager แล้วหรือยัง (ที่ยังอยู่กับบัญชี หรือบัญชีส่งกลับเอง ไม่ต้องขึ้นที่นี่)
+  const clReachedManager = (r) => { const k = stOf(r).key; return k === "request_more_info" ? clSendBack(r).by === "Manager" : ["waiting_manager", "pending", "approved", "rejected"].includes(k); };
+  // เวลาที่คำขอมาถึง Manager (วงเงินนับหลังบัญชีตรวจเสร็จ)
+  const arrivedAt = (r) => (isCL(r) && r.accounting_checked_at) || r.created_at;
+  function clFigures(r) {
+    const fa = r.financial_analysis || {};
+    const n = (...v) => { const x = v.find((y) => y !== null && y !== undefined && y !== ""); return x === undefined || !isFinite(Number(x)) ? null : Number(x); };
+    const ask = n(r.request_amount) || 0;
+    const limit = n(r.accounting_verified_credit_limit, fa.verified_credit_limit, r.current_credit_limit);
+    const owed = n(fa.total_outstanding);
+    const left = n(r.credit_remaining, fa.credit_remaining, limit !== null && owed !== null ? limit - owed : null);
+    return { ask, limit, owed, left, over: left === null ? null : ask - left };
+  }
+  const docNo = (r) => (isCL(r) ? clDocNo(r) : isSP(r) ? spDocNo(r) : nsDocNo(r));
+  const shortNo = (r) => (isCL(r) ? "CL-" : isSP(r) ? "SP-" : "NS-") + String(r.id || "").slice(0, 8).toUpperCase();
+  const typeTag = (r) => (isCL(r) ? '<span class="ty cl">วงเงิน</span>' : isSP(r) ? '<span class="ty spc">ราคาพิเศษ</span>' : '<span class="ty ns">เปิดร้านใหม่</span>');
   const shopCodeOf = (r) => r.shop_code || r.payload?.shop?.shop_code || "";
   function bucketOf(r) {
     if (mode === "exec") { // ผู้บริหาร: รอผู้บริหาร = waiting · ยังอยู่ขั้น Manager = forwarded (แท็บ "รอ Manager")
-      const k = spStatus(r).key;
+      const k = stOf(r).key;
       return k === "pending" ? "waiting" : k === "waiting_manager" ? "forwarded" : "closed";
     }
+    if (isCL(r)) { const k = stOf(r).key; return k === "waiting_manager" ? "waiting" : k === "pending" ? "forwarded" : "closed"; }
     const m = spManager(r), rs = r.request_status || "waiting_manager";
     if (rs === "waiting_manager" && !m) return "waiting";
     if (m?.decision === "approved") return "forwarded";
     if (m) return "closed";
-    return spReachedExec(r) ? (rs === "pending" ? "forwarded" : "closed") : "waiting";
+    return reachedExec(r) ? (rs === "pending" ? "forwarded" : "closed") : "waiting";
   }
   function waitText(iso) {
     const h = (Date.now() - new Date(iso).getTime()) / 3600000;
@@ -111,25 +153,35 @@
     return { t: `รอ ${d} วัน`, o: d >= 2 };
   }
   function stChip(r) {
-    const s = spStatus(r);
+    const s = stOf(r);
     const cls = { waiting_manager: "w", pending: "e", approved: "ok", rejected: "bad", request_more_info: "info" }[s.key] || "w";
     let label = s.label;
-    if (!isSP(r) && s.key === "approved") label = r.payload?.shop_created ? "เปิดร้านในระบบแล้ว" : "อนุมัติแล้ว · รอสร้างร้าน";
+    if (!isSP(r) && !isCL(r) && s.key === "approved") label = r.payload?.shop_created ? "เปิดร้านในระบบแล้ว" : "อนุมัติแล้ว · รอสร้างร้าน";
     return `<span class="st2 ${cls}">${esc(label)}</span>`;
   }
   // ขั้นตอน: ส่ง · Manager · ผู้บริหาร · เสร็จ/สร้างร้าน
   function stepsHTML(r, sm) {
-    const s = spStatus(r), m = spManager(r);
+    const s = stOf(r), m = spManager(r);
+    if (isCL(r)) return clStepsHTML(r, sm);
     const mgr = m ? ({ approved: "done", rejected: "bad", request_more_info: "warn" })[m.decision] || "done"
-      : s.key === "waiting_manager" ? "now" : spReachedExec(r) ? "done" : "";
+      : s.key === "waiting_manager" ? "now" : reachedExec(r) ? "done" : "";
     let ex = "";
-    if (spReachedExec(r)) ex = ({ pending: "now", approved: "done", rejected: "bad", request_more_info: "warn" })[s.key] || "";
+    if (reachedExec(r)) ex = ({ pending: "now", approved: "done", rejected: "bad", request_more_info: "warn" })[s.key] || "";
     let fin = s.key === "approved" ? "done" : "";
     if (!isSP(r) && s.key === "approved") fin = r.payload?.shop_created ? "done" : "now";
     const L = sm ? ["ส่ง", "Manager", "ผู้บริหาร", isSP(r) ? "เสร็จ" : "สร้างร้าน"] : ["ส่งคำขอ", "Manager", "ผู้บริหาร", isSP(r) ? "เสร็จ" : "สร้างร้านในระบบ"];
     return `<div class="steps${sm ? " sm" : ""}">${[["done", L[0]], [mgr, L[1]], [ex, L[2]], [fin, L[3]]].map(([c, t]) => `<span class="${c}">${t}${!sm && c === "done" ? " ✓" : ""}</span>`).join("")}</div>`;
   }
+  // วงเงิน: ส่ง · บัญชี · Manager · ผู้บริหาร
+  function clStepsHTML(r, sm) {
+    const k = stOf(r).key, back = clSendBack(r).by;
+    const acc = k === "accounting" ? "now" : k === "request_more_info" && back !== "Manager" ? "warn" : "done";
+    const mgr = clMgrRejected(r) ? "bad" : k === "waiting_manager" ? "now" : k === "request_more_info" ? (back === "Manager" ? "warn" : "") : reachedExec(r) ? "done" : "";
+    const ex = reachedExec(r) ? { pending: "now", approved: "done", rejected: "bad" }[k] || "" : "";
+    return `<div class="steps${sm ? " sm" : ""}">${[["done", "ส่งคำขอ"], [acc, "บัญชีตรวจ"], [mgr, "Manager"], [ex, "ผู้บริหาร"]].map(([c, t]) => `<span class="${c}">${t}${!sm && c === "done" ? " ✓" : ""}</span>`).join("")}</div>`;
+  }
   function summaryOf(r) {
+    if (isCL(r)) { const f = clFigures(r); return { txt: `ขอ ${MK.int(f.ask)}${f.over > 0 ? ` · เกิน ${MK.int(f.over)}` : ""}`, hi: f.over > 0 }; }
     if (isSP(r)) { const t = totalsOf(itemsOf(r)); return { txt: `${t.count} รายการ · ลด ${t.pct.toFixed(1)}%`, hi: t.pct > SP_HIGH_DISCOUNT_PCT }; }
     const s = nsShop(r);
     const pay = s.pay_term === "credit" ? (Number(s.credit_limit) ? `วงเงิน ${MK.int(s.credit_limit)}` : "เครดิต") : s.pay_term === "cash" ? "เงินสด" : "";
@@ -177,7 +229,8 @@
 
     await loadTeam();
     await loadQueue();
-    const q = new URLSearchParams(location.search).get("id");
+    const params = new URLSearchParams(location.search), q = params.get("id");
+    if ([...TYPES, CL_TYPE].includes(params.get("type"))) { _type = params.get("type"); renderQueue(); }
     if (q) {
       const r = _all.find((x) => String(x.id) === q);
       if (r) { _tab = bucketOf(r); document.querySelectorAll(".ap-tab").forEach((x) => x.classList.toggle("on", x.dataset.tab === _tab)); renderQueue(); }
@@ -206,6 +259,9 @@
     try {
       const rows = await loadRows((sel) => supabaseClient.from("approval_requests").select(sel)
         .in("request_type", TYPES).order("created_at", { ascending: false }).limit(400));
+      const credit = await loadRows((sel) => supabaseClient.from("approval_requests").select(sel)
+        .in("request_type", CL_TYPES).order("created_at", { ascending: false }).limit(400), COLS_CL);
+      rows.push(...credit.filter(clReachedManager));
       _all = rows.filter((r) => !_team || _team.has(r.request_by) || r.request_by === me.id);
       renderQueue();
     } catch (e) {
@@ -221,15 +277,15 @@
     window.EaBadges?.set?.("/pages/marketing/mk-approvals.html", _all.filter((r) => bucketOf(r) === "waiting" && r.request_by !== me.id).length);
 
     const inTab = _all.filter((r) => bucketOf(r) === _tab);
-    const nSP = inTab.filter(isSP).length, nNS = inTab.length - nSP;
-    $("apTypes").innerHTML = [["all", "ทั้งหมด", inTab.length], [SP_TYPE, "ราคาพิเศษ", nSP], [NS_TYPE, "เปิดร้านใหม่", nNS]]
+    const nSP = inTab.filter(isSP).length, nCL = inTab.filter(isCL).length, nNS = inTab.length - nSP - nCL;
+    $("apTypes").innerHTML = [["all", "ทั้งหมด", inTab.length], [SP_TYPE, "ราคาพิเศษ", nSP], [NS_TYPE, "เปิดร้านใหม่", nNS], [CL_TYPE, "วงเงิน", nCL]]
       .map(([k, l, n]) => `<button type="button" class="chipb${_type === k ? " on" : ""}" data-type="${k}">${l}${k === "all" ? "" : " " + n}</button>`).join("");
 
-    const rows = inTab.filter((r) => _type === "all" || r.request_type === _type).filter((r) => {
+    const rows = inTab.filter((r) => _type === "all" || typeKey(r) === _type).filter((r) => {
       if (!_q) return true;
       return [r.shop_name, r.shop_code, r.sale_name, r.province, shortNo(r), ...(r.payload?.items || []).map((i) => i.name)].join(" ").toLowerCase().includes(_q);
     });
-    if (_tab === "waiting") rows.sort((a, b) => new Date(a.created_at) - new Date(b.created_at)); // มาก่อนพิจารณาก่อน
+    if (_tab === "waiting") rows.sort((a, b) => new Date(arrivedAt(a)) - new Date(arrivedAt(b))); // มาก่อนพิจารณาก่อน
     else rows.sort((a, b) => new Date(b.payload?.manager?.at || b.updated_at || b.created_at) - new Date(a.payload?.manager?.at || a.updated_at || a.created_at));
 
     if (!rows.length) {
@@ -237,7 +293,7 @@
       return;
     }
     $("apRows").innerHTML = rows.map((r) => {
-      const w = _tab === "waiting" ? waitText(r.created_at) : { t: MK.thD(new Date(r.payload?.manager?.at || r.updated_at || r.created_at)), o: false };
+      const w = _tab === "waiting" ? waitText(arrivedAt(r)) : { t: MK.thD(new Date(r.payload?.manager?.at || r.updated_at || r.created_at)), o: false };
       const s = summaryOf(r);
       return `<button type="button" class="ap-row${String(r.id) === String(_sel) ? " on" : ""}" data-id="${esc(r.id)}">
         <span class="no">${esc(shortNo(r))} ${typeTag(r)}${_tab !== "waiting" ? " " + stChip(r) : ""}</span><span class="w${w.o ? " o" : ""}">${esc(w.t)}</span>
@@ -266,25 +322,28 @@
   // รายละเอียด (ใช้ทั้ง Manager และลิ้นชักของการตลาด)
   // ======================================================
   function renderDetail(box, r, opt = {}) {
-    const sp = isSP(r);
-    const docHref = mode === "exec" ? `/pages/executive/executive-ApprovalDoc.html?id=${encodeURIComponent(r.id)}` : mode === "manager" ? (sp ? `/pages/forms/special-price-manager-doc.html?id=${encodeURIComponent(r.id)}` : `/pages/forms/new-shop-manager-doc.html?id=${encodeURIComponent(r.id)}`) : "";
+    const sp = isSP(r), cl = isCL(r);
+    const docHref = mode === "exec" ? `/pages/executive/executive-ApprovalDoc.html?id=${encodeURIComponent(r.id)}` : mode === "manager" && !cl ? (sp ? `/pages/forms/special-price-manager-doc.html?id=${encodeURIComponent(r.id)}` : `/pages/forms/new-shop-manager-doc.html?id=${encodeURIComponent(r.id)}`) : "";
     const sent = r.created_at ? formatDateTimeTH(r.created_at) : "-";
     const l2 = [`ผู้ขอ ${esc(r.sale_name || r.payload?.requester?.name || "-")}`, `ส่งเมื่อ ${esc(sent)}`];
-    if (sp && shopCodeOf(r)) l2.push(`รหัสร้าน ${esc(shopCodeOf(r))}`);
+    if ((sp || cl) && shopCodeOf(r)) l2.push(`รหัสร้าน ${esc(shopCodeOf(r))}`);
     if (r.province) l2.push(`จ.${esc(r.province)}`);
 
     box.innerHTML = `
       <div class="ap-dh">
         <div class="l1"><h2>${esc(docNo(r))}</h2>${typeTag(r)}<span class="shopn">${esc(r.shop_name || "-")}</span><span class="sp"></span>${stChip(r)}${opt.drawer ? '<button type="button" class="ap-x" data-close aria-label="ปิด">×</button>' : ""}</div>
         <div class="l2">${l2.join(" · ")}</div>
-        <div class="l3">${stepsHTML(r)}${docHref ? `<a href="${docHref}">เปิดเอกสารเต็ม / พิมพ์ ›</a>` : ""}</div>
+        <div class="l3">${stepsHTML(r)}${docHref ? `<a href="${docHref}">เปิดเอกสารเต็ม / พิมพ์ ›</a>` : cl ? '<a href="#" data-cl-print>เปิดเอกสารเต็ม / พิมพ์ ›</a>' : ""}</div>
       </div>
-      <div class="ap-db">${sp ? spBody(r) : nsBody(r)}${historyHTML(r)}</div>
+      <div class="ap-db">${cl ? clBody(r) : sp ? spBody(r) : nsBody(r)}${historyHTML(r)}</div>
       ${actBar(r, opt)}`;
 
     box.querySelector("[data-close]")?.addEventListener("click", closeDrawer);
     box.querySelectorAll("[data-dec]").forEach((b) => b.addEventListener("click", () => openDlg(r, b.dataset.dec)));
-    if (sp) { loadShopSales(r); loadPrevSP(r); } else { loadNsContext(r); }
+    box.querySelector("[data-cl-print]")?.addEventListener("click", (e) => { e.preventDefault(); spOpenPrint(clPrintPage(clBuildDocHTML(clDocFromRow(r)))); });
+    box.querySelector("[data-cl-pdf]")?.addEventListener("click", (e) => { e.preventDefault(); openClPdf(r); });
+    if (cl) { loadShopSales(r); loadPrevCL(r); }
+    else if (sp) { loadShopSales(r); loadPrevSP(r); } else { loadNsContext(r); }
   }
 
   function actBar(r, opt) {
@@ -293,11 +352,11 @@
         <a class="btn p" href="/pages/executive/executive-ApprovalDoc.html?id=${encodeURIComponent(r.id)}">${MK.icon("pen")}เปิดเอกสารเพื่ออนุมัติและเซ็น</a></div>`;
     }
     if (opt.canDecide) {
-      return `<div class="ap-act"><button type="button" class="btn r" data-dec="rejected">ไม่อนุมัติ</button><button type="button" class="btn g" data-dec="request_more_info">ขอข้อมูลเพิ่ม</button>
+      return `<div class="ap-act"><button type="button" class="btn r" data-dec="rejected">ไม่อนุมัติ</button><button type="button" class="btn g" data-dec="request_more_info">${isCL(r) ? "ส่งกลับให้เซลแก้" : "ขอข้อมูลเพิ่ม"}</button>
         <span class="sp"></span><span class="muted">อนุมัติแล้วส่งต่อผู้บริหาร</span><button type="button" class="btn p" data-dec="approved">${MK.icon("pen")}อนุมัติและเซ็น</button></div>`;
     }
     if (mode === "manager" && opt.own && bucketOf(r) === "waiting") return `<div class="ap-act"><span class="muted">คำขอของคุณเอง — ให้ Manager ท่านอื่นหรือผู้บริหารเป็นผู้พิจารณา</span></div>`;
-    if (mode === "mine" && spStatus(r).key === "request_more_info") {
+    if (mode === "mine" && stOf(r).key === "request_more_info") {
       const href = reviseHref(r);
       return `<div class="ap-act"><span class="muted">ถูกขอข้อมูลเพิ่ม — แก้ไขแล้วส่งใหม่ได้</span><span class="sp"></span>${href ? `<a class="btn p" href="${href}">แก้แล้วส่งใหม่</a>` : ""}</div>`;
     }
@@ -319,6 +378,45 @@
       <div class="note"><small>เหตุผลที่ขอ</small>${reason}${r.sale_order_no ? `<div class="m muted" style="font-size:12.5px;margin-top:4px">เลขที่ใบเสนอราคา ${esc(r.sale_order_no)}</div>` : ""}</div>
       <div class="ctx"><div class="note" id="ctxSales"><small>ยอดซื้อร้านนี้ 6 เดือน (จากยอดขายที่นำเข้า)</small><span class="muted">กำลังโหลด...</span></div>
         <div class="note" id="ctxPrev"><small>ราคาพิเศษที่เคยขอให้ร้านนี้</small><span class="muted">กำลังโหลด...</span></div></div>`;
+  }
+
+  function clBody(r) {
+    const f = clFigures(r), fa = r.financial_analysis || {};
+    const money = (n) => (n === null ? "-" : fmtMoney(n));
+    const row = (k, v) => (v ? `<tr><td>${k}</td><td>${v}</td></tr>` : "");
+    const risk = CL_RISK[r.accounting_risk_level || fa.risk_level];
+    const after = f.owed === null ? "" : `ถ้าเปิดบิลนี้ ยอดค้างจะเป็น <b>${fmtMoney(f.owed + f.ask)}</b> บาท `;
+    const note = f.over === null ? '<div class="note warn">บัญชียังไม่ได้กรอกยอดค้างชำระ จึงคำนวณยอดที่เกินวงเงินไม่ได้</div>'
+      : f.over > 0 ? `<div class="note warn">${after}เกินวงเงิน <b>${fmtMoney(f.over)}</b> บาท</div>`
+        : `<div class="note">${after}ยังอยู่ในวงเงิน</div>`;
+    const checked = [risk ? `ความเสี่ยง${risk}` : "", r.accounting_checked_at ? `ตรวจเมื่อ ${formatDateTimeTH(r.accounting_checked_at)}` : "", fa.accounting_name ? `โดย ${fa.accounting_name}` : ""].filter(Boolean).join(" · ");
+    return `
+      <div class="kv"><div><small>ยอดบิลที่ขอเปิด</small><b>${money(f.ask)}</b></div><div><small>วงเงินที่บัญชียืนยัน</small><b>${money(f.limit)}</b></div>
+        <div><small>ยอดค้างชำระ</small><b>${money(f.owed)}</b></div><div><small>วงเงินคงเหลือ</small><b>${money(f.left)}</b></div></div>
+      ${note}
+      <section class="box"><table class="tb kvt"><tbody>
+        ${row("ผลตรวจจากบัญชี", esc(checked))}
+        ${row("สรุปผลตรวจ", esc(r.accounting_summary || fa.summary || ""))}
+        ${row("ความเห็นบัญชีถึง Manager", esc(r.accounting_recommendation || fa.recommendation || ""))}
+        ${row("เหตุผลที่ขอ", esc(r.reason || r.request_detail || ""))}
+        ${row("เครดิต / ชำระ", esc([r.credit_term ? `${r.credit_term}${/^\d+$/.test(String(r.credit_term).trim()) ? " วัน" : ""}` : "", clPayments(r).join(", ")].filter(Boolean).join(" · ")))}
+        ${row("เลขที่ใบสั่งขาย / ใบกำกับ", esc(r.sale_order_no || ""))}
+        ${r.financial_pdf_url ? row("ไฟล์จากบัญชี", `<a href="#" data-cl-pdf>${esc(r.financial_pdf_name || "เปิดไฟล์ PDF")}</a>`) : ""}
+      </tbody></table></section>
+      <div class="ctx"><div class="note" id="ctxSales"><small>ยอดซื้อร้านนี้ 6 เดือน (จากยอดขายที่นำเข้า)</small><span class="muted">กำลังโหลด...</span></div>
+        <div class="note" id="ctxPrev"><small>วงเงินชั่วคราวที่เคยขอ</small><span class="muted">กำลังโหลด...</span></div></div>`;
+  }
+  // PDF รายงานลูกหนี้ของบัญชี (bucket ส่วนตัว → เปิดด้วยลิงก์ชั่วคราว)
+  async function openClPdf(r) {
+    const w = window.open("", "_blank");
+    let url = r.financial_pdf_url;
+    if (!/^https?:\/\//i.test(url)) {
+      const { data, error } = await supabaseClient.storage.from("approval-financial-docs").createSignedUrl(url, 60 * 60);
+      if (error) console.warn("signed url:", error.message);
+      url = data?.signedUrl || "";
+    }
+    if (!url) { w?.close(); toast("เปิดไฟล์ไม่ได้ ให้ฝ่ายบัญชีส่งไฟล์ให้แทน", true); return; }
+    if (w) w.location.href = url; else window.open(url, "_blank", "noopener");
   }
 
   function nsBody(r) {
@@ -350,7 +448,7 @@
   function historyHTML(r) {
     const p = r.payload || {}, out = [];
     const m = p.manager;
-    if (m && m.decision) out.push(`<div>Manager ${esc(m.name || "")} · ${esc(DEC[m.decision]?.short || m.decision)} · ${esc(formatDateTimeTH(m.at))}${m.comment ? `<br>“${esc(m.comment)}”` : ""}</div>`);
+    if (m && m.decision) out.push(`<div>Manager ${esc(m.name || "")} · ${esc(decOf(r)[m.decision]?.short || m.decision)} · ${esc(formatDateTimeTH(m.at))}${m.comment ? `<br>“${esc(m.comment)}”` : ""}</div>`);
     const ex = r.approval_comment || r.exec_comment;
     if (ex) out.push(`<div>ผู้บริหาร: “${esc(ex)}”</div>`);
     (Array.isArray(p.history) ? p.history : []).slice(-3).reverse().forEach((h) => {
@@ -391,10 +489,24 @@
         .eq("shop_name", r.shop_name || "").neq("id", r.id).order("created_at", { ascending: false }).limit(20)));
       if (!el.isConnected) return;
       if (!rows.length) { el.innerHTML = head + "ยังไม่เคยขอราคาพิเศษให้ร้านนี้"; return; }
-      const ok = rows.filter((x) => spStatus(x).key === "approved");
+      const ok = rows.filter((x) => stOf(x).key === "approved");
       const last = rows[0], lt = totalsOf(itemsOf(last));
       el.innerHTML = head + `${rows.length} ครั้ง · อนุมัติแล้ว ${ok.length} ครั้ง
         <div style="font-size:12.5px;margin-top:2px">ล่าสุด ${esc(MK.thDY(new Date(last.created_at)))} · ลด ${lt.pct.toFixed(1)}% · ${stChip(last)}</div>`;
+    } catch (e) { el.innerHTML = head + `<span class="muted">โหลดไม่สำเร็จ (${esc(e.message || e)})</span>`; }
+  }
+
+  async function loadPrevCL(r) {
+    const el = $("ctxPrev"); if (!el) return;
+    const head = "<small>วงเงินชั่วคราวที่เคยขอ</small>";
+    try {
+      const rows = await loadRows((sel) => supabaseClient.from("approval_requests").select(sel).in("request_type", CL_TYPES)
+        .eq("shop_name", r.shop_name || "").neq("id", r.id).order("created_at", { ascending: false }).limit(20), COLS_CL);
+      if (!el.isConnected) return;
+      if (!rows.length) { el.innerHTML = head + "ร้านนี้ยังไม่เคยขอวงเงินชั่วคราว"; return; }
+      const ok = rows.filter((x) => stOf(x).key === "approved").length;
+      el.innerHTML = head + `${rows.length} ครั้ง · อนุมัติแล้ว ${ok} ครั้ง
+        <div style="font-size:12.5px;margin-top:2px">ล่าสุด ${esc(MK.thDY(new Date(rows[0].created_at)))} · ${fmtMoney(rows[0].request_amount)} บาท · ${stChip(rows[0])}</div>`;
     } catch (e) { el.innerHTML = head + `<span class="muted">โหลดไม่สำเร็จ (${esc(e.message || e)})</span>`; }
   }
 
@@ -442,14 +554,14 @@
   let _dlgR = null, _dec = null, _pad = null;
   function openDlg(r, decision) {
     _dlgR = r; _dec = decision;
-    const d = DEC[decision];
+    const d = decOf(r)[decision];
     const ov = $("apDlg");
     const sp = isSP(r);
     const t = sp ? totalsOf(itemsOf(r)) : null;
     $("dlgTitle").textContent = d.word;
-    $("dlgSum").textContent = sp ? `${r.shop_name || "-"} · ${t.count} รายการ · ส่วนลดรวม ${fmtMoney(t.diff)} บาท (${t.pct.toFixed(1)}%)` : `${r.shop_name || "-"} · ${r.province || ""}`;
-    $("dlgCmtLabel").textContent = decision === "approved" ? "ความเห็น (ไม่บังคับ)" : decision === "rejected" ? "เหตุผลที่ไม่อนุมัติ" : "ต้องการข้อมูลอะไรเพิ่ม";
-    $("dlgCmt").placeholder = decision === "approved" ? "เช่น อนุมัติเฉพาะล็อตนี้" : "อย่างน้อย 5 ตัวอักษร — ผู้ขอจะเห็นข้อความนี้";
+    $("dlgSum").textContent = isCL(r) ? `${r.shop_name || "-"} · ${summaryOf(r).txt} บาท` : sp ? `${r.shop_name || "-"} · ${t.count} รายการ · ส่วนลดรวม ${fmtMoney(t.diff)} บาท (${t.pct.toFixed(1)}%)` : `${r.shop_name || "-"} · ${r.province || ""}`;
+    $("dlgCmtLabel").textContent = decision === "approved" ? "ความเห็น (ไม่บังคับ)" : decision === "rejected" ? "เหตุผลที่ไม่อนุมัติ" : isCL(r) ? "สิ่งที่ต้องแก้ (แก้แล้วจะผ่านบัญชีตรวจอีกรอบ)" : "ต้องการข้อมูลอะไรเพิ่ม";
+    $("dlgCmt").placeholder = decision === "approved" ? isCL(r) ? "เช่น อนุมัติเฉพาะบิลนี้" : "เช่น อนุมัติเฉพาะล็อตนี้" : "อย่างน้อย 5 ตัวอักษร — ผู้ขอจะเห็นข้อความนี้";
     $("dlgCmt").value = "";
     $("dlgErr").textContent = "";
     $("dlgSigBox").hidden = decision === "request_more_info";
@@ -468,7 +580,7 @@
 
   async function save() {
     if (_saving || !_dlgR) return;
-    const R = _dlgR, decision = _dec, d = DEC[decision];
+    const R = _dlgR, decision = _dec, d = decOf(R)[decision], cl = isCL(R);
     const comment = $("dlgCmt").value.trim();
     const signature = decision === "request_more_info" ? null : _pad && _pad.get();
     const err = (m) => { $("dlgErr").textContent = m; };
@@ -484,22 +596,23 @@
         request_status: d.request_status,
         status: d.status,
         payload: { ...(R.payload || {}), manager },
-        request_detail: `${R.request_detail || ""}\n\nความเห็น Manager (${me.name}): ${d.short}${comment ? " — " + comment : ""}`.trim(),
+        // วงเงิน: request_detail คือเหตุผลของเซลล์ (ใช้ในเอกสาร) จึงไม่ต่อท้าย · ความเห็นอยู่ใน payload.manager แล้ว
+        ...(cl ? {} : { request_detail: `${R.request_detail || ""}\n\nความเห็น Manager (${me.name}): ${d.short}${comment ? " — " + comment : ""}`.trim() }),
         updated_at: now,
       };
-      const { data, error } = await supabaseClient.from("approval_requests").update(update)
-        .eq("id", R.id).eq("request_status", "waiting_manager").select();
+      const write = supabaseClient.from("approval_requests").update(update).eq("id", R.id);
+      const { data, error } = await (cl ? write.in("status", ["manager_review", "waiting_manager"]) : write.eq("request_status", "waiting_manager")).select();
       if (error) throw error;
       if (!data || !data.length) throw new Error("คำขอนี้ถูกพิจารณาไปแล้ว หรือไม่มีสิทธิ์แก้ไข — กรุณารีเฟรช");
       const fresh = data[0].payload ? data[0] : { ...R, ...update };
       _full.set(R.id, fresh);
-      window.eaApprovalNotify?.notifyDecision({ type: R.request_type, requesterId: R.request_by, shopName: R.shop_name, decision: decision === "approved" ? "forwarded" : decision, by: `Manager ${me.name || ""}`.trim(), comment });
+      window.eaApprovalNotify?.notifyDecision({ type: R.request_type, requesterId: R.request_by, shopName: R.shop_name, decision: decision === "approved" ? "forwarded" : cl && decision === "request_more_info" ? "revision" : decision, by: `Manager ${me.name || ""}`.trim(), comment });
       // อัปเดตคิว (แถวเบา)
       const q = _all.find((x) => String(x.id) === String(R.id));
       if (q) { q.request_status = d.request_status; q.status = d.status; q.updated_at = now; q.payload = { ...(q.payload || {}), manager: { decision, comment, name: me.name, at: now } }; }
       _saving = false; closeDlg();
       // เลือกรายการถัดไปที่รออยู่
-      const next = _all.filter((x) => bucketOf(x) === "waiting" && x.request_by !== me.id).sort((a, b) => new Date(a.created_at) - new Date(b.created_at))[0];
+      const next = _all.filter((x) => bucketOf(x) === "waiting" && x.request_by !== me.id).sort((a, b) => new Date(arrivedAt(a)) - new Date(arrivedAt(b)))[0];
       renderQueue();
       if (next && _tab === "waiting") select(next.id); else select(R.id);
       window.EaBadges?.refresh?.();
@@ -549,7 +662,7 @@
       $("mineKpi").innerHTML = "";
     }
   }
-  const mineGroup = (r) => { const k = spStatus(r).key; return k === "waiting_manager" || k === "pending" ? "wait" : k === "request_more_info" ? "fix" : "closed"; };
+  const mineGroup = (r) => { const k = stOf(r).key; return k === "waiting_manager" || k === "pending" ? "wait" : k === "request_more_info" ? "fix" : "closed"; };
   function reviseHref(r) {
     const href = isSP(r) ? `/pages/forms/special-price-sale.html?copy=${encodeURIComponent(r.id)}` : `/pages/forms/new-shop-sale.html?revise=${encodeURIComponent(r.id)}`;
     return MK.canOpen(href.split("?")[0]) ? href : "";
@@ -562,11 +675,11 @@
       .map(([k, l]) => `<button type="button" data-t="${k}" class="${_mineTab === k ? "on" : ""}">${l}</button>`).join("");
 
     // ตัวเลข
-    const waitM = _all.filter((r) => spStatus(r).key === "waiting_manager").length, waitE = _all.filter((r) => spStatus(r).key === "pending").length;
+    const waitM = _all.filter((r) => stOf(r).key === "waiting_manager").length, waitE = _all.filter((r) => stOf(r).key === "pending").length;
     const d90 = Date.now() - 90 * 864e5;
     const recent = _all.filter((r) => new Date(r.created_at).getTime() >= d90);
-    const ok90 = recent.filter((r) => spStatus(r).key === "approved").length, bad90 = recent.filter((r) => spStatus(r).key === "rejected").length;
-    const spans = _all.filter((r) => spStatus(r).key === "approved" && r.approved_at).map((r) => (new Date(r.approved_at) - new Date(r.created_at)) / 864e5).filter((x) => x >= 0 && isFinite(x));
+    const ok90 = recent.filter((r) => stOf(r).key === "approved").length, bad90 = recent.filter((r) => stOf(r).key === "rejected").length;
+    const spans = _all.filter((r) => stOf(r).key === "approved" && r.approved_at).map((r) => (new Date(r.approved_at) - new Date(r.created_at)) / 864e5).filter((x) => x >= 0 && isFinite(x));
     const avg = spans.length ? spans.reduce((a, b) => a + b, 0) / spans.length : null;
     $("mineKpi").innerHTML = `
       <div class="kp"><small>กำลังรออนุมัติ</small><b style="color:var(--c)">${waitM + waitE}</b><i>Manager ${waitM} · ผู้บริหาร ${waitE}</i></div>
@@ -585,7 +698,7 @@
       return;
     }
     $("mineRows").innerHTML = rows.map((r) => {
-      const s = summaryOf(r), fix = spStatus(r).key === "request_more_info", href = fix ? reviseHref(r) : "";
+      const s = summaryOf(r), fix = stOf(r).key === "request_more_info", href = fix ? reviseHref(r) : "";
       return `<tr class="clk" data-id="${esc(r.id)}"><td class="nw"><div class="t">${esc(shortNo(r))}</div><div class="m">${esc(MK.thDY(new Date(r.created_at)))} · ${isSP(r) ? "ราคาพิเศษ" : "เปิดร้านใหม่"}</div></td>
         <td>${esc(r.shop_name || "-")}</td><td class="m${s.hi ? " dn" : ""}">${esc(s.txt)}</td><td>${stepsHTML(r, true)}</td><td>${stChip(r)}</td>
         <td class="r nw">${href ? `<a class="btn sm p" href="${href}">แก้แล้วส่งใหม่</a>` : '<button type="button" class="btn sm g">เปิดดู</button>'}</td></tr>`;

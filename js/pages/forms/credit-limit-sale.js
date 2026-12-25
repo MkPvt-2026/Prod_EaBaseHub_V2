@@ -316,7 +316,7 @@ async function startRevise(id) {
   });
   const box = document.getElementById("reviseBox");
   box.hidden = false;
-  box.innerHTML = `<span class="material-symbols-outlined">assignment_return</span><div><b>ฝ่ายบัญชีขอให้แก้ไข</b><p>${escHtml(r.accounting_recommendation || r.accounting_summary || "ไม่ได้ระบุรายละเอียด")}</p><small>แก้ไขข้อมูล เซ็นชื่อใหม่ แล้วกด “ตรวจ & ส่งกลับ”</small></div>`;
+  box.innerHTML = `<span class="material-symbols-outlined">assignment_return</span><div><b>${clSendBack(r).by} ขอให้แก้ไข</b><p>${escHtml(clSendBack(r).note || "ไม่ได้ระบุรายละเอียด")}</p><small>แก้ไขข้อมูล เซ็นชื่อใหม่ แล้วกด “ตรวจ & ส่งกลับ”</small></div>`;
   _dirty = true; updateStatus();
   document.getElementById("clForm").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -357,7 +357,9 @@ function renderRequests() {
   c.innerHTML = rows.map((r) => {
     const st = clStatus(r), id = escHtml(r.id);
     const notes = [];
-    if (st.key === "revision" && (r.accounting_recommendation || r.accounting_summary)) notes.push(`<span class="sp-comment is-warn"><span class="material-symbols-outlined">forum</span><b>บัญชี:</b> ${escHtml(r.accounting_recommendation || r.accounting_summary)}</span>`);
+    const back = clSendBack(r), mg = r.payload?.manager;
+    if (st.key === "revision" && back.note) notes.push(`<span class="sp-comment is-warn"><span class="material-symbols-outlined">forum</span><b>${back.by}:</b> ${escHtml(back.note)}</span>`);
+    if (st.key !== "revision" && mg?.comment) notes.push(`<span class="sp-comment"><span class="material-symbols-outlined">forum</span><b>Manager:</b> ${escHtml(mg.comment)}</span>`);
     if (st.done && r.approval_comment) notes.push(`<span class="sp-comment"><span class="material-symbols-outlined">forum</span><b>ผู้บริหาร:</b> ${escHtml(r.approval_comment)}</span>`);
     return `
       <div class="fp-item${st.action ? " is-attn" : ""}">
@@ -379,8 +381,8 @@ function renderRequests() {
 function miniSteps(r) {
   const s = clStatus(r);
   const cls = (n) => (s.stage > n ? "is-ok" : s.stage === n ? (s.key === "revision" ? "is-warn" : "is-now") : "");
-  const ex = s.key === "approved" ? "is-ok" : s.key === "rejected" ? "is-bad" : cls(4);
-  return `<span class="sp-mini"><i class="is-ok">ส่ง</i><i class="${cls(2)}">บัญชี</i><i class="${cls(3)}">Manager</i><i class="${ex}">ผู้บริหาร</i></span>`;
+  const ex = s.key === "approved" ? "is-ok" : s.key === "rejected" && !clMgrRejected(r) ? "is-bad" : cls(4);
+  return `<span class="sp-mini"><i class="is-ok">ส่ง</i><i class="${cls(2)}">บัญชี</i><i class="${clMgrRejected(r) ? "is-bad" : cls(3)}">Manager</i><i class="${ex}">ผู้บริหาร</i></span>`;
 }
 // ยกเลิกได้เฉพาะตอนยังอยู่ขั้นบัญชี (ยังไม่ส่งต่อ)
 async function cancelRequest(id) {

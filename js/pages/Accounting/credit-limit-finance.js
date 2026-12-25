@@ -223,7 +223,7 @@ function renderSteps() {
 function readonlyHTML() {
   const r = R, fa = r.financial_analysis || {}, s = clStatus(r);
   const head = s.key === "revision"
-    ? `<div class="cf-note is-warn"><span class="material-symbols-outlined">assignment_return</span><div><b>ส่งกลับให้เซลล์แก้ไขแล้ว</b><p>${escHtml(r.accounting_recommendation || "-")}</p><small>รอเซลล์แก้ไขแล้วส่งกลับ — จะกลับมาอยู่ในแท็บ “รอตรวจสอบ”</small></div></div>`
+    ? `<div class="cf-note is-warn"><span class="material-symbols-outlined">assignment_return</span><div><b>${clSendBack(r).by === "Manager" ? "Manager ส่งกลับให้เซลล์แก้ไข" : "ส่งกลับให้เซลล์แก้ไขแล้ว"}</b><p>${escHtml(clSendBack(r).note || "-")}</p><small>รอเซลล์แก้ไขแล้วส่งกลับ — จะกลับมาอยู่ในแท็บ “รอตรวจสอบ”</small></div></div>`
     : `<div class="cf-note"><span class="material-symbols-outlined">verified</span><div><b>${escHtml(s.key === "approved" ? "ผู้บริหารอนุมัติแล้ว" : s.key === "rejected" ? "ไม่อนุมัติ" : "ส่งต่อแล้ว — " + s.label)}</b><small>ตรวจโดยฝ่ายบัญชี ${r.accounting_checked_at ? "· " + escHtml(formatDateTimeTH(r.accounting_checked_at)) : ""}</small></div></div>`;
   const dl = [
     ["วงเงินที่ยืนยัน", money(r.accounting_verified_credit_limit ?? fa.verified_credit_limit)],

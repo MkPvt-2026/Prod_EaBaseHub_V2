@@ -12,7 +12,7 @@
 
   const PAGE_OF = {
     special_price: { sale: "/pages/forms/special-price-sale.html", manager: "/pages/forms/special-price-manager-doc.html?id=", label: "ราคาพิเศษ" },
-    credit_limit_temp: { sale: "/pages/forms/credit-limit-sale.html", manager: null, label: "วงเงินชั่วคราว" }, // หน้า Manager ของวงเงินยังเป็นหน้าตัวอย่าง → ยังไม่ใส่ลิงก์
+    credit_limit_temp: { sale: "/pages/forms/credit-limit-sale.html", manager: "/pages/marketing/mk-approvals.html?id=", label: "วงเงินชั่วคราว" }, // ส่งถึง Manager หลังบัญชีตรวจแล้ว
     new_area_shop: { sale: "/pages/forms/new-shop-sale.html", manager: "/pages/forms/new-shop-manager-doc.html?id=", label: "เปิดร้านค้าใหม่" },
   };
   const normType = (t) => (["temporary_credit_limit", "credit_limit", "credit_limit_temp", "temp_credit_limit"].includes(t) ? "credit_limit_temp" : t);

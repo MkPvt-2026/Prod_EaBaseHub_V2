@@ -119,8 +119,8 @@ function legacyStatus(c) {
 async function loadNames() {
   const ids = [A.row.approved_by, A.row.request_by, A.row.created_by, A.claim?.qc_by, A.claim?.exec_by].filter((x) => x && !A.names.has(x));
   if (!ids.length) return;
-  const { data } = await supabaseClient.from("profiles").select("id, display_name, full_name, role").in("id", [...new Set(ids)]);
-  (data || []).forEach((p) => A.names.set(p.id, p.display_name || p.full_name || ""));
+  const { data } = await supabaseClient.from("profiles").select("id, display_name, username, role").in("id", [...new Set(ids)]);
+  (data || []).forEach((p) => A.names.set(p.id, p.display_name || p.username || ""));
 }
 const nameOf = (id, fallback = "") => (id && A.names.get(id)) || fallback;
 
@@ -166,12 +166,13 @@ function chain() {
     return [requester, { role: "ผู้จัดการ (Manager)", name: m?.name || "", at: m?.at, sig: m?.signature || null, state: m ? (m.decision === "approved" ? "ok" : m.decision === "rejected" ? "bad" : "warn") : "now", note: m ? DECISIONS[m.decision]?.label : "รอพิจารณา", comment: m?.comment }, execStep];
   }
   if (A.type === "temp_credit_limit") {
-    const st = r.status;
+    const st = r.status, m = r.payload?.manager;
     const accOk = st && st !== "accounting_review" && st !== "pending";
     const mgrOk = ["executive_review", "waiting_ceo", "approved", "rejected"].includes(st) || ["approved", "rejected"].includes(r.request_status);
     return [requester,
       { role: "ฝ่ายบัญชี (ตรวจสอบ)", name: "", at: null, sig: null, state: accOk ? "ok" : "now", note: accOk ? "ตรวจแล้ว" : "รอตรวจสอบ" },
-      { role: "ผู้จัดการ (Manager)", name: "", at: null, sig: null, state: mgrOk ? "ok" : accOk ? "now" : "", note: mgrOk ? "ผ่าน" : "" },
+      m?.decision ? { role: "ผู้จัดการ (Manager)", name: m.name || "", at: m.at, sig: m.signature || null, state: m.decision === "approved" ? "ok" : m.decision === "rejected" ? "bad" : "warn", note: DECISIONS[m.decision]?.label, comment: m.comment }
+        : { role: "ผู้จัดการ (Manager)", name: "", at: null, sig: null, state: mgrOk ? "ok" : accOk ? "now" : "", note: mgrOk ? "ผ่าน" : "" },
       execStep];
   }
   if (A.type === "claim") {

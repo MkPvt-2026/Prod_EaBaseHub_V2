@@ -2789,3 +2789,25 @@ Main:
 - หลังรัน 033 ผู้สมัครที่รออนุมัติเห็นเฉพาะโปรไฟล์ตัวเอง
 - ไฟล์ใหม่: `js/core/authLookup.js`, `sql/migrations/032_profile_guard.sql`, `sql/migrations/033_close_anon_profiles.sql`
 - ไฟล์ที่แก้: `js/pages/auth/` (`login.js`, `login-office.js`, `register.js`, `forgotPassword.js`, `pending-approval.js`) และ `.html` ชื่อเดียวกันใน `pages/auth/`, `sql/check_migrations.sql`, `sql/migrations/README.md`
+
+## 2026-12-25 (รอบ 52) — ผู้จัดการอนุมัติวงเงินเฉพาะบิลได้จริง
+
+- คำขอวงเงินขึ้นในหน้า **"งานอนุมัติ"** ของผู้จัดการ (ปุ่มกรอง "วงเงิน") หลังฝ่ายบัญชีตรวจและส่งต่อแล้ว · เดิมหน้าอนุมัติวงเงินเป็นหน้าตัวอย่าง กดแล้วไม่บันทึก คำขอจึงไปไม่ถึงผู้บริหาร
+- เห็นยอดบิล วงเงิน ยอดค้าง ยอดที่จะเกินวงเงิน ผลตรวจและความเห็นบัญชี ไฟล์ PDF ของบัญชี ยอดซื้อ 6 เดือน และวงเงินที่เคยขอ
+- **อนุมัติและเซ็น** → ส่งต่อผู้บริหาร · **ไม่อนุมัติ** → ปิดคำขอ แจ้งเซล · **ส่งกลับให้เซลแก้** → เซลแก้แล้วผ่านบัญชีตรวจอีกรอบ
+- เซล บัญชี และผู้บริหาร เห็นว่าใครส่งกลับหรือไม่อนุมัติ พร้อมความเห็น · เอกสารวงเงินมีชื่อและลายเซ็นผู้จัดการ
+- ผู้จัดการได้แจ้งเตือนพร้อมลิงก์เมื่อบัญชีส่งต่อ · ตัวเลขบนเมนูนับวงเงินด้วย · ลิงก์และเมนู "อนุมัติวงเงิน" เดิมพาไปหน้าใหม่ให้เอง
+- แก้เพิ่ม: Admin สร้างร้านใหม่ เลือกเซลคนอื่นได้แล้ว · เอกสารผู้บริหารแสดงชื่อผู้พิจารณาได้ (โค้ดเดิมเรียกคอลัมน์ `full_name` ที่ฐานจริงไม่มี)
+- ลงหลังรอบ 51 · **ไม่มี SQL ใหม่**
+- ไฟล์ที่แก้: `pages/marketing/mk-approvals.html`, `js/pages/marketing/mk-approvals.js`, `css/pages/marketing/mk-approvals.css`, `pages/forms/credit-limit-approval.html`, `js/pages/forms/` (`credit-limit-common.js`, `credit-limit-sale.js`), `js/pages/Accounting/credit-limit-finance.js`, `js/pages/executive/` (`executive-rules.js`, `executive-Approval.js`, `executive-ApprovalDoc.js`), `js/pages/admin/newShopRequests.js`, `js/services/` (`approval-notify.js`, `ea-badges.js`)
+
+## 2026-12-25 (รอบ 53) — หน้าโหลดตอนเปิดแอป: เอาพื้นหลังสี่เหลี่ยมออก (แอปเซล + แอปออฟฟิศ)
+
+- จอแรกตอนแตะเปิดแอป: โลโก้ EA ไม่มีกรอบสี่เหลี่ยมแล้ว · **EAConnect** โลโก้สีเขียวบนพื้นขาว · **EABaseHub** โลโก้สีขาวบนพื้นน้ำเงินเดียวกับหน้า login
+- หน้าโหลดถัดไป: เปลี่ยนรูปต้นไม้เป็นโลโก้ EA ให้ตรงกับจอแรก (เว็บหลักสีเขียว · เว็บสำนักงานสีน้ำเงิน)
+- ไอคอนบนหน้าจอหลักเหมือนเดิม · โลโก้ต้นไม้ในหน้า login และเมนูไม่เปลี่ยน
+- `manifest.json` · `manifest-office.json`: Android ใช้ไอคอน maskable ขนาดใหญ่สุดเป็นรูปตอนเปิดแอป และใช้ขนาดเล็กเป็นไอคอนหน้าจอหลัก จึงแยกเป็น `maskable-192` / `maskable-336` (มีพื้น) กับ `launch-512` (ไม่มีพื้น)
+- เครื่องที่ติดตั้งแอปไว้แล้ว ให้ลบแอปแล้วติดตั้งใหม่ (ส่งร่างที่ค้างในแอปก่อนลบ)
+- ลงหลังรอบ 52 · ไม่มี SQL
+- ไฟล์ใหม่ใน `assets/icons/`: `ea-mark.svg`, `ea-office-mark.svg`, และของทั้ง `ea-app` กับ `ea-office`: `-launch-512.png`, `-maskable-192.png`, `-maskable-336.png`
+- ไฟล์ที่แก้: `js/core/splash.js`, `pages/auth/` (`login`, `register`, `forgotPassword`, `resetPassword`), `css/pages/auth/` (`login.css`, `register.css`), `manifest.json`, `manifest-office.json`

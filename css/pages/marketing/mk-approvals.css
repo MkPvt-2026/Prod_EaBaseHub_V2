@@ -32,6 +32,7 @@
 
 .ty { font-size: 11px; border-radius: 6px; padding: 0 6px; border: 1px solid var(--line); color: #475569; background: #fff; white-space: nowrap; }
 .ty.spc { border-color: #FDE68A; color: #92400E; background: #FFFBEB; }
+.ty.cl { border-color: #BFDBFE; color: #1D4ED8; background: #EFF6FF; }
 .ty.ns { border-color: #99F6E4; color: #115E59; background: #F0FDFA; }
 
 .ap-d { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; min-width: 0; }

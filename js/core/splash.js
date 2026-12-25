@@ -5,6 +5,9 @@
  */
 
 (function () {
+  // เว็บสำนักงาน = EABaseHub สีน้ำเงิน · เว็บหลัก = EAConnect สีเขียว
+  const isOffice = location.hostname.includes("-office.");
+
   // ============================================================
   // 1. Inject CSS
   // ============================================================
@@ -32,12 +35,11 @@
     }
 
     #ea-splash .sp-logo img {
-      width: 85px;
-      filter: drop-shadow(0 6px 16px rgba(76,175,80,0.3));
+      width: 120px;
     }
 
     #ea-splash .sp-title {
-      color: #2e7d32;
+      color: ${isOffice ? "#1E3A8A" : "#2e7d32"};
       font-family: "Kanit", "Segoe UI", sans-serif;
       font-size: 24px;
       font-weight: 600;
@@ -65,7 +67,7 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: #4CAF50;
+      background: ${isOffice ? "#2563EB" : "#4CAF50"};
       animation: spDotBounce 1s ease-in-out infinite;
     }
 
@@ -96,9 +98,9 @@
   splash.id = "ea-splash";
   splash.innerHTML = `
     <div class="sp-logo">
-      <img src="/assets/icons/icon-192.png" alt="EABaseHub Logo">
+      <img src="/assets/icons/${isOffice ? "ea-office-mark" : "ea-mark"}.svg" alt="">
     </div>
-    <div class="sp-title">${location.hostname.includes("-office.") ? "EABaseHub" : "EAConnect"}</div>
+    <div class="sp-title">${isOffice ? "EABaseHub" : "EAConnect"}</div>
     <div class="sp-sub">ศูนย์รวมข้อมูลและระบบงาน</div>
     <div class="sp-dots">
       <span></span><span></span><span></span>

@@ -88,7 +88,7 @@ const NSR = (() => {
   async function loadSales() {
     if (sales.length) return;
     try {
-      const { data } = await supabaseClient.from("profiles").select("id, display_name, full_name, role, status").in("role", ["sales", "sale", "manager"]).order("display_name");
+      const { data } = await supabaseClient.from("profiles").select("id, display_name, username, role, status").in("role", ["sales", "sale", "manager"]).order("display_name");
       sales = (data || []).filter((p) => String(p.status || "active").toLowerCase() === "active");
     } catch (e) { sales = []; }
   }
@@ -108,7 +108,7 @@ const NSR = (() => {
       $("fPhone").value = s.phone || "";
       $("fLine").value = s.line_id || "";
       $("fMap").value = nsMapUrl(s);
-      const opts = sales.map((p) => `<option value="${escHtml(p.id)}"${p.id === cur.request_by ? " selected" : ""}>${escHtml(p.display_name || p.full_name || p.id)}${p.role === "manager" ? " (Manager)" : ""}</option>`);
+      const opts = sales.map((p) => `<option value="${escHtml(p.id)}"${p.id === cur.request_by ? " selected" : ""}>${escHtml(p.display_name || p.username || p.id)}${p.role === "manager" ? " (Manager)" : ""}</option>`);
       if (!sales.some((p) => p.id === cur.request_by)) opts.unshift(`<option value="${escHtml(cur.request_by || "")}" selected>${escHtml(cur.sale_name || "ผู้ขอ")}</option>`);
       $("fSale").innerHTML = opts.join("");
       $("fPhotosWrap").hidden = !storagePhotos.length;

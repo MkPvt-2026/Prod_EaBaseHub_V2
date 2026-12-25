@@ -6,12 +6,14 @@
 //   1) เซลล์ส่ง            → status "accounting_review"   (request_status "accounting_review")
 //   2) ฝ่ายบัญชีตรวจ        → ส่งต่อ: status "manager_review" · ส่งกลับแก้ไข: status "revision_required"
 //                            (credit-limit-finance · ผลตรวจเก็บใน accounting_* และ financial_analysis)
-//   3) Manager อนุมัติ      → status "executive_review"
+//   3) Manager (หน้า "งานอนุมัติ" mk-approvals · ผลเก็บใน payload.manager)
+//        อนุมัติ → "executive_review" · ไม่อนุมัติ → "rejected" (จบ) · ส่งกลับให้เซลแก้ → "revision_required" (แก้แล้วผ่านบัญชีอีกรอบ)
 //   4) ผู้บริหาร (ขั้นสุดท้าย) → request_status + status "approved" / "rejected" (executive-ApprovalDoc)
 // =====================================================
 "use strict";
 
 const CL_TYPE = "credit_limit_temp";
+const CL_MGR_WORD = { approved: "อนุมัติ", rejected: "ไม่อนุมัติ", request_more_info: "ส่งกลับให้แก้ไข" };
 const CL_PAYMENTS = ["โอนเงิน", "เช็ค", "เงินสด"];
 
 function clFinal(r) {
@@ -21,13 +23,23 @@ function clFinal(r) {
   return "";
 }
 
+/** Manager ไม่อนุมัติ (จบที่ Manager ไม่ถึงผู้บริหาร) */
+const clMgrRejected = (r) => clFinal(r) === "rejected" && r?.payload?.manager?.decision === "rejected";
+
+/** ใครส่งกลับให้แก้ + ข้อความถึงเซลล์ (บัญชีส่งต่อ Manager แล้วแปลว่า Manager เป็นคนส่งกลับ) */
+function clSendBack(r) {
+  if (r?.accounting_status === "forwarded_to_manager") return { by: "Manager", note: r.payload?.manager?.comment || "" };
+  return { by: "ฝ่ายบัญชี", note: r?.accounting_recommendation || r?.accounting_summary || "" };
+}
+
 /** สถานะสำหรับแสดงผล: key · label · cls · stage (1 ส่ง, 2 บัญชี, 3 Manager, 4 ผู้บริหาร) · done · action */
 function clStatus(r) {
   const fin = clFinal(r);
   if (fin === "approved") return { key: "approved", label: "อนุมัติแล้ว", cls: "is-ok", stage: 5, done: true };
+  if (clMgrRejected(r)) return { key: "rejected", label: "Manager ไม่อนุมัติ", cls: "is-bad", stage: 3, done: true };
   if (fin === "rejected") return { key: "rejected", label: "ไม่อนุมัติ", cls: "is-bad", stage: 4, done: true };
   const st = String(r?.status || r?.request_status || "accounting_review");
-  if (st === "revision_required") return { key: "revision", label: "บัญชีส่งกลับให้แก้ไข", cls: "is-warn", stage: 2, done: false, action: true };
+  if (st === "revision_required") return { key: "revision", label: `${clSendBack(r).by} ส่งกลับให้แก้ไข`, cls: "is-warn", stage: 2, done: false, action: true };
   if (st === "manager_review" || st === "waiting_manager") return { key: "manager", label: "รอ Manager อนุมัติ", cls: "is-info", stage: 3, done: false };
   if (st === "executive_review" || st === "waiting_ceo") return { key: "executive", label: "รอผู้บริหารอนุมัติ", cls: "is-info", stage: 4, done: false };
   if (st === "draft") return { key: "draft", label: "ร่าง", cls: "", stage: 1, done: false };
@@ -52,12 +64,12 @@ function clTimelineHTML(r) {
   const at = (n) => (s.stage > n ? "ok" : s.stage === n ? (s.key === "revision" ? "warn" : "now") : "");
   let exec = at(4);
   if (s.key === "approved") exec = "ok";
-  if (s.key === "rejected") exec = "bad";
+  if (s.key === "rejected") exec = clMgrRejected(r) ? "" : "bad";
   const step = (st, label, sub) => `<li class="${st ? "is-" + st : ""}"><i></i><b>${label}</b>${sub ? `<span>${escHtml(sub)}</span>` : ""}</li>`;
   return `<ol class="sp-tl is-4">
     ${step("ok", "ส่งคำขอ", formatDateTimeTH(r.created_at))}
     ${step(at(2), "ฝ่ายบัญชี", s.key === "revision" ? "ส่งกลับให้แก้ไข" : s.stage > 2 ? (r.accounting_checked_at ? formatDateTimeTH(r.accounting_checked_at) : "ตรวจแล้ว") : s.stage === 2 ? "กำลังตรวจสอบ" : "")}
-    ${step(at(3), "Manager", s.stage === 3 ? "กำลังพิจารณา" : s.stage > 3 ? "ผ่าน" : "")}
+    ${step(clMgrRejected(r) ? "bad" : at(3), "Manager", clMgrRejected(r) ? "ไม่อนุมัติ" : s.stage === 3 ? "กำลังพิจารณา" : s.stage > 3 ? "ผ่าน" : "")}
     ${step(exec, "ผู้บริหาร", s.key === "executive" ? "กำลังพิจารณา" : r.approved_at ? formatDateTimeTH(r.approved_at) : "")}
   </ol>`;
 }
@@ -80,7 +92,8 @@ function clDocFromRow(r) {
       recommendation: r.accounting_recommendation || fa.recommendation, signature: fa.accounting_signature_data || null,
       at: r.accounting_checked_at,
     } : null,
-    exec: fin ? { decision: fin, comment: r.approval_comment || r.exec_comment, signature: r.approval_signature || r.exec_signature, at: r.approved_at } : null,
+    manager: r.payload?.manager?.decision ? r.payload.manager : null,
+    exec: fin && !clMgrRejected(r) ? { decision: fin, comment: r.approval_comment || r.exec_comment, signature: r.approval_signature || r.exec_signature, at: r.approved_at } : null,
   };
 }
 
@@ -135,11 +148,12 @@ function clBuildDocHTML(d) {
     ${a.summary ? `<tr><th>สรุป</th><td colspan="3">${escHtml(a.summary)}</td></tr>` : ""}
     ${a.recommendation ? `<tr><th>ความเห็นบัญชี</th><td colspan="3">${escHtml(a.recommendation)}</td></tr>` : ""}
   </tbody></table>` : ""}
+  ${d.manager ? `<div class="bx"><span class="ml">ผลพิจารณา Manager :</span>${CL_MGR_WORD[d.manager.decision] || "-"}${d.manager.comment ? " — " + escHtml(d.manager.comment) : ""}</div>` : ""}
   ${d.exec ? `<div class="bx"><span class="ml">ผลพิจารณาผู้บริหาร :</span>${d.exec.decision === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"}${d.exec.comment ? " — " + escHtml(d.exec.comment) : ""}</div>` : ""}
   <div class="sg">
     ${sig(d.signature, d.requester, "ผู้ขออนุมัติ (เซลล์)", d.created_at ? formatDateTH(String(d.created_at).slice(0, 10)) : formatDateTH(d.doc_date))}
     ${sig(a?.signature, null, "ฝ่ายบัญชี (ตรวจสอบ)", a?.at ? formatDateTH(String(a.at).slice(0, 10)) : "")}
-    ${sig(null, null, "ผู้จัดการ (Manager)", "")}
+    ${sig(d.manager?.signature, d.manager?.name, "ผู้จัดการ (Manager)", d.manager?.at ? formatDateTH(String(d.manager.at).slice(0, 10)) : "", d.manager ? CL_MGR_WORD[d.manager.decision] : "")}
     ${sig(d.exec?.signature, null, "ผู้บริหาร (อนุมัติขั้นสุดท้าย)", d.exec?.at ? formatDateTH(String(d.exec.at).slice(0, 10)) : "", d.exec ? (d.exec.decision === "approved" ? "อนุมัติ" : "ไม่อนุมัติ") : "")}
   </div>
 </div>`;

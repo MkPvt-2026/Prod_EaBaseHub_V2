@@ -323,6 +323,7 @@ function getRequesterText(row) {
 function isVisibleToExecutive(row) {
   const type = normalizeApprovalType(row?.request_type);
   if (type === "temp_credit_limit") {
+    if (row?.payload?.manager?.decision === "rejected") return false; // Manager ไม่อนุมัติ → จบที่ Manager
     if (["approved", "rejected"].includes(row?.request_status)) return true;
     const st = row?.status;
     return !st || ["executive_review", "waiting_ceo"].includes(st);

@@ -93,6 +93,7 @@ function execAtStage(row) {
     return true;
   }
   if (type === "temp_credit_limit") {
+    if (row?.payload?.manager?.decision === "rejected") return false; // Manager ไม่อนุมัติ → จบที่ Manager
     if (["approved", "rejected"].includes(rs)) return true;
     const st = row?.status;
     return !st || ["executive_review", "waiting_ceo"].includes(st);
