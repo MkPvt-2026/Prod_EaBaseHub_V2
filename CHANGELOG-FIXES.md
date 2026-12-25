@@ -2811,3 +2811,17 @@ Main:
 - ลงหลังรอบ 52 · ไม่มี SQL
 - ไฟล์ใหม่ใน `assets/icons/`: `ea-mark.svg`, `ea-office-mark.svg`, และของทั้ง `ea-app` กับ `ea-office`: `-launch-512.png`, `-maskable-192.png`, `-maskable-336.png`
 - ไฟล์ที่แก้: `js/core/splash.js`, `pages/auth/` (`login`, `register`, `forgotPassword`, `resetPassword`), `css/pages/auth/` (`login.css`, `register.css`), `manifest.json`, `manifest-office.json`
+
+## 2026-12-25 (รอบ 54) — ไอคอนแอปใหม่ ให้แว็บแรกตอนเปิดแอปเป็นโลโก้ใหม่
+
+**สาเหตุ:** บนแท็บเล็ต Android ใช้ไอคอนหน้าจอหลักเป็นรูปแรกตอนเปิดแอป ไม่ได้ใช้รูป `launch-512` ที่เพิ่มในรอบ 53 จึงยังเห็นกรอบสี่เหลี่ยมเดิม
+
+- ไอคอนใหม่ สีพื้นตรงกับสีจอตอนเปิดแอป (`background_color`) กรอบสี่เหลี่ยมจึงกลืนไปกับจอ
+  - **EAConnect:** พื้นขาว โลโก้เขียว
+  - **EABaseHub:** พื้นน้ำเงิน `#1E3A8A` โลโก้ขาว
+- ถ้าเปลี่ยน `background_color` ใน manifest ต้องทำไอคอนใหม่ให้สีพื้นตรงกันด้วย
+- ไฟล์ที่แก้: `manifest.json`, `manifest-office.json`, `pages/auth/login.html`, `pages/auth/login-office.html`
+- ไฟล์ใหม่ใน `assets/icons/`: `ea-app2-*.png`, `ea-office2-*.png` (ใช้ชื่อใหม่ เพื่อไม่ให้เครื่องดึงรูปเก่าที่จำไว้)
+- ไฟล์ที่ไม่ใช้แล้ว ลบได้: `ea-app-*.png` ทั้งหมด และ `ea-office-*.png` ยกเว้น `ea-office-32.png` (ใช้เช็กว่ามีเว็บสำนักงาน)
+- เครื่องที่ติดตั้งแอปไว้แล้ว ต้องลบแอปแล้วติดตั้งใหม่ (ส่งร่างที่ค้างในแอปก่อนลบ)
+- ลงหลังรอบ 53 · ไม่มี SQL
