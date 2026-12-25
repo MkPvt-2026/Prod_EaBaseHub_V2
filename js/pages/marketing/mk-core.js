@@ -79,17 +79,18 @@
 
   // เมนูซ้าย (ซ่อนเมนูที่ role ไม่มีสิทธิ์อัตโนมัติ: auth.js)
   const RAIL = [
-    { sec: "ดูแลทีม" },
     { k: "home", href: "/pages/marketing/marketingHome.html?scope=team", tip: "ภาพรวมการขาย" },
     { k: "total", href: "/pages/marketing/mk-total.html", tip: "ยอดขายรวม" },
     { k: "store", href: "/pages/marketing/mk-shops.html", tip: "วิเคราะห์ร้านค้า" },
     { k: "people", href: "/pages/marketing/mk-sales.html", tip: "ผลงานเซล" },
     { k: "box", href: "/pages/marketing/mk-products.html", tip: "วิเคราะห์สินค้า" },
     { k: "check", href: "/pages/marketing/mk-approvals.html", tip: "งานอนุมัติ" },
+    { k: "upload", href: "/pages/components/importData.html", tip: "นำเข้ายอดขาย" },
+  ];
+  // หน้าที่ไม่อยู่ในเมนูซ้าย (25 ธ.ค. 69 · เมนูยาวเกินจอ) — เข้าจากไอคอนแอปหน้าแรก · ช่องค้นหายังหาเจอ
+  const RAIL_MORE = [
     { k: "report", href: "/pages/reports/reportTracker.html", tip: "รายงานเข้าร้านของทีม" },
     { k: "mega", href: "/pages/marketing/announcements.html", tip: "ประชาสัมพันธ์" },
-    { k: "upload", href: "/pages/components/importData.html", tip: "นำเข้ายอดขาย" },
-    { sec: "ของฉัน" },
     { k: "myshop", href: "/pages/forms/shopUser.html", tip: "ร้านค้าของฉัน" },
     { k: "cart", href: "/pages/orders/my-orders.html", tip: "ใบสั่งขายของฉัน" },
     { k: "visit", href: "/pages/reports/report.html", tip: "รายงานเยี่ยมร้าน" },
@@ -195,7 +196,7 @@
     if (!input) return;
     const sug = document.createElement("div"); sug.className = "mk-sug"; sug.hidden = true; box.appendChild(sug);
     let items = [], on = -1;
-    const pages = () => (_railRole === "executive" ? RAIL_EXEC : RAIL).filter((r) => !r.sep).map((r) => ({ t: r.tip, s: "หน้า", href: r.href }));
+    const pages = () => (_railRole === "executive" ? RAIL_EXEC : RAIL.concat(RAIL_MORE)).filter((r) => !r.sep).map((r) => ({ t: r.tip, s: "หน้า", href: r.href }));
     function find(q) {
       q = normName(q);
       if (!q) return [];
